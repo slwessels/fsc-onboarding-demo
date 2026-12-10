@@ -1,6 +1,6 @@
 # CoinIT bank demo site
 
-A fictional bank on Salesforce Experience Cloud (LWR). Demo only: no real personal data, no money moves.
+CoinIT is a **fictional** South African bank, built to show a modern digital onboarding journey on Salesforce: a public website (Experience Cloud, LWR), a multi-step application with simulated tax, Home Affairs and document checks, and a back-office view. Everything is made up. It is not a real bank, is not affiliated with any real bank, and offers no financial services. Do not enter real personal details.
 
 | Page | URL | Component | Access | Saves |
 | --- | --- | --- | --- | --- |
