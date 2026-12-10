@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <isExposed>true</isExposed>
+    <masterLabel>CoinIT Navigation</masterLabel>
+    <targets>
+        <target>lightningCommunity__Page</target>
+        <target>lightningCommunity__Default</target>
+    </targets>
+    <targetConfigs>
+        <targetConfig targets="lightningCommunity__Default">
+            <property name="bankName" type="String" label="Bank name" default="CoinIT"/>
+            <property name="openAccountPath" type="String" label="Open account page path" default="/open-account"/>
+            <property name="investPath" type="String" label="Invest page path" default="/invest"/>
+            <property name="loginPath" type="String" label="Login page path" default="/login"/>
+        </targetConfig>
+    </targetConfigs>
+</LightningComponentBundle>

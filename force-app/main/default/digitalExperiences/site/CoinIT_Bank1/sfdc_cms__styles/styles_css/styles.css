@@ -1,0 +1,28 @@
+/*
+ * CoinIT global styles
+ */
+html,
+body {
+    height: 100%;
+}
+
+html {
+    background: #0a0c10;
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    background: #ffffff;
+    -webkit-font-smoothing: antialiased;
+}
+
+main {
+    display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}

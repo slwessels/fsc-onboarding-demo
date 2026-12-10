@@ -1,0 +1,266 @@
+<template>
+    <main>
+        <section class="band">
+            <div class="wrap band-inner">
+                <span class="eyebrow">Open an account</span>
+                <h1>Open your CoinIT account</h1>
+                <p class="lead">Tell us who you are, choose an account, and you are done. It takes about four minutes.</p>
+            </div>
+        </section>
+
+        <section class="body">
+            <div class="wrap layout">
+                <aside class="side">
+                    <h2>What you get</h2>
+                    <ul class="ticks">
+                        <li><span class="tick" aria-hidden="true">&#10003;</span>A fee-neutral everyday account</li>
+                        <li><span class="tick" aria-hidden="true">&#10003;</span>A virtual card as soon as you are approved</li>
+                        <li><span class="tick" aria-hidden="true">&#10003;</span>Investing from R50 a month</li>
+                        <li><span class="tick" aria-hidden="true">&#10003;</span>Consent you control, and can change</li>
+                    </ul>
+                    <p class="demo">This is a demo. Please do not enter real personal details.</p>
+                </aside>
+
+                <div class="card">
+                    <template lwc:if={restored}>
+                        <div class="resumed" role="status">
+                            <div><strong>Welcome back.</strong> We kept your application from {restoredAt}. Check it and carry on. Your ID number, tax details and WhatsApp permission are never saved, so you will be asked for them again.</div>
+                            <button type="button" class="btn btn-line" onclick={startAgain}>Start again</button>
+                        </div>
+                    </template>
+
+                    <template lwc:if={done}>
+                        <div class="success" role="status">
+                            <span class="big-tick" aria-hidden="true">&#10003;</span>
+                            <h2>Application received</h2>
+                            <p>Thank you. We have your application.</p>
+                            <template lwc:if={reference}>
+                                <div class="reference">
+                                    <span class="ref-label">Your application reference</span>
+                                    <strong class="ref-number">{reference}</strong>
+                                    <span class="hint">Keep this. Quote it if you contact us about your application.</span>
+                                </div>
+                            </template>
+                            <p class="hint">This is a demo: nothing was sent and no account was created.</p>
+                        </div>
+
+                        <div class="docs">
+                            <h2>Add your documents</h2>
+                            <p class="hint">Take a photo of your ID document, or choose a file. Use a clear, flat photo in good light. Demo: please do not upload a real ID.</p>
+                            <fieldset class="tiles">
+                                <legend class="legend">What are you adding?</legend>
+                                <template for:each={docTypes} for:item="type">
+                                    <label key={type.value} class="tile">
+                                        <input type="radio" name="docType" value={type.value} checked={type.checked} onchange={handleDocType} />
+                                        <span class="tile-body"><span class="tile-title">{type.value}</span><span class="tile-text">{type.text}</span></span>
+                                    </label>
+                                </template>
+                            </fieldset>
+                            <div class="lookup-actions">
+                                <label class="btn btn-dark file-btn">Take a photo
+                                    <input class="file-input" type="file" accept="image/*" capture="environment" onchange={handleFile} />
+                                </label>
+                                <label class="btn btn-line file-btn">Choose a file
+                                    <input class="file-input" type="file" accept="image/jpeg,image/png" onchange={handleFile} />
+                                </label>
+                            </div>
+                            <template lwc:if={uploading}><p class="working" role="status">Uploading…</p></template>
+                            <template lwc:if={uploadError}><p class="error" role="alert">{uploadError}</p></template>
+                            <template lwc:if={hasUploads}>
+                                <ul class="uploaded">
+                                    <template for:each={uploads} for:item="item">
+                                        <li key={item.key}><span class="tick" aria-hidden="true">&#10003;</span> {item.label}</li>
+                                    </template>
+                                </ul>
+                            </template>
+                        </div>
+                    </template>
+
+                    <template lwc:else>
+                        <fieldset class="gate">
+                            <legend class="legend">Before we start</legend>
+                            <p class="gate-q">Are you a South African resident?</p>
+                            <p class="hint">That means you live in South Africa and are tax resident here.</p>
+                            <div class="gate-options">
+                                <label><input type="radio" name="saResident" value="Yes" checked={saYes} onchange={handleAnswer} /> Yes</label>
+                                <label><input type="radio" name="saResident" value="No" checked={saNo} onchange={handleAnswer} /> No</label>
+                            </div>
+                        </fieldset>
+
+                        <template lwc:if={saNo}>
+                            <div class="waitlist">
+                                <h2>Thank you for your interest</h2>
+                                <p>We can put you on a waiting list. At the moment, we are only able to onboard South African residents.</p>
+                                <template lwc:if={waitlisted}>
+                                    <p class="ok" role="status">You are on the waiting list. We will email you when this changes.</p>
+                                </template>
+                                <template lwc:else>
+                                    <form class="waitlist-form" onsubmit={handleWaitlist}>
+                                        <label class="field"><span>Your name</span><input name="waitName" required maxlength="80" autocomplete="name" /></label>
+                                        <label class="field"><span>Email</span><input name="waitEmail" type="email" required autocomplete="email" /></label>
+                                        <template lwc:if={waitError}><p class="error" role="alert">{waitError}</p></template>
+                                        <button type="submit" class="btn btn-dark" disabled={busy}>Join the waiting list</button>
+                                    </form>
+                                </template>
+                            </div>
+                        </template>
+
+                        <template lwc:if={saYes}>
+                            <ol class="steps-bar" aria-label="Progress">
+                                <li class={step1Class}><span class="dot">1</span>About you</li>
+                                <li class={step2Class}><span class="dot">2</span>South African tax</li>
+                                <li class={step3Class}><span class="dot">3</span>Foreign tax</li>
+                            </ol>
+
+                            <form onsubmit={handleSubmit}>
+                                <template lwc:if={isStep1}>
+                                    <h2>About you</h2>
+                                    <div class="two">
+                                        <label class="field"><span>First name</span><input name="firstName" value={form.firstName} required maxlength="40" autocomplete="given-name" onchange={handleChange} /></label>
+                                        <label class="field"><span>Last name</span><input name="lastName" value={form.lastName} required maxlength="80" autocomplete="family-name" onchange={handleChange} /></label>
+                                    </div>
+                                    <label class="field"><span>South African ID number</span>
+                                        <input name="idNumber" value={form.idNumber} required inputmode="numeric" maxlength="13" autocomplete="off" onchange={handleChange} />
+                                        <span class="hint">13 digits. For this demo, use a made-up number such as 9004129999085.</span>
+                                    </label>
+                                    <template lwc:if={idError}><p class="error" role="alert">{idError}</p></template>
+                                    <div class="two">
+                                        <label class="field"><span>Email</span><input name="email" type="email" value={form.email} required autocomplete="email" onchange={handleChange} /></label>
+                                        <label class="field"><span>Mobile number</span><input name="mobile" type="tel" value={form.mobile} required inputmode="tel" autocomplete="tel" onchange={handleChange} /></label>
+                                    </div>
+                                    <fieldset class="question">
+                                        <legend class="legend">Is this mobile number on WhatsApp?</legend>
+                                        <label><input type="radio" name="isWhatsApp" value="Yes" required checked={waYes} onchange={handleAnswer} /> Yes</label>
+                                        <label><input type="radio" name="isWhatsApp" value="No" checked={waNo} onchange={handleAnswer} /> No</label>
+                                    </fieldset>
+                                    <template lwc:if={waYes}>
+                                        <label class="confirm">
+                                            <input type="checkbox" checked={waConsent} onchange={handleWaConsent} />
+                                            <span>Yes, CoinIT may contact me on WhatsApp on this number about my application and my account. I can say stop at any time. This is optional.</span>
+                                        </label>
+                                    </template>
+                                    <fieldset class="tiles">
+                                        <legend class="legend">Choose an account</legend>
+                                        <label class="tile">
+                                            <input type="radio" name="accountType" value="Everyday" checked={isEveryday} onchange={handleChange} />
+                                            <span class="tile-body"><span class="tile-title">Everyday</span><span class="tile-text">Spend, save and get your card</span></span>
+                                        </label>
+                                        <label class="tile">
+                                            <input type="radio" name="accountType" value="Savings" checked={isSavings} onchange={handleChange} />
+                                            <span class="tile-body"><span class="tile-title">Savings</span><span class="tile-text">Put money aside for a goal</span></span>
+                                        </label>
+                                    </fieldset>
+                                    <div class="nav-row"><button type="button" class="btn btn-dark" onclick={goNext}>Next: South African tax</button></div>
+                                </template>
+
+                                <template lwc:if={isStep2}>
+                                    <h2>South African tax</h2>
+                                    <p class="hint">Banks must ask this under the Common Reporting Standard (CRS). In this demo the tax lookup is simulated: no real service is called and no real tax number exists.</p>
+                                </template>
+                                <template lwc:if={isStep3}>
+                                    <h2>Foreign tax obligations</h2>
+                                    <p class="hint">Banks must ask this under FATCA (United States) and CRS. Tell us if you pay tax anywhere else. In this demo the lookup is simulated.</p>
+                                    <fieldset class="question">
+                                        <legend class="legend">Are you a US citizen or US tax resident (including green card holders)?</legend>
+                                        <label><input type="radio" name="usPerson" value="Yes" required checked={usYes} onchange={handleAnswer} /> Yes</label>
+                                        <label><input type="radio" name="usPerson" value="No" checked={usNo} onchange={handleAnswer} /> No</label>
+                                    </fieldset>
+                                    <fieldset class="question">
+                                        <legend class="legend">Are you tax resident in any other country (apart from South Africa and the US)?</legend>
+                                        <label><input type="radio" name="elsewhere" value="Yes" required checked={elseYes} onchange={handleAnswer} /> Yes</label>
+                                        <label><input type="radio" name="elsewhere" value="No" checked={elseNo} onchange={handleAnswer} /> No</label>
+                                    </fieldset>
+                                </template>
+
+                            <template for:each={visibleRows} for:item="row">
+                                <div key={row.id} class="residency">
+                                    <template lwc:if={row.fixed}><h3>{row.country}</h3></template>
+                                    <template lwc:else>
+                                        <label class="field"><span>Country of tax residency</span><input data-id={row.id} data-field="country" value={row.country} required maxlength="60" onchange={handleRow} /></label>
+                                    </template>
+                                    <template lwc:if={row.showConsent}>
+                                        <div class="lookup">
+                                            <p class="hint">We do not ask you to type a tax number. With your permission we look it up for you.</p>
+                                            <label class="confirm">
+                                                <input type="checkbox" data-id={row.id} checked={row.consent} onchange={handleConsent} />
+                                                <span>I allow CoinIT to look up my {row.country} tax number with {row.sourceName} and keep a record of my permission.</span>
+                                            </label>
+                                            <template lwc:if={row.lookupError}><p class="error" role="alert">{row.lookupError}</p></template>
+                                            <div class="lookup-actions">
+                                                <button type="button" class="btn btn-dark" data-id={row.id} disabled={row.lookupDisabled} onclick={handleLookup}>{row.lookupLabel}</button>
+                                                <button type="button" class="link-btn" data-id={row.id} onclick={handleSkip}>I do not have a tax number</button>
+                                            </div>
+                                        </div>
+                                    </template>
+                                    <template lwc:if={row.looking}>
+                                        <p class="working" role="status">Asking {row.sourceName}…</p>
+                                    </template>
+                                    <template lwc:if={row.hasResult}>
+                                        <div class="result">
+                                            <ol class="trace">
+                                                <li class="done">Your permission was recorded</li>
+                                                <li class="done">Request sent to {row.lookup.source}</li>
+                                                <li class={row.matchClass}>{row.matchText}</li>
+                                            </ol>
+                                            <template lwc:if={row.found}>
+                                                <p class="masked">Tax number found: <strong>{row.lookup.maskedTaxNumber}</strong></p>
+                                                <template lwc:if={row.awaitingConfirm}>
+                                                    <p class="hint">Only the last four digits are shown. Is this you?</p>
+                                                    <div class="lookup-actions">
+                                                        <button type="button" class="btn btn-dark" data-id={row.id} onclick={handleConfirmYes}>Yes, this is me</button>
+                                                        <button type="button" class="btn btn-line" data-id={row.id} onclick={handleConfirmNo}>No, that is not me</button>
+                                                    </div>
+                                                </template>
+                                                <template lwc:if={row.isConfirmed}><p class="ok">Confirmed. We will keep only the masked number and the reference {row.lookup.requestId}.</p></template>
+                                            </template>
+                                            <details class="behind">
+                                                <summary>What was sent and received (simulated)</summary>
+                                                <p class="hint">Request</p>
+                                                <pre>{row.lookup.requestJson}</pre>
+                                                <p class="hint">Response</p>
+                                                <pre>{row.lookup.responseJson}</pre>
+                                            </details>
+                                        </div>
+                                    </template>
+                                    <template lwc:if={row.needsReason}>
+                                        <label class="field"><span>No tax number? Choose a reason</span>
+                                            <select data-id={row.id} data-field="noTinReason" required onchange={handleRow}>
+                                                <option value="">Select a reason</option>
+                                                <option value="A">The country does not issue tax numbers</option>
+                                                <option value="B">I cannot get one (explain below)</option>
+                                                <option value="C">The country does not require it to be collected</option>
+                                            </select>
+                                        </label>
+                                    </template>
+                                    <template lwc:if={row.needsExplanation}>
+                                        <label class="field"><span>Why can you not get a tax number?</span><input data-id={row.id} data-field="explanation" value={row.explanation} required maxlength="200" onchange={handleRow} /></label>
+                                    </template>
+                                </div>
+                            </template>
+                                <template lwc:if={isStep3}>
+                                    <template lwc:if={canAddCountry}><button type="button" class="btn btn-line add" onclick={addCountry}>Add another country</button></template>
+                                    <label class="confirm">
+                                        <input type="checkbox" required checked={declared} onchange={handleDeclared} />
+                                        <span>I confirm that my tax residency answers are true and complete, and I will tell CoinIT within 30 days if they change.</span>
+                                    </label>
+                                    <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
+                                    <div class="nav-row">
+                                        <button type="button" class="btn btn-line" onclick={goBack}>Back</button>
+                                        <button type="submit" class="btn btn-dark submit" disabled={busy}>{buttonLabel}</button>
+                                    </div>
+                                </template>
+                                <template lwc:if={isStep2}>
+                                    <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
+                                    <div class="nav-row">
+                                        <button type="button" class="btn btn-line" onclick={goBack}>Back</button>
+                                        <button type="button" class="btn btn-dark" onclick={goNext}>Next: foreign tax</button>
+                                    </div>
+                                </template>
+                            </form>
+                        </template>
+                    </template>
+                </div>
+            </div>
+        </section>
+    </main>
+</template>

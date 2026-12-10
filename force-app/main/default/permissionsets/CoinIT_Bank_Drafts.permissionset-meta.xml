@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>CoinIT Bank Drafts</label>
+    <description>Lets a signed-in customer save and resume their own application draft.</description>
+    <classAccesses><apexClass>CoinitDraftController</apexClass><enabled>true</enabled></classAccesses>
+    <fieldPermissions><field>Application_Draft__c.First_Name__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Application_Draft__c.Last_Name__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Application_Draft__c.Email__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Application_Draft__c.Account_Type__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Application_Draft__c.Current_Step__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Application_Draft__c.Status__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Application_Draft__c.Saved_At__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Application_Draft__c.Expires_On__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Application_Draft__c.Payload__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <objectPermissions><object>Application_Draft__c</object><allowCreate>true</allowCreate><allowRead>true</allowRead><allowEdit>true</allowEdit><allowDelete>false</allowDelete><viewAllRecords>false</viewAllRecords><modifyAllRecords>false</modifyAllRecords></objectPermissions>
+</PermissionSet>

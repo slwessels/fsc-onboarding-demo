@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Check your change against the demo org WITHOUT changing the org. Safe to run from several jobs at once.
+# Runs every Apex test class in the repo. Do not deploy or publish: the factory does that after merge.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export SF_DISABLE_TELEMETRY=true
+SF=${SF:-$HOME/.local/bin/sf}
+[ -x "$SF" ] || SF=sf
+ORG=${SF_ORG:-fsc-demo}
+M=force-app/main/default
+args=()
+for t in $(grep -rl "@IsTest" "$M/classes" --include=*.cls | xargs -n1 basename | sed 's/\.cls$//' | sort -u); do args+=(-t "$t"); done
+dirs=()
+for d in classes objects permissionsets lwc flexipages applications digitalExperiences; do [ -d "$M/$d" ] && dirs+=(-d "$M/$d"); done
+"$SF" project deploy start -o "$ORG" --dry-run --test-level RunSpecifiedTests "${args[@]}" "${dirs[@]}" --wait 30
+echo "check-only deploy and tests passed"

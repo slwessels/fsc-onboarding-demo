@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>CoinIT Bank Demo</label>
+    <classAccesses>
+        <apexClass>CoinitBankController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <fieldPermissions><field>Lead.US_Person__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Tax_Residencies__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Tax_Review_Required__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Tax_Declared_At__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Tax_Declaration_Version__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Case.Source_of_Funds__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Case.Source_of_Funds_Detail__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Case.SARS_Consent__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Case.SARS_Consent_Answered_At__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Case.PEP_Self__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Case.PEP_Associate__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Case.PEP_Details__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Case.Enhanced_Review_Required__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+</PermissionSet>

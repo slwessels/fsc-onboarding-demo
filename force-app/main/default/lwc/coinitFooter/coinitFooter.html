@@ -1,0 +1,30 @@
+<template>
+    <footer class="foot">
+        <div class="wrap top">
+            <div class="about">
+                <a class="brand" href={homeUrl} aria-label="CoinIT home">
+                    <span class="coin" aria-hidden="true">C</span>
+                    <span class="word">{bankName}</span>
+                </a>
+                <p>Banking that pays its own way. A fictional fee-neutral bank, built to show how a modern digital onboarding journey works.</p>
+            </div>
+            <nav class="cols" aria-label="Footer">
+                <div>
+                    <h2>Bank</h2>
+                    <a href={openUrl}>Open an account</a>
+                    <a href={investUrl}>Invest</a>
+                    <a href={loginUrl}>Log in</a>
+                </div>
+                <div>
+                    <h2>Good to know</h2>
+                    <span>Fee-neutral banking</span>
+                    <span>Digital ID checks</span>
+                    <span>Consent you control</span>
+                </div>
+            </nav>
+        </div>
+        <div class="wrap legal">
+            <p>{bankName} is a fictional bank. This website is a demonstration and offers no financial services. Please do not enter real personal details. Illustrations and figures are made up.</p>
+        </div>
+    </footer>
+</template>

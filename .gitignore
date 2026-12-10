@@ -1,3 +1,6 @@
-.env
-.env.*
-!.env.example
+# Salesforce CLI local state: org names, defaults, caches. Never commit.
+.sf/
+.sfdx/
+node_modules/
+.tmp-*/
+*.log

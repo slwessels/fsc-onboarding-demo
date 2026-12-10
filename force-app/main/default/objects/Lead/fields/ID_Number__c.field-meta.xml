@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>ID_Number__c</fullName>
+    <label>ID Number</label>
+    <description>South African ID number as given by the applicant. Demo: made-up numbers only.</description>
+    <type>Text</type><length>13</length>
+</CustomField>

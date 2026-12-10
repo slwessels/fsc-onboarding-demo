@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Source_of_Funds__c</fullName>
+    <label>Source of Funds</label>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>Salary</fullName><default>false</default><label>Salary</label></value>
+            <value><fullName>Business income</fullName><default>false</default><label>Business income</label></value>
+            <value><fullName>Savings</fullName><default>false</default><label>Savings</label></value>
+            <value><fullName>Investment returns</fullName><default>false</default><label>Investment returns</label></value>
+            <value><fullName>Pension or retirement payout</fullName><default>false</default><label>Pension or retirement payout</label></value>
+            <value><fullName>Sale of property or assets</fullName><default>false</default><label>Sale of property or assets</label></value>
+            <value><fullName>Inheritance</fullName><default>false</default><label>Inheritance</label></value>
+            <value><fullName>Gift</fullName><default>false</default><label>Gift</label></value>
+            <value><fullName>Other</fullName><default>false</default><label>Other</label></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

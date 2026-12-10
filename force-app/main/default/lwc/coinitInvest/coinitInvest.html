@@ -1,0 +1,131 @@
+<template>
+    <main>
+        <section class="band">
+            <div class="wrap band-inner">
+                <span class="eyebrow">Invest</span>
+                <h1>Invest your money</h1>
+                <p class="lead">Pick a monthly amount, a goal and a comfort level. This is a demo, not financial advice, and no money moves.</p>
+            </div>
+        </section>
+
+        <section class="body">
+            <div class="wrap layout">
+                <div class="card">
+                    <ol class="progress" aria-label="Progress">
+                        <li class={stepOneClass}><span class="dot">1</span>Choose</li>
+                        <li class={stepTwoClass}><span class="dot">2</span>Review</li>
+                        <li class={stepThreeClass}><span class="dot">3</span>Done</li>
+                    </ol>
+
+                    <template lwc:if={isChoose}>
+                        <form onsubmit={handleReview}>
+                            <div class="field">
+                                <label for="amount"><span>Monthly amount (R)</span></label>
+                                <div class="amount-row">
+                                    <input id="amount" name="monthlyAmount" type="number" min="50" max="100000" step="50" required value={form.monthlyAmount} onchange={handleChange} />
+                                    <input class="range" name="monthlyAmount" type="range" min="50" max="10000" step="50" value={sliderValue} aria-label="Monthly amount slider" oninput={handleChange} />
+                                </div>
+                                <span class="hint">From R50 to R100 000 a month.</span>
+                            </div>
+
+                            <fieldset class="tiles">
+                                <legend class="legend">Goal</legend>
+                                <template for:each={goals} for:item="goal">
+                                    <label key={goal.value} class="tile">
+                                        <input type="radio" name="goal" value={goal.value} checked={goal.checked} onchange={handleChange} />
+                                        <span class="tile-body"><span class="tile-title">{goal.value}</span><span class="tile-text">{goal.text}</span></span>
+                                    </label>
+                                </template>
+                            </fieldset>
+
+                            <fieldset class="tiles">
+                                <legend class="legend">Risk level</legend>
+                                <template for:each={risks} for:item="risk">
+                                    <label key={risk.value} class="tile">
+                                        <input type="radio" name="risk" value={risk.value} checked={risk.checked} onchange={handleChange} />
+                                        <span class="tile-body"><span class="tile-title">{risk.value}</span><span class="tile-text">{risk.text}</span></span>
+                                    </label>
+                                </template>
+                            </fieldset>
+
+                            <h2>About your money</h2>
+                            <label class="field"><span>Source of funds</span>
+                                <select name="sourceOfFunds" required onchange={handleChange}>
+                                    <option value="">Select a source</option>
+                                    <template for:each={sources} for:item="source">
+                                        <option key={source.value} value={source.value} selected={source.selected}>{source.value}</option>
+                                    </template>
+                                </select>
+                            </label>
+                            <template lwc:if={isOtherSource}>
+                                <label class="field"><span>Describe your source of funds</span><input name="sourceDetail" required maxlength="200" value={form.sourceDetail} onchange={handleChange} /></label>
+                            </template>
+                            <fieldset class="question">
+                                <legend class="legend">May we use your ID number to retrieve your income tax number from SARS?</legend>
+                                <label><input type="radio" name="sarsConsent" value="Yes" required checked={sarsConsentYes} onchange={handleChange} /> Yes, I give permission</label>
+                                <label><input type="radio" name="sarsConsent" value="No" checked={sarsConsentNo} onchange={handleChange} /> No</label>
+                            </fieldset>
+                            <span class="hint">This is a demo: the SARS lookup is simulated and nothing is sent to SARS.</span>
+                            <template lwc:if={sarsConsentNo}><span class="hint">We will contact you about your tax number.</span></template>
+
+                            <h2>Public officials</h2>
+                            <p class="hint">A politically exposed person (PEP) holds, or has held, a prominent public position, in South Africa or abroad.</p>
+                            <fieldset class="question">
+                                <legend class="legend">Are you, or have you been, a politically exposed person?</legend>
+                                <label><input type="radio" name="pepSelf" value="Yes" required checked={pepSelfYes} onchange={handleChange} /> Yes</label>
+                                <label><input type="radio" name="pepSelf" value="No" checked={pepSelfNo} onchange={handleChange} /> No</label>
+                            </fieldset>
+                            <fieldset class="question">
+                                <legend class="legend">Is a family member or close associate of yours a politically exposed person?</legend>
+                                <label><input type="radio" name="pepAssociate" value="Yes" required checked={pepAssociateYes} onchange={handleChange} /> Yes</label>
+                                <label><input type="radio" name="pepAssociate" value="No" checked={pepAssociateNo} onchange={handleChange} /> No</label>
+                            </fieldset>
+                            <template lwc:if={isPep}>
+                                <label class="field"><span>Name, role and relationship to you</span><input name="pepDetails" required maxlength="255" value={form.pepDetails} onchange={handleChange} /></label>
+                            </template>
+
+                            <button type="submit" class="btn btn-dark submit">Review</button>
+                        </form>
+                    </template>
+
+                    <template lwc:elseif={isReview}>
+                        <div class="review">
+                            <h2>Check your plan</h2>
+                            <dl class="summary">
+                                <div><dt>Monthly amount</dt><dd>{amountText}</dd></div>
+                                <div><dt>Goal</dt><dd>{form.goal}</dd></div>
+                                <div><dt>Risk level</dt><dd>{form.risk}</dd></div>
+                                <div><dt>Source of funds</dt><dd>{form.sourceOfFunds}</dd></div>
+                                <div><dt>Permission to retrieve tax number from SARS</dt><dd>{form.sarsConsent}</dd></div>
+                                <div><dt>Public official declared</dt><dd>{pepText}</dd></div>
+                            </dl>
+                            <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
+                            <div class="buttons">
+                                <button type="button" class="btn btn-line" onclick={handleBack}>Back</button>
+                                <button type="button" class="btn btn-dark" onclick={handleConfirm} disabled={busy}>{confirmLabel}</button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template lwc:else>
+                        <div class="success" role="status">
+                            <span class="big-tick" aria-hidden="true">&#10003;</span>
+                            <h2>Request received</h2>
+                            <p>Thank you. Your investment request has been received.</p>
+                            <p class="hint">This is a demo: no money moved.</p>
+                        </div>
+                    </template>
+                </div>
+
+                <aside class="side">
+                    <h2>Good to know</h2>
+                    <ul class="ticks">
+                        <li><span class="tick" aria-hidden="true">&#10003;</span>Start small and change it any time</li>
+                        <li><span class="tick" aria-hidden="true">&#10003;</span>Returns can help offset your banking fees</li>
+                        <li><span class="tick" aria-hidden="true">&#10003;</span>The value of an investment can go down as well as up</li>
+                    </ul>
+                </aside>
+            </div>
+        </section>
+    </main>
+</template>

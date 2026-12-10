@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Invest",
+  "contentBody": {
+    "activeViewId": "invest",
+    "configurationTags": [],
+    "pageAccess": "RequiresLogin",
+    "routeType": "custom-invest",
+    "urlPrefix": "invest"
+  },
+  "urlName": "invest"
+}

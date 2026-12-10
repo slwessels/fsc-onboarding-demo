@@ -1,0 +1,67 @@
+<template>
+    <div class="panel">
+        <template lwc:if={loading}><p class="muted">Loading…</p></template>
+        <template lwc:if={failed}><p class="bad" role="alert">{failed}</p></template>
+        <template lwc:if={noLead}>
+            <p class="muted">No application is linked to this record yet, so there is nothing to check.</p>
+        </template>
+        <template lwc:if={view}>
+            <header class="top">
+                <div>
+                    <p class="eyebrow">ID check</p>
+                    <h2>{view.applicant}</h2>
+                    <p class="muted">Reference {view.reference} &middot; ID {view.maskedId}</p>
+                </div>
+                <span class={verdictClass}>{view.verdict}</span>
+            </header>
+
+            <div class="grid">
+                <section class="photo-card">
+                    <h3>Photo from the customer</h3>
+                    <template lwc:if={view.photoUrl}>
+                        <img class="photo" src={view.photoUrl} alt="ID document photo from the customer" />
+                        <p class="muted small">{view.photoTitle}</p>
+                    </template>
+                    <template lwc:else>
+                        <div class="photo empty">No ID photo uploaded yet</div>
+                    </template>
+                </section>
+
+                <section class="compare">
+                    <h3>Given by the customer vs official record</h3>
+                    <template lwc:if={hasRows}>
+                        <table>
+                            <thead><tr><th scope="col">Detail</th><th scope="col">Customer gave</th><th scope="col">Home Affairs (simulated)</th><th scope="col"><span class="sr">Result</span></th></tr></thead>
+                            <tbody>
+                                <template for:each={rows} for:item="row">
+                                    <tr key={row.label} class={row.rowClass}>
+                                        <th scope="row">{row.label}</th>
+                                        <td>{row.given}</td>
+                                        <td>{row.official}</td>
+                                        <td><span class={row.badgeClass}>{row.badge}</span></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </template>
+                    <template lwc:else><p class="bad">No record found for this ID number.</p></template>
+                </section>
+
+                <section class="photo-card">
+                    <h3>Official portrait (simulated)</h3>
+                    <template lwc:if={view.official.portrait}>
+                        <img class="photo" src={view.official.portrait} alt="Simulated official portrait" />
+                    </template>
+                    <template lwc:else><div class="photo empty">No portrait</div></template>
+                    <p class="muted small">{view.official.source}. {view.official.note}</p>
+                </section>
+            </div>
+
+            <footer class="contact">
+                <div><span class="label">Mobile</span><strong>{view.mobile}</strong></div>
+                <div><span class="label">WhatsApp</span><strong>{view.whatsapp}</strong></div>
+                <div><span class="label">Documents</span><strong>{documentsText}</strong></div>
+            </footer>
+        </template>
+    </div>
+</template>

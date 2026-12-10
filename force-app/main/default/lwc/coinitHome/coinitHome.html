@@ -1,0 +1,120 @@
+<template>
+    <main>
+        <section class="hero">
+            <div class="wrap hero-grid">
+                <div class="copy">
+                    <span class="eyebrow">Fee-neutral banking</span>
+                    <h1>{headline}</h1>
+                    <p class="lead">{subheading}</p>
+                    <div class="actions">
+                        <a class="btn btn-light" href={openAccountUrl}>Open an account</a>
+                        <a class="btn btn-line-dark" href={investUrl}>Start investing</a>
+                    </div>
+                    <p class="micro">Takes about four minutes. Demo site: no real data, no money moves.</p>
+                </div>
+
+                <div class="visual" aria-hidden="true">
+                    <div class="bank-card">
+                        <div class="card-top">
+                            <span class="card-mark">{bankName}</span>
+                            <span class="card-tag">Everyday</span>
+                        </div>
+                        <span class="chip"></span>
+                        <span class="pan">&bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; 4821</span>
+                        <span class="holder">THANDI M.</span>
+                    </div>
+                    <div class="float balance">
+                        <span class="tl">Everyday account</span>
+                        <strong>R 12 480,50</strong>
+                        <span class="tl">Available balance</span>
+                    </div>
+                    <div class="float offset">
+                        <span class="ok-dot">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>
+                        </span>
+                        <span class="tl">Fees offset this month</span>
+                        <strong>R 69,00</strong>
+                    </div>
+                    <div class="float spark">
+                        <span class="tl">Investments</span>
+                        <svg viewBox="0 0 120 40" width="120" height="40" fill="none" stroke="#5eead4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,32 20,26 38,29 56,18 74,21 92,10 118,5"></polyline></svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="strip">
+            <div class="wrap strip-grid">
+                <div><strong>R0</strong><span>monthly fee when your investments offset it</span></div>
+                <div><strong>4 min</strong><span>to apply, from your phone</span></div>
+                <div><strong>Always on</strong><span>self-service, with a person when you need one</span></div>
+            </div>
+            <p class="wrap strip-note">Illustrative figures for a fictional bank.</p>
+        </section>
+
+        <section class="features">
+            <div class="wrap">
+                <p class="kicker">Why CoinIT</p>
+                <h2>Everything a modern bank should do, in one place</h2>
+                <div class="grid">
+                    <template for:each={features} for:item="feature">
+                        <article key={feature.id} class="feature">
+                            <span class="icon">
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={feature.icon}></path></svg>
+                            </span>
+                            <h3>{feature.title}</h3>
+                            <p>{feature.text}</p>
+                        </article>
+                    </template>
+                </div>
+            </div>
+        </section>
+
+        <section class="steps">
+            <div class="wrap">
+                <p class="kicker">How it works</p>
+                <h2>From first tap to first investment</h2>
+                <ol class="step-list">
+                    <template for:each={steps} for:item="step">
+                        <li key={step.n}>
+                            <span class="num">{step.n}</span>
+                            <h3>{step.title}</h3>
+                            <p>{step.text}</p>
+                        </li>
+                    </template>
+                </ol>
+            </div>
+        </section>
+
+        <section class="estimator">
+            <div class="wrap est-grid">
+                <div class="est-copy">
+                    <p class="kicker light">Fee-neutral, explained</p>
+                    <h2>Let your savings pay the bank fee</h2>
+                    <p>Move the slider to see how an invested balance could cover a monthly account fee. This is an illustration with made-up numbers, not advice and not a promise.</p>
+                </div>
+                <div class="est-card">
+                    <label class="est-label" for="bal">Invested balance: <strong>{balanceText}</strong></label>
+                    <input id="bal" class="range" type="range" min="0" max="60000" step="500" value={balance} oninput={handleBalance} />
+                    <div class="est-rows">
+                        <div><span>Estimated monthly return</span><strong>{returnText}</strong></div>
+                        <div><span>Monthly account fee (example)</span><strong>{feeText}</strong></div>
+                    </div>
+                    <div class="meter" role="img" aria-label={meterLabel}>
+                        <span class="meter-fill" style={meterStyle}></span>
+                    </div>
+                    <p class="est-result" aria-live="polite">{offsetText}</p>
+                    <p class="est-note">Assumes an illustrative 8% a year return. Real returns vary and can be negative.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="cta">
+            <div class="wrap cta-inner">
+                <h2>Ready to bank differently?</h2>
+                <p>Open an account in minutes. It costs nothing to look around.</p>
+                <a class="btn btn-light" href={openAccountUrl}>Open an account</a>
+            </div>
+        </section>
+    </main>
+</template>

@@ -1,0 +1,258 @@
+@import 'c/coinitUi';
+
+.band {
+    background:
+        radial-gradient(48rem 26rem at 10% 0%, rgba(94, 234, 212, 0.2), transparent 60%),
+        radial-gradient(44rem 28rem at 95% 20%, rgba(129, 140, 248, 0.3), transparent 60%),
+        var(--ink);
+    color: #fff;
+    padding: clamp(2.5rem, 6vw, 4.5rem) 0 clamp(5rem, 8vw, 6.5rem);
+}
+
+.band-inner {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+}
+
+h1 {
+    font-size: clamp(2.2rem, 5vw, 4rem);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    font-weight: 800;
+    max-width: 18ch;
+}
+
+.lead {
+    max-width: 38rem;
+    font-size: 1.15rem;
+    color: #cdd5e5;
+}
+
+.body {
+    background: var(--mist);
+    padding-bottom: clamp(3rem, 6vw, 5rem);
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    margin-top: calc(-1 * clamp(3rem, 5vw, 4rem));
+    align-items: start;
+}
+
+.card {
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    border-radius: var(--radius);
+    background: #fff;
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 60px rgba(10, 12, 16, 0.12);
+    display: grid;
+    gap: 1.75rem;
+}
+
+form {
+    display: grid;
+    gap: 1.5rem;
+}
+
+h2 {
+    font-size: 1.5rem;
+    letter-spacing: -0.025em;
+}
+
+.progress {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: 1.5rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.progress li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.dot {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    border: 1.5px solid #c7cdd8;
+    font-size: 0.8125rem;
+}
+
+.progress .on {
+    color: var(--ink);
+}
+
+.progress .on .dot {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+}
+
+.progress .past .dot {
+    background: var(--mint);
+    border-color: var(--mint);
+    color: var(--ink);
+}
+
+.amount-row {
+    display: grid;
+    grid-template-columns: minmax(8rem, 12rem) 1fr;
+    gap: 1rem;
+    align-items: center;
+}
+
+.range {
+    width: 100%;
+    accent-color: var(--indigo-deep);
+    cursor: pointer;
+}
+
+.field .range {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+}
+
+.submit {
+    justify-self: start;
+    min-width: 10rem;
+}
+
+.review {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.summary {
+    margin: 0;
+    display: grid;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.summary div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    background: #fff;
+}
+
+.summary div + div {
+    border-top: 1px solid var(--line);
+}
+
+.summary dt {
+    color: var(--muted);
+}
+
+.summary dd {
+    margin: 0;
+    font-weight: 700;
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.side {
+    display: grid;
+    gap: 1.25rem;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: #fff;
+}
+
+.ticks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.85rem;
+}
+
+.ticks li {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    color: #dbe2f0;
+}
+
+.tick {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: var(--mint);
+    color: var(--ink);
+    font-size: 0.8rem;
+    font-weight: 800;
+}
+
+.success {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    padding: 1rem 0;
+}
+
+.big-tick {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: #e6f7f0;
+    color: var(--ok);
+    font-size: 1.6rem;
+    font-weight: 800;
+}
+
+@media (min-width: 960px) {
+    .layout {
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    }
+
+    .side {
+        position: sticky;
+        top: 6rem;
+    }
+}
+
+@media (max-width: 599px) {
+    .amount-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+.question {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.question .legend {
+    padding: 0;
+    margin-bottom: 0.4rem;
+}

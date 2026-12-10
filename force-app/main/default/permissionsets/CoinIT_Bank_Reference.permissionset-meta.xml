@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>CoinIT Bank Reference</label>
+    <description>Lets staff and the guest site user use the application reference, ID number and WhatsApp fields on a Lead.</description>
+    <classAccesses><apexClass>CoinitDocumentController</apexClass><enabled>true</enabled></classAccesses>
+    <classAccesses><apexClass>CoinitIdCheckController</apexClass><enabled>true</enabled></classAccesses>
+    <fieldPermissions><field>Lead.MobilePhone</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Application_Ref__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.ID_Number__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Is_WhatsApp__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.WhatsApp_Consent__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.WhatsApp_Consent_At__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.WhatsApp_Consent_Version__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+</PermissionSet>

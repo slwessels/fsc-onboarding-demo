@@ -1,0 +1,33 @@
+<template>
+    <header class={headerClass}>
+        <div class="wrap bar">
+            <a class="brand" href={homeUrl} aria-label="CoinIT home">
+                <span class="coin" aria-hidden="true">C</span>
+                <span class="word">{bankName}</span>
+            </a>
+
+            <nav class="links" aria-label="Main">
+                <a href={homeUrl} class={homeClass} aria-current={homeCurrent}>Banking</a>
+                <a href={investUrl} class={investClass} aria-current={investCurrent}>Invest</a>
+            </nav>
+
+            <div class="actions">
+                <a class="login" href={loginUrl}>Log in</a>
+                <a class="btn btn-light cta" href={openUrl}>Open account</a>
+            </div>
+
+            <button type="button" class="burger" aria-label="Menu" aria-expanded={menuExpanded} aria-controls="panel" onclick={toggleMenu}>
+                <span class="bars" aria-hidden="true"></span>
+            </button>
+        </div>
+
+        <div id="panel" class={panelClass}>
+            <div class="wrap panel-inner">
+                <a href={homeUrl} onclick={closeMenu}>Banking</a>
+                <a href={investUrl} onclick={closeMenu}>Invest</a>
+                <a href={loginUrl} onclick={closeMenu}>Log in</a>
+                <a class="btn btn-light" href={openUrl} onclick={closeMenu}>Open account</a>
+            </div>
+        </div>
+    </header>
+</template>

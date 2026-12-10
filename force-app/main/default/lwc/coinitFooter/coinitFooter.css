@@ -1,0 +1,94 @@
+@import 'c/coinitUi';
+
+.foot {
+    background: var(--ink);
+    color: #cfd6e4;
+    padding: clamp(2.5rem, 6vw, 4.5rem) 0 2rem;
+}
+
+.top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2.5rem;
+}
+
+.about {
+    max-width: 26rem;
+    display: grid;
+    gap: 1rem;
+}
+
+.about p {
+    color: var(--muted-dark);
+    line-height: 1.6;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    color: #fff;
+    text-decoration: none;
+}
+
+.coin {
+    display: inline-grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 25%, #b8fff3, var(--mint) 45%, var(--indigo));
+    color: var(--ink);
+    font-weight: 800;
+}
+
+.word {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.cols {
+    display: flex;
+    gap: clamp(2rem, 8vw, 6rem);
+}
+
+.cols div {
+    display: grid;
+    gap: 0.6rem;
+    align-content: start;
+}
+
+h2 {
+    margin-bottom: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #fff;
+}
+
+.cols a,
+.cols span {
+    color: var(--muted-dark);
+    text-decoration: none;
+}
+
+.cols a:hover {
+    color: #fff;
+    text-decoration: underline;
+}
+
+.legal {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line-dark);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    color: var(--muted-dark);
+}
+
+a.brand, a.brand .word { color: #fff !important; }
+.cols a { color: var(--muted-dark) !important; }
+.cols a:hover { color: #fff !important; }
