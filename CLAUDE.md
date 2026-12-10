@@ -8,6 +8,8 @@ Fictional bank, Experience Cloud (LWR) site plus back office. Demo only. Read RE
 - Do NOT deploy to the org or publish the site. Check with `scripts/validate.sh` (check-only deploy plus all Apex tests; it does not change the org, so several jobs can run it together). The factory deploys from `dev` after merge.
 - Do not edit or deploy `sites/` or `networks/` (they hold org-specific values).
 - Work on your job's branch, open a PR to `dev`. Never push to `main`.
+- Merging into `dev` is allowed (owner decision 2026-12-10, demo repo) once ALL hold: `scripts/validate.sh` passes, an independent critic subagent gives PASS on the exact head sha, and the PR touches nothing in the hard rules above. Merge with `--match-head-commit`. Never weaken a test or a rule to get a pass.
+- Plans for the onboarding-journey work (PRD 3) are pre-approved by the owner. If the task says so, write the proposal, then continue without asking. Still ask if the job needs a secret, a paid service, a real person's data, or a change outside this repo.
 
 ## Things learned the hard way
 - A guest (not signed in) cannot read the records it creates. Make values in Apex, return them, never read them back.
