@@ -284,3 +284,14 @@ a.btn-line-dark, a.btn-line, button.btn-line { background-color: transparent !im
 a.btn-line-dark { border-color: rgba(255,255,255,.4) !important; }
 a.btn-line, button.btn-line { border-color: #c7cdd8 !important; color: var(--ink) !important; }
 button.btn-dark:disabled { opacity: .55; }
+
+/* tap target: yes/no and choice rows are at least 44px tall */
+fieldset.question label,
+.gate-options label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-right: 0.5rem;
+    cursor: pointer;
+}
