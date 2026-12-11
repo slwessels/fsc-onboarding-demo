@@ -2,6 +2,9 @@ import { LightningElement, api } from 'lwc';
 import lookupAddress from '@salesforce/apex/CoinitAddressMock.lookup';
 
 const BLANK = { street: '', suburb: '', city: '', province: '', postalCode: '' };
+// How long we wait for a location. The browser's own timeout only starts after the customer answers its prompt.
+const LOOKUP_SECONDS = 10;
+const PARTS = ['street', 'suburb', 'city', 'province', 'postalCode'];
 const PROVINCES = [
     'Eastern Cape',
     'Free State',
@@ -17,8 +20,17 @@ const PROVINCES = [
 // Screen 2, "Where you live". The parent holds the address; every change is sent up as a whole address.
 export default class CoinitAddress extends LightningElement {
     @api address;
-    // idle, asking (our own wording), locating, found or failed
+    /** True while the page is saving: the fields and buttons wait. */
+    @api disabled = false;
+    // idle, asking (our own wording), locating, replacing (typed text found), found or failed
     state = 'idle';
+    failure = '';
+    // What the lookup found, while we ask before replacing what the customer typed.
+    pending;
+    // What the lookup put in, and what was in those fields before it. Clearing undoes only this.
+    filled;
+    before;
+    timer;
     // Goes up whenever a pending lookup no longer counts, so a late answer is ignored.
     attempt = 0;
 
@@ -37,6 +49,12 @@ export default class CoinitAddress extends LightningElement {
 
     disconnectedCallback() {
         this.attempt += 1;
+        this.stopTimer();
+    }
+
+    stopTimer() {
+        clearTimeout(this.timer);
+        this.timer = undefined;
     }
 
     get fields() {
@@ -63,6 +81,14 @@ export default class CoinitAddress extends LightningElement {
         return this.state === 'found';
     }
 
+    get replacing() {
+        return this.state === 'replacing';
+    }
+
+    get busyLooking() {
+        return this.disabled || this.locating;
+    }
+
     get failed() {
         return this.state === 'failed';
     }
@@ -77,12 +103,15 @@ export default class CoinitAddress extends LightningElement {
 
     handleInput(event) {
         this.cancelLookup();
+        // Typing over the lookup's text makes that part the customer's own: clearing leaves it alone.
         this.emit({ ...this.fields, [event.target.name]: event.target.value });
     }
 
     cancelLookup() {
-        if (this.state === 'locating') {
+        if (this.state === 'locating' || this.state === 'replacing') {
             this.attempt += 1;
+            this.stopTimer();
+            this.pending = undefined;
             this.state = 'idle';
         }
     }
@@ -99,11 +128,17 @@ export default class CoinitAddress extends LightningElement {
     locate() {
         const attempt = ++this.attempt;
         this.state = 'locating';
+        // If the prompt is ignored, the browser never answers: give up after a while and leave the fields alone.
+        this.stopTimer();
+        this.timer = setTimeout(() => {
+            this.attempt += 1;
+            this.fail(attempt, 'We did not get your location in time.');
+        }, LOOKUP_SECONDS * 1000);
         try {
             navigator.geolocation.getCurrentPosition(
                 () => this.fill(attempt),
                 () => this.fail(attempt),
-                { timeout: 10000 }
+                { timeout: LOOKUP_SECONDS * 1000 }
             );
         } catch (e) {
             // No location service in this browser.
@@ -120,21 +155,59 @@ export default class CoinitAddress extends LightningElement {
             if (attempt !== this.attempt) {
                 return;
             }
-            this.emit({ street, suburb, city, province, postalCode });
-            this.state = 'found';
+            this.stopTimer();
+            const found = { street, suburb, city, province, postalCode };
+            if (PARTS.some((part) => String(this.fields[part] ?? '').trim())) {
+                // The customer already typed something: ask before replacing it.
+                this.pending = found;
+                this.state = 'replacing';
+                return;
+            }
+            this.apply(found);
         } catch (e) {
             this.fail(attempt);
         }
     }
 
-    fail(attempt) {
-        if (attempt === this.attempt) {
+    apply(found) {
+        this.before = { ...this.fields };
+        this.filled = { ...found };
+        this.pending = undefined;
+        this.emit({ ...found });
+        this.state = 'found';
+    }
+
+    handleReplace() {
+        if (this.pending) {
+            this.apply(this.pending);
+        }
+    }
+
+    handleKeep() {
+        this.pending = undefined;
+        this.state = 'idle';
+    }
+
+    fail(attempt, message) {
+        if (attempt === this.attempt || message) {
+            this.stopTimer();
+            this.failure = message || 'We could not use your location.';
             this.state = 'failed';
         }
     }
 
+    // Undoes the lookup: a part it filled goes back to what was there before, unless the customer has changed it since.
     clear() {
-        this.emit({ ...BLANK });
+        const now = this.fields;
+        const next = { ...now };
+        PARTS.forEach((part) => {
+            if (this.filled && now[part] === this.filled[part]) {
+                next[part] = this.before?.[part] ?? '';
+            }
+        });
+        this.emit(next);
+        this.filled = undefined;
+        this.before = undefined;
         this.state = 'idle';
     }
 }

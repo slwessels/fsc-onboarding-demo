@@ -37,6 +37,11 @@ public with sharing class CoinitAddressMock {
         return result;
     }
 
+    /** True for the stand-in read() gives when nothing was typed: it must never be kept as a real read. */
+    public static Boolean isPlaceholder(String read) {
+        return read == NOT_TYPED;
+    }
+
     /** addressJson is optional JSON text: {street, suburb, city, province, postalCode}. */
     public static String read(String addressJson, String fileName) {
         if (fileName != null && fileName.containsIgnoreCase('mismatch')) {
