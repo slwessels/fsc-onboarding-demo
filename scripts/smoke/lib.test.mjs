@@ -48,3 +48,11 @@ test('arguments', () => {
     assert.throws(() => parseArgs(['--only', 'nope']));
     assert.throws(() => parseArgs(['--onyl', 'happy']));
 });
+
+test('resume codes and look-alike example.com addresses are stripped too', () => {
+    const code = 'ab'.repeat(32);
+    const out = sanitise(`+ '#resume=CI-2026-000000.${code}' for x@example.com.sandbox, a.b@example.com.`);
+    assert.ok(!out.includes(code));
+    assert.ok(!out.includes('x@example.com.sandbox'));
+    assert.ok(out.includes('a.b@example.com'));
+});

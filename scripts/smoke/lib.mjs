@@ -45,7 +45,8 @@ export function markerFrom(log) {
 export function sanitise(text) {
     return String(text)
         .replace(/https?:\/\/[^\s"']*(salesforce|force\.com)[^\s"']*/gi, '<org link>')
-        .replace(/[\w.+-]+@(?!example\.com)[\w.-]+/g, '<user>')
+        .replace(/[\w.+-]+@(?!example\.com(?![\w-]|\.\w))[\w.-]+/g, '<user>')
+        .replace(/[0-9a-f]{64}/gi, '<resume code>')
         .replace(/00D[\w!.]{12,}/g, '<token>')
         .slice(0, 600);
 }

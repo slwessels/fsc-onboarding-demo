@@ -44,6 +44,10 @@ async function whereYouLive(browser, who, proof) {
     await browser.click('button', 'Continue');
     await browser.see('Simulated lookup', '.badge');
     for (const field of ['street', 'suburb', 'city', 'postalCode']) {
+        await browser.value(`input[name=${field}]`); // waits until the lookup has filled it
+    }
+    await browser.value('select[name=province]');
+    for (const field of ['street', 'suburb', 'city', 'postalCode']) {
         await browser.fill(`input[name=${field}]`, who[field]);
     }
     await browser.fill('select[name=province]', who.province);
@@ -129,9 +133,11 @@ const scenarios = {
         await browser.see('Welcome back.');
         await browser.see('Where you live', 'h2');
         assert.equal(await reference(browser), first, 'the reference after resuming');
-        assert.equal(await browser.run('return window.location.hash;'), '', 'the secret is still in the address bar');
+        // A boolean: a failed assert.equal would print the hash, which holds the resume code.
+        assert.ok(await browser.run('return window.location.hash === "";'), 'the secret is still in the address bar');
         await browser.click('button', 'Back');
         await browser.see('Saved: *********' + who.idNumber.slice(-4));
+        await browser.see('Your ID photo is saved.');
         assert.equal(await browser.value('input[name=email]'), who.email, 'the saved email');
         return `resumed ${first} on screen 2`;
     }
