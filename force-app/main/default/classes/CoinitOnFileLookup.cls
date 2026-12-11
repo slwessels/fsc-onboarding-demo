@@ -2,6 +2,7 @@
  * Tells an agent which items the bank already has for one application, so the customer is not asked again.
  * Returns item names and their state only, never a value. Runs without sharing and in system mode because the
  * agent user does not own the Lead: the check is that the application reference AND email both match one Lead.
+ * An application that is not finished, or was refused, is never answered.
  */
 public without sharing class CoinitOnFileLookup {
     @TestVisible
@@ -47,8 +48,9 @@ public without sharing class CoinitOnFileLookup {
         Map<String, Lead> leads = new Map<String, Lead>();
         if (!references.isEmpty()) {
             for (Lead l : [SELECT FirstName, LastName, Email, MobilePhone, Application_Ref__c, ID_Number__c,
-                                  Tax_Declared_At__c, Tax_Residencies__c
-                           FROM Lead WHERE Application_Ref__c IN :references AND IsConverted = false WITH SYSTEM_MODE]) {
+                                  Tax_Declared_At__c, Tax_Residencies__c, Proof_Date__c
+                           FROM Lead WHERE Application_Ref__c IN :references AND IsConverted = false
+                               AND Application_Status__c NOT IN ('In progress', 'Declined') WITH SYSTEM_MODE]) {
                 leads.put(key(l.Application_Ref__c, l.Email), l);
             }
         }
@@ -75,7 +77,7 @@ public without sharing class CoinitOnFileLookup {
             return results;
         }
         update as system consents.values();
-        Map<Id, Map<String, Date>> files = newestFiles(consents.keySet());
+        Map<Id, Map<String, Date>> files = newestUploads(consents.keySet());
 
         for (Integer i = 0; i < results.size(); i++) {
             if (matched[i] != null) {
@@ -85,11 +87,18 @@ public without sharing class CoinitOnFileLookup {
         return results;
     }
 
-    /** For each Lead, the upload date of the newest file of each document type. */
-    private static Map<Id, Map<String, Date>> newestFiles(Set<Id> leadIds) {
+    /**
+     * For each Lead, the upload date of the newest document of each type. The apply page saves photos as
+     * Attachments; Files on the Lead count too.
+     */
+    private static Map<Id, Map<String, Date>> newestUploads(Set<Id> leadIds) {
         Map<Id, Map<String, Date>> newest = new Map<Id, Map<String, Date>>();
         for (Id leadId : leadIds) {
             newest.put(leadId, new Map<String, Date>());
+        }
+        for (Attachment photo : [SELECT ParentId, Description, CreatedDate FROM Attachment
+                                 WHERE ParentId IN :leadIds WITH SYSTEM_MODE]) {
+            keepNewest(newest.get(photo.ParentId), photo.Description, photo.CreatedDate);
         }
         List<ContentDocumentLink> links = [SELECT ContentDocumentId, LinkedEntityId FROM ContentDocumentLink
                                            WHERE LinkedEntityId IN :leadIds WITH SYSTEM_MODE];
@@ -104,16 +113,23 @@ public without sharing class CoinitOnFileLookup {
         }
         for (ContentDocumentLink link : links) {
             ContentVersion v = versions.get(link.ContentDocumentId);
-            if (v == null || v.Description == null) {
-                continue;
-            }
-            Map<String, Date> byType = newest.get(link.LinkedEntityId);
-            Date uploaded = v.CreatedDate.date();
-            if (!byType.containsKey(v.Description) || byType.get(v.Description) < uploaded) {
-                byType.put(v.Description, uploaded);
+            if (v != null) {
+                keepNewest(newest.get(link.LinkedEntityId), v.Description, v.CreatedDate);
             }
         }
         return newest;
+    }
+
+    private static void keepNewest(Map<String, Date> byType, String docType, Datetime created) {
+        Date uploaded = southAfricanDate(created);
+        if (docType != null && (!byType.containsKey(docType) || byType.get(docType) < uploaded)) {
+            byType.put(docType, uploaded);
+        }
+    }
+
+    // The date in South Africa: the running user may be set to another time zone.
+    private static Date southAfricanDate(Datetime moment) {
+        return Date.valueOf(moment.format('yyyy-MM-dd', 'Africa/Johannesburg'));
     }
 
     private static void sort(Result result, Lead l, Map<String, Date> files) {
@@ -122,8 +138,12 @@ public without sharing class CoinitOnFileLookup {
         add(result, 'Identity check', files.containsKey('ID document') && identityMatches(l));
         add(result, 'Tax residency', l.Tax_Declared_At__c != null && String.isNotBlank(l.Tax_Residencies__c));
         result.needed.add('Tax number permission');
+        // No photo means needed, whatever date the Lead holds. The applicant's document date wins over the upload date.
         Date proof = files.get('Proof of address');
-        if (proof != null && proof.daysBetween(Date.today()) > PROOF_DAYS) {
+        if (proof != null && l.Proof_Date__c != null) {
+            proof = l.Proof_Date__c;
+        }
+        if (proof != null && proof.daysBetween(southAfricanDate(System.now())) > PROOF_DAYS) {
             result.outOfDate.add('Proof of address');
         } else {
             add(result, 'Proof of address', proof != null);

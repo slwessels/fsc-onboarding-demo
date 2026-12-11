@@ -40,6 +40,18 @@ private class CoinitOnFileLookup_Test {
         insert as system new ContentDocumentLink(ContentDocumentId = docId, LinkedEntityId = leadId, ShareType = 'V');
     }
 
+    // A photo as the apply page saves it.
+    private static void addPhoto(Id leadId, String docType, Integer daysOld) {
+        Attachment photo = new Attachment(ParentId = leadId, Name = docType + '.png', Description = docType,
+            Body = Blob.valueOf('demo'));
+        insert as system photo;
+        Test.setCreatedDate(photo.Id, System.now().addDays(-daysOld));
+    }
+
+    private static Date daysAgo(Integer days) {
+        return Date.valueOf(System.now().format('yyyy-MM-dd', 'Africa/Johannesburg')).addDays(-days);
+    }
+
     private static CoinitOnFileLookup.Request request(String reference, String email, Boolean consent) {
         CoinitOnFileLookup.Request r = new CoinitOnFileLookup.Request();
         r.applicationReference = reference;
@@ -136,6 +148,73 @@ private class CoinitOnFileLookup_Test {
         Assert.areEqual(new List<String>{ 'Proof of address' }, results[1].outOfDate);
         Assert.isFalse(results[1].onFile.contains('Proof of address') || results[1].needed.contains('Proof of address'));
         Assert.isTrue(results[2].onFile.contains('Proof of address'), 'the newest file counts');
+    }
+
+    @IsTest
+    static void readsThePhotosFromTheApplyPage() {
+        Lead l = save(applicant(REF, EMAIL));
+        addPhoto(l.Id, 'ID document', 0);
+        addPhoto(l.Id, 'Proof of address', 0);
+        CoinitOnFileLookup.Result r = run(REF, EMAIL, true);
+        Assert.areEqual(APPLICATION_ITEMS, r.onFile);
+        Assert.areEqual(INVESTMENT_ITEMS, r.needed);
+    }
+
+    @IsTest
+    static void aPhotoWithoutADocumentDateAgesFromItsUpload() {
+        Lead edge = save(applicant(REF, EMAIL));
+        addPhoto(edge.Id, 'Proof of address', 90);
+        Lead old = save(applicant('CI-2026-100002', 'old@example.com'));
+        addPhoto(old.Id, 'Proof of address', 91);
+        List<CoinitOnFileLookup.Result> results = run(new List<CoinitOnFileLookup.Request>{
+            request(REF, EMAIL, true), request('CI-2026-100002', 'old@example.com', true) });
+        Assert.isTrue(results[0].onFile.contains('Proof of address'));
+        Assert.areEqual(new List<String>{ 'Proof of address' }, results[1].outOfDate);
+    }
+
+    @IsTest
+    static void theDocumentDateDecidesTheAge() {
+        Lead edge = applicant(REF, EMAIL);
+        edge.Proof_Date__c = daysAgo(90);
+        addPhoto(save(edge).Id, 'Proof of address', 0);
+        Lead old = applicant('CI-2026-100002', 'old@example.com');
+        old.Proof_Date__c = daysAgo(91);
+        addPhoto(save(old).Id, 'Proof of address', 0);
+        Lead recent = applicant('CI-2026-100003', 'new@example.com');
+        recent.Proof_Date__c = daysAgo(1);
+        addFile(save(recent).Id, 'Proof of address', 200);
+        Lead noPhoto = applicant('CI-2026-100004', 'none@example.com');
+        noPhoto.Proof_Date__c = daysAgo(1);
+        save(noPhoto);
+        List<CoinitOnFileLookup.Result> results = run(new List<CoinitOnFileLookup.Request>{
+            request(REF, EMAIL, true), request('CI-2026-100002', 'old@example.com', true),
+            request('CI-2026-100003', 'new@example.com', true), request('CI-2026-100004', 'none@example.com', true) });
+        Assert.isTrue(results[0].onFile.contains('Proof of address'), '90 days is still on file');
+        Assert.areEqual(new List<String>{ 'Proof of address' }, results[1].outOfDate);
+        Assert.isTrue(results[2].onFile.contains('Proof of address'), 'the document date, not the upload date');
+        Assert.isTrue(results[3].needed.contains('Proof of address'), 'a date without a photo is not enough');
+        Assert.areEqual(new List<String>(), results[3].outOfDate);
+    }
+
+    @IsTest
+    static void onlyFinishedApplicationsThatWereNotRefusedAreAnswered() {
+        List<String> statuses = new List<String>{ 'In progress', 'Declined', 'Submitted', 'Under review', 'Approved' };
+        List<Lead> leads = new List<Lead>();
+        List<CoinitOnFileLookup.Request> requests = new List<CoinitOnFileLookup.Request>();
+        for (Integer i = 0; i < statuses.size(); i++) {
+            Lead l = applicant('CI-2026-20000' + i, 'status' + i + '@example.com');
+            l.Application_Status__c = statuses[i];
+            leads.add(save(l));
+            requests.add(request(l.Application_Ref__c, l.Email, true));
+        }
+        List<CoinitOnFileLookup.Result> results = run(requests);
+        for (Integer i = 0; i < 2; i++) {
+            assertEmpty('NO_MATCH', results[i]);
+            Assert.isNull(consentOn(leads[i].Id).Reuse_Consent_At__c, statuses[i]);
+        }
+        for (Integer i = 2; i < statuses.size(); i++) {
+            Assert.areEqual('OK', results[i].status, statuses[i]);
+        }
     }
 
     @IsTest

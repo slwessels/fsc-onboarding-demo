@@ -18,6 +18,10 @@ The lookup SHALL answer from a Lead only when its application reference and emai
 - **WHEN** another Lead carries the same email
 - **THEN** its data does not affect the answer for this reference
 
+#### Scenario: Not finished, or refused
+- **WHEN** the matching application is In progress or Declined
+- **THEN** the answer is NO_MATCH and nothing is written
+
 #### Scenario: Converted Lead
 - **WHEN** the matching Lead has been converted
 - **THEN** the answer is NO_MATCH
@@ -30,14 +34,14 @@ The lookup SHALL NOT read any application without consent, and SHALL record the 
 - **THEN** the status is CONSENT_NEEDED, the lists are empty and nothing is written
 
 ### Requirement: Proof of address age
-Proof of address SHALL be out of date when the newest proof file is more than 90 days old.
+Proof of address SHALL be out of date when a proof photo exists and its document date, or upload date if there is none, is more than 90 days old.
 
 #### Scenario: Old proof
-- **WHEN** the newest proof of address is 91 days old
+- **WHEN** the document date is 91 days old
 - **THEN** it is listed as out of date
 
 #### Scenario: Boundary
-- **WHEN** the newest proof of address is 90 days old
+- **WHEN** the document date is 90 days old
 - **THEN** it is listed as on file
 
 ### Requirement: Investment answers are not re-used
