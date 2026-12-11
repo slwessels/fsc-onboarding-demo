@@ -67,7 +67,9 @@ public without sharing class CoinitDocumentController {
         applicant.Application_Saved_At__c = System.now();
         Received result = new Received();
         if (docType == PROOF) {
-            result.readAddress = CoinitAddressMock.read(addressJson, fileName);
+            String read = CoinitAddressMock.read(addressJson, fileName);
+            // Nothing typed yet: keep no read at all (not the stand-in), so no false Mismatch. Saving the address fills it.
+            result.readAddress = CoinitAddressMock.isPlaceholder(read) ? null : read;
             applicant.Proof_Type__c = proofType;
             applicant.Proof_Date__c = documentDate;
             applicant.Proof_Address_Read__c = result.readAddress;
@@ -104,6 +106,17 @@ public without sharing class CoinitDocumentController {
             result.proofDate = proof.Proof_Date__c;
         }
         return result;
+    }
+
+    /** A plain message naming the photo a submit still needs, or null when both are saved. */
+    public static String missingPhotos(Id leadId) {
+        Boolean hasId = !photos(leadId, ID_DOCUMENT).isEmpty();
+        Boolean hasAddress = !photos(leadId, PROOF).isEmpty();
+        if (hasId && hasAddress) {
+            return null;
+        }
+        return 'Please add ' + (!hasId && !hasAddress ? 'your ID photo and your proof of address' : !hasId ? 'your ID photo' : 'your proof of address')
+            + ' before you submit.';
     }
 
     // Today in South Africa: the guest user may be set to another time zone.

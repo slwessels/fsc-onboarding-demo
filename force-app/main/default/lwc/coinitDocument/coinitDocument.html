@@ -7,11 +7,11 @@
             <fieldset class="question">
                 <legend class="legend">What is it?</legend>
                 <template for:each={proofOptions} for:item="option">
-                    <label key={option.value}><input type="radio" name="proofType" data-field="proofType" value={option.value} checked={option.checked} disabled={working} onchange={handleProof} /> {option.value}</label>
+                    <label key={option.value}><input type="radio" name="proofType" data-field="proofType" value={option.value} checked={option.checked} disabled={locked} onchange={handleProof} /> {option.value}</label>
                 </template>
             </fieldset>
             <label class="field"><span>Date on the document</span>
-                <input type="date" data-field="proofDate" value={proofDate} min={minDate} max={maxDate} disabled={working} onchange={handleProof} />
+                <input type="date" data-field="proofDate" value={proofDate} min={minDate} max={maxDate} disabled={locked} onchange={handleProof} />
             </label>
             <template lwc:if={needsPhotoAgain}><p class="hint" role="status">To change the type or date, add the photo again.</p></template>
         </template>
@@ -24,10 +24,10 @@
 
         <div class="actions">
             <label class="btn btn-dark file-btn">{takeLabel}
-                <input class="file-input" type="file" accept="image/jpeg,image/png" capture="environment" disabled={working} onchange={handleFile} />
+                <input class="file-input" type="file" accept="image/jpeg,image/png" capture="environment" disabled={locked} onchange={handleFile} />
             </label>
             <label class="btn btn-line file-btn">{fileLabel}
-                <input class="file-input" type="file" accept="image/jpeg,image/png" disabled={working} onchange={handleFile} />
+                <input class="file-input" type="file" accept="image/jpeg,image/png" disabled={locked} onchange={handleFile} />
             </label>
         </div>
 
