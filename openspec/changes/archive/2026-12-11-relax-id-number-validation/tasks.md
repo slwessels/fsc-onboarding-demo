@@ -1,0 +1,4 @@
+- [x] 1. Apex tests: 13 digits save and submit despite date or check digit; other lengths are refused; Home Affairs mock still flags them
+- [x] 2. Apex: `checkIdNumber` accepts any 13 digits
+- [x] 3. Page: same rule, spaces removed, helper text
+- [x] 4. `scripts/validate.sh`

@@ -118,6 +118,26 @@ private class CoinitApplicationController_Test {
     }
 
     @IsTest
+    static void guestCanSaveAndSubmitAnIdThatFailsTheStricterCheck() {
+        CoinitApplicationController.Started started;
+        System.runAs(guestUser()) {
+            // Impossible date.
+            started = CoinitApplicationController.start('Thandi', 'Example', 'loose@example.com', '0825550101', '901332 9999 087', 'Savings', false, false);
+        }
+        Assert.areEqual('9013329999087', leadFor(started.reference).ID_Number__c);
+        System.runAs(guestUser()) {
+            // Wrong check digit.
+            CoinitApplicationController.saveAboutYou(started.reference, started.resumeCode, 'Thandi', 'Example', 'loose@example.com', '0825550101', '9004129999086', 'Savings', false, false);
+            giveAddress(started);
+            CoinitApplicationController.submit(started.reference, started.resumeCode, false, ROWS, true);
+        }
+        Lead done = leadFor(started.reference);
+        Assert.areEqual('Submitted', done.Application_Status__c);
+        Assert.areEqual('9004129999086', done.ID_Number__c);
+        Assert.areEqual('No record found for this ID number', CoinitIdCheckController.getView(done.Id).verdict);
+    }
+
+    @IsTest
     static void wrongCodeReturnsAndChangesNothing() {
         List<String> messages;
         CoinitApplicationController.Started started;
@@ -198,7 +218,7 @@ private class CoinitApplicationController_Test {
                 new List<String>{ '', 'bad@example.com', '0825550101', ID, 'Savings' },
                 new List<String>{ 'T', 'not an email', '0825550101', ID, 'Savings' },
                 new List<String>{ 'T', 'bad@example.com', '12345', ID, 'Savings' },
-                new List<String>{ 'T', 'bad@example.com', '0825550101', '9004129999086', 'Savings' },
+                new List<String>{ 'T', 'bad@example.com', '0825550101', '900412999908', 'Savings' },
                 new List<String>{ 'T', 'bad@example.com', '0825550101', '', 'Savings' },
                 new List<String>{ 'T', 'bad@example.com', '0825550101', ID, 'Gold' } }) {
                 try {

@@ -180,6 +180,18 @@ private class CoinitBankController_Test {
     }
 
     @IsTest
+    static void acceptsAnyThirteenDigits() {
+        String rows = '[{"country":"South Africa","taxNumber":"******1234 (looked up, ref L-ABC123)"}]';
+        // Wrong check digit, impossible date, unknown citizenship digit.
+        List<String> ids = new List<String>{ '9004129999086', '9013329999087', '9004129999 580' };
+        for (Integer i = 0; i < ids.size(); i++) {
+            CoinitBankController.submitApplicationJson('Thandi', 'Example', 'any' + i + '@example.com', 'Everyday', false, rows, true, ids[i], '0825550101', false, false);
+            Lead l = [SELECT ID_Number__c FROM Lead WHERE Email = :('any' + i + '@example.com')];
+            Assert.areEqual(ids[i].deleteWhitespace(), l.ID_Number__c);
+        }
+    }
+
+    @IsTest
     static void consentIsNotRecordedWhenTheNumberIsNotOnWhatsApp() {
         String rows = '[{"country":"South Africa","taxNumber":"******1234 (looked up, ref L-ABC123)"}]';
         CoinitBankController.submitApplicationJson('Thandi', 'Example', 'nowa@example.com', 'Everyday', false, rows, true, '9004129999085', '0825550101', false, true);
@@ -192,7 +204,8 @@ private class CoinitBankController_Test {
     static void refusesABadIdOrMobile() {
         String rows = '[{"country":"South Africa","taxNumber":"******1234 (looked up, ref L-ABC123)"}]';
         for (List<String> bad : new List<List<String>>{
-            new List<String>{ '9004129999086', '0825550101' }, new List<String>{ '12345', '0825550101' },
+            new List<String>{ '900412999908', '0825550101' }, new List<String>{ '90041299990850', '0825550101' },
+            new List<String>{ '900412999908A', '0825550101' }, new List<String>{ '900412-9999-085', '0825550101' },
             new List<String>{ '9004129999085', '12345' }, new List<String>{ '', '' } }) {
             try {
                 CoinitBankController.submitApplicationJson('T', 'E', 'bad2@example.com', 'Everyday', false, rows, true, bad[0], bad[1], false, false);
