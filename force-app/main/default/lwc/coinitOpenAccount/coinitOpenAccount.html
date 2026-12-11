@@ -22,14 +22,47 @@
                 </aside>
 
                 <div class="card">
+                    <template lwc:if={linkProblem}>
+                        <p class="error notice" role="alert">We could not open that link. It may be wrong, or the application may have expired. You can start a new application below.</p>
+                    </template>
                     <template lwc:if={restored}>
-                        <div class="resumed" role="status">
-                            <div><strong>Welcome back.</strong> We kept your application from {restoredAt}. Check it and carry on. Your ID number, tax details and WhatsApp permission are never saved, so you will be asked for them again.</div>
-                            <button type="button" class="btn btn-line" onclick={startAgain}>Start again</button>
+                        <template lwc:if={showSaved}>
+                            <p class="resumed" role="status"><span><strong>Welcome back.</strong> We kept your application. Check it and carry on.</span></p>
+                        </template>
+                    </template>
+                    <template lwc:if={showSaved}>
+                        <div class="saved">
+                            <div class="reference">
+                                <span class="ref-label">Your application reference</span>
+                                <strong class="ref-number">{reference}</strong>
+                            </div>
+                            <label class="field"><span>Link to continue this application</span>
+                                <input class="resume-link" readonly value={resumeLink} onfocus={selectLink} />
+                                <span class="hint">Anyone with this link can open your application, so keep it private. This browser also remembers it until you submit or start again.</span>
+                            </label>
+                            <div class="lookup-actions">
+                                <button type="button" class="btn btn-line" onclick={copyLink}>Copy</button>
+                                <button type="button" class="link-btn" onclick={startAgain}>Start again</button>
+                                <span class="ok" role="status">{copyMessage}</span>
+                            </div>
                         </div>
                     </template>
 
-                    <template lwc:if={done}>
+                    <template lwc:if={loading}>
+                        <p class="working" role="status">Opening your application…</p>
+                    </template>
+                    <template lwc:elseif={alreadySubmitted}>
+                        <div class="success" role="status">
+                            <h2>This application was already submitted</h2>
+                            <div class="reference">
+                                <span class="ref-label">Your application reference</span>
+                                <strong class="ref-number">{reference}</strong>
+                            </div>
+                            <p class="hint">It cannot be changed from this link.</p>
+                            <button type="button" class="btn btn-line" onclick={startAgain}>Start a new application</button>
+                        </div>
+                    </template>
+                    <template lwc:elseif={done}>
                         <div class="success" role="status">
                             <span class="big-tick" aria-hidden="true">&#10003;</span>
                             <h2>Application received</h2>
@@ -120,8 +153,9 @@
                                         <label class="field"><span>Last name</span><input name="lastName" value={form.lastName} required maxlength="80" autocomplete="family-name" onchange={handleChange} /></label>
                                     </div>
                                     <label class="field"><span>South African ID number</span>
-                                        <input name="idNumber" value={form.idNumber} required inputmode="numeric" maxlength="13" autocomplete="off" onchange={handleChange} />
-                                        <span class="hint">13 digits. For this demo, use a made-up number such as 9004129999085.</span>
+                                        <input name="idNumber" value={form.idNumber} required={idRequired} inputmode="numeric" maxlength="13" autocomplete="off" onchange={handleChange} />
+                                        <template lwc:if={maskedId}><span class="hint">Saved: {maskedId}. Leave blank to keep it, or type all 13 digits to change it.</span></template>
+                                        <template lwc:else><span class="hint">13 digits. For this demo, use a made-up number such as 9004129999085.</span></template>
                                     </label>
                                     <template lwc:if={idError}><p class="error" role="alert">{idError}</p></template>
                                     <div class="two">
@@ -150,7 +184,9 @@
                                             <span class="tile-body"><span class="tile-title">Savings</span><span class="tile-text">Put money aside for a goal</span></span>
                                         </label>
                                     </fieldset>
-                                    <div class="nav-row"><button type="button" class="btn btn-dark" onclick={goNext}>Next: South African tax</button></div>
+                                    <p class="hint">When you press Next we save these details, including your ID number, and give you a reference. An unfinished application is deleted 30 days after it was last saved. This is a demo: use made-up details only.</p>
+                                    <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
+                                    <div class="nav-row"><button type="button" class="btn btn-dark" disabled={busy} onclick={goNext}>{nextLabel}</button></div>
                                 </template>
 
                                 <template lwc:if={isStep2}>
@@ -192,6 +228,12 @@
                                             </div>
                                         </div>
                                     </template>
+                                    <template lwc:if={row.kept}>
+                                        <div class="result">
+                                            <p class="ok">Already confirmed: {row.kept}</p>
+                                            <div class="lookup-actions"><button type="button" class="link-btn" data-id={row.id} onclick={handleChangeAnswer}>Change this answer</button></div>
+                                        </div>
+                                    </template>
                                     <template lwc:if={row.looking}>
                                         <p class="working" role="status">Asking {row.sourceName}…</p>
                                     </template>
@@ -226,11 +268,14 @@
                                         <label class="field"><span>No tax number? Choose a reason</span>
                                             <select data-id={row.id} data-field="noTinReason" required onchange={handleRow}>
                                                 <option value="">Select a reason</option>
-                                                <option value="A">The country does not issue tax numbers</option>
-                                                <option value="B">I cannot get one (explain below)</option>
-                                                <option value="C">The country does not require it to be collected</option>
+                                                <option value="A" selected={row.reasonA}>The country does not issue tax numbers</option>
+                                                <option value="B" selected={row.reasonB}>I cannot get one (explain below)</option>
+                                                <option value="C" selected={row.reasonC}>The country does not require it to be collected</option>
                                             </select>
                                         </label>
+                                    </template>
+                                    <template lwc:if={row.canLookUpInstead}>
+                                        <div class="lookup-actions"><button type="button" class="link-btn" data-id={row.id} onclick={handleChangeAnswer}>Look up my tax number instead</button></div>
                                     </template>
                                     <template lwc:if={row.needsExplanation}>
                                         <label class="field"><span>Why can you not get a tax number?</span><input data-id={row.id} data-field="explanation" value={row.explanation} required maxlength="200" onchange={handleRow} /></label>
@@ -253,7 +298,7 @@
                                     <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
                                     <div class="nav-row">
                                         <button type="button" class="btn btn-line" onclick={goBack}>Back</button>
-                                        <button type="button" class="btn btn-dark" onclick={goNext}>Next: foreign tax</button>
+                                        <button type="button" class="btn btn-dark" disabled={busy} onclick={goNext}>{nextLabel}</button>
                                     </div>
                                 </template>
                             </form>

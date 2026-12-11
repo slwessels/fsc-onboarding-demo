@@ -205,10 +205,6 @@ h2 {
     line-height: 1.5;
 }
 
-.resumed .btn {
-    min-height: 2.5rem;
-}
-
 .lookup,
 .result {
     display: grid;
@@ -456,4 +452,25 @@ h2 {
     align-items: center;
     gap: 0.6rem;
     font-weight: 600;
+}
+
+/* saved application: reference and resume link */
+.saved {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.resume-link {
+    text-overflow: ellipsis;
+}
+
+.notice {
+    margin-bottom: 1.5rem;
+}
+
+/* the site theme colours buttons; keep the text-style ones readable */
+button.link-btn {
+    color: var(--indigo-deep) !important;
+    background: none !important;
 }
