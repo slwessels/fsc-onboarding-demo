@@ -8,6 +8,14 @@
         <type>Flexipage</type>
         <pageOrSobjectType>Lead</pageOrSobjectType>
     </actionOverrides>
+    <actionOverrides>
+        <actionName>View</actionName>
+        <content>CoinIT_Application_Record_Page</content>
+        <formFactor>Large</formFactor>
+        <skipRecordTypeSelect>false</skipRecordTypeSelect>
+        <type>Flexipage</type>
+        <pageOrSobjectType>ApplicationForm</pageOrSobjectType>
+    </actionOverrides>
     <brand>
         <headerColor>#0A0C10</headerColor>
         <shouldOverrideOrgTheme>true</shouldOverrideOrgTheme>
@@ -19,5 +27,6 @@
     <label>CoinIT Back Office</label>
     <navType>Standard</navType>
     <tabs>standard-Lead</tabs>
+    <tabs>standard-ApplicationForm</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

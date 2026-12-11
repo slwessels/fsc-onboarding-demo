@@ -14,6 +14,14 @@ public with sharing class CoinitIdCheckController {
         @AuraEnabled public String maskedId;
         @AuraEnabled public String photoUrl;
         @AuraEnabled public String photoTitle;
+        @AuraEnabled public String typedAddress;
+        /** The simulated read of the proof of address. */
+        @AuraEnabled public String readAddress;
+        @AuraEnabled public String addressResult; // match, mismatch, none (nothing to compare)
+        @AuraEnabled public String proofType;
+        @AuraEnabled public String proofDate;
+        @AuraEnabled public String proofUrl;
+        @AuraEnabled public String proofTitle;
         @AuraEnabled public List<Row> rows = new List<Row>();
         @AuraEnabled public CoinitHomeAffairsMock.Record official;
         @AuraEnabled public String verdict;
@@ -31,7 +39,8 @@ public with sharing class CoinitIdCheckController {
             leadId = forms.isEmpty() ? null : forms[0].LeadId;
         }
         List<Lead> leads = leadId == null ? new List<Lead>() : [
-            SELECT FirstName, LastName, Email, MobilePhone, Application_Ref__c, ID_Number__c, Is_WhatsApp__c, WhatsApp_Consent__c, WhatsApp_Consent_At__c
+            SELECT FirstName, LastName, Email, MobilePhone, Application_Ref__c, ID_Number__c, Is_WhatsApp__c, WhatsApp_Consent__c, WhatsApp_Consent_At__c,
+                Home_Street__c, Home_Suburb__c, Home_City__c, Home_Province__c, Home_Postal_Code__c, Proof_Type__c, Proof_Date__c, Proof_Address_Read__c
             FROM Lead WHERE Id = :leadId WITH USER_MODE LIMIT 1];
         v.hasLead = !leads.isEmpty();
         if (!v.hasLead) {
@@ -65,7 +74,13 @@ public with sharing class CoinitIdCheckController {
                 v.photoUrl = '/servlet/servlet.FileDownload?file=' + photo.Id;
                 v.photoTitle = photo.Name;
             }
+            if (v.proofUrl == null && photo.Description == 'Proof of address') {
+                v.proofUrl = '/servlet/servlet.FileDownload?file=' + photo.Id;
+                v.proofTitle = photo.Name;
+            }
         }
+
+        compareAddress(v, l);
 
         CoinitHomeAffairsMock.Record o = CoinitHomeAffairsMock.lookup(l.ID_Number__c, l.FirstName, l.LastName);
         v.official = o;
@@ -83,8 +98,29 @@ public with sharing class CoinitIdCheckController {
                 v.rows.add(row('Status', 'Alive (applicant)', 'Deceased', 'mismatch'));
             }
         }
-        v.verdict = o.status != 'Found' ? 'No record found for this ID number' : (misses == 0 ? 'Details match the Home Affairs record' : 'Check needed: ' + misses + ' difference' + (misses == 1 ? '' : 's'));
+        Boolean addressDiffers = v.addressResult == 'mismatch';
+        misses += addressDiffers ? 1 : 0;
+        v.verdict = o.status != 'Found' ? 'No record found for this ID number' + (addressDiffers ? '. Proof of address does not match' : '') : (misses == 0 ? 'Details match the Home Affairs record' : 'Check needed: ' + misses + ' difference' + (misses == 1 ? '' : 's'));
         return v;
+    }
+
+    // The typed address is joined the same way CoinitAddressMock.read builds the one on the proof.
+    private static void compareAddress(View v, Lead l) {
+        List<String> typed = new List<String>();
+        for (String part : new List<String>{ l.Home_Street__c, l.Home_Suburb__c, l.Home_City__c, l.Home_Province__c, l.Home_Postal_Code__c }) {
+            if (String.isNotBlank(part)) {
+                typed.add(part.trim());
+            }
+        }
+        v.typedAddress = typed.isEmpty() ? null : String.join(typed, ', ').left(255);
+        v.readAddress = l.Proof_Address_Read__c;
+        v.proofType = l.Proof_Type__c;
+        v.proofDate = l.Proof_Date__c == null ? null : DateTime.newInstance(l.Proof_Date__c, Time.newInstance(12, 0, 0, 0)).format('d MMMM yyyy');
+        if (v.typedAddress == null || String.isBlank(v.readAddress)) {
+            v.addressResult = 'none';
+        } else {
+            v.addressResult = v.typedAddress.equalsIgnoreCase(v.readAddress.trim()) ? 'match' : 'mismatch';
+        }
     }
 
     private static Integer add(View v, String label, String given, String official) {

@@ -14,6 +14,8 @@ CoinIT is a **fictional** South African bank, built to show a modern digital onb
 - Screen 5, Review and declare, shows every answer with the ID and tax numbers masked, and the declaration and Submit. Edit opens one screen and "Save and back to review" returns. Thumbnails show only photos added in this visit; after reopening, the review says they are saved without a preview.
 - The page shows a link `.../open-account#resume=<reference>.<code>` and the browser remembers the same two values. Only a hash of the code is stored on the Lead. A signed-in customer also gets their own latest unfinished application. The ID number is shown again only masked.
 - Back office: Leads, list view "CoinIT applications" (field access is in the `CoinIT_Bank_Demo` permission set).
+- Submit also sets the Lead Status to `Submitted` and creates one Application Form linked to the Lead. If the form cannot be saved, nothing is submitted. Applications submitted earlier have none.
+- Back office app CoinIT Back Office: the Application Forms tab and the Lead page show the ID check panel, with an address check (typed address next to the simulated read of the proof, match or mismatch) and the ID and proof photos beside the simulated Home Affairs portrait. Elsewhere, Application Form keeps its own page.
 - Unfinished applications are deleted 30 days after the last save, once the daily job is scheduled: `sf apex run -f scripts/7-schedule-cleanup.apex -o <org>`.
 - Emailing the link is off. To turn it on, set the organisation default of the custom setting CoinIT Switch: tick Email Resume Link, set Site URL (the site's https address, without the page) and Sender Address (a verified organisation-wide address).
 - `Application_Draft__c` is no longer used by the page.
