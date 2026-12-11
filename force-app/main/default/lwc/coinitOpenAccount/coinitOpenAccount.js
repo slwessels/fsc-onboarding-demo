@@ -586,7 +586,9 @@ export default class CoinitOpenAccount extends LightningElement {
         if (this.resumeCode) {
             await saveAboutYou({ reference: this.reference, code: this.resumeCode, ...fields });
         } else {
-            const started = await startApplication(fields);
+            // The marketing link may carry ?channel=Email; Apex keeps it only if it is one of the six known names.
+            const channel = new URLSearchParams(window.location.search).get('channel');
+            const started = await startApplication({ ...fields, channel });
             if (generation !== this.generation) {
                 return;
             }

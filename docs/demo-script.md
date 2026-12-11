@@ -73,3 +73,16 @@ Remove the demo applications. This deletes **every** Lead whose email starts wit
 - No money moves, no account is created and no external service is called.
 - Emailing the resume link is built but switched off.
 - Unfinished applications are deleted after 30 days, once the daily job is scheduled.
+
+## CEO Monday (simulated demo data)
+
+Dashboard: open the app **CoinIT Back Office**, tab **CEO Monday** (it opens the dashboard `CoinIT_CEO_Monday` in the folder CoinIT Reports; details in [demo-urls.md](demo-urls.md)). Before presenting, make sure the seed has been run: `sf apex run -f scripts/9-seed-ceo-report.apex -o <org>`. Every tile says whether its data is application data (real test applications plus made-up seed ones) or simulated campaign data. Never call the figures real results.
+
+What to say, per person:
+- **CEO:** "Sales and finance used to send two reports. This tile, One number: approved this week, is read by both from one report. Investment-ready is computed: 14,000 of 100,000 customers, 14.0 percent, a little better than the 12 percent you guessed. Simulated demo data."
+- **CMO:** "Cost per approved account is lower on App and Agent network than on Influencer. Campaign spend by channel sits next to approved applications by channel, so you see who is ready, not only who clicked. Simulated demo data."
+- **COO:** "Average days to approve is about 7.5 and falling week by week. The tile Open more than 3 days is your give-up line. Funnel with drop-off shows where applications are lost. Simulated demo data."
+- **CRO:** "Consent: the donut shows the share of approved customers who agreed to WhatsApp, and Latest consent given lists the newest consents with their time. Each consent is stored with its version on the Lead."
+- **CTO:** "One dashboard reads two sources: live application data from the open account page, with the channel taken from the link, and a made-up campaign object. Remove the Is Seed filter on a report and only real applications remain."
+
+Live check: open `/open-account?channel=Email` on the site, submit an application, refresh the dashboard: Email grows by one.

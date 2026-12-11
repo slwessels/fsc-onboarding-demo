@@ -33,6 +33,12 @@ Jobs branch from `dev`. Check a change with `scripts/validate.sh` (does not chan
 - `node scripts/smoke/smoke.mjs` runs the happy, resume and mismatch journeys on the live site with made-up data, then deletes its records. See [scripts/smoke/README.md](scripts/smoke/README.md).
 - [docs/demo-script.md](docs/demo-script.md) is a 10 minute walkthrough for presenting the demo.
 
+## CEO Monday report (PRD 6, simulated demo data)
+- `/open-account?channel=Email` (also SMS, App, Web, Influencer, Agent network) is stored on the Lead as Source Channel; anything else becomes Web. Leads also get Started On, and Days To Decision is Decision Date minus Started On.
+- `CoinitCeoSeed` makes made-up Leads (email `zzseed.NNN@example.com`, Is Seed ticked), their Application Forms, 10 weeks of `Campaign_Result__c` ("Simulated marketing campaign data") and `Seed_Customer_Base__c` ("Simulated customer base", 100,000 customers, 14,000 holding an investment product = 14.0 percent). Run it with `sf apex run -f scripts/9-seed-ceo-report.apex -o <org>`; running it again deletes and rebuilds only the seed rows.
+- Reports and the dashboard `CoinIT_CEO_Monday` are in the folder CoinIT Reports; the app CoinIT Back Office has the tab CEO Monday. The application reports have the filter Is Seed on; remove it to see only real test applications. The dashboard joins the application reports and the campaign report side by side; there is no single joined report.
+- URLs and the talk track are in [docs/demo-urls.md](docs/demo-urls.md) and [docs/demo-script.md](docs/demo-script.md).
+
 ## Release
     sf project deploy start -o fsc-demo --dry-run
     sf project deploy start -o fsc-demo --test-level RunSpecifiedTests --tests CoinitBankController_Test --tests CoinitApplicationController_Test --tests CoinitAddressMock_Test --tests CoinitResumeEmail_Test --tests CoinitApplicationCleanup_Test --tests CoinitDocumentController_Test --tests CoinitIdCheck_Test --tests CoinitOnFileLookup_Test
