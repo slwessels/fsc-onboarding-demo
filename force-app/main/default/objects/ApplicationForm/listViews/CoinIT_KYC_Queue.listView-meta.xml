@@ -12,9 +12,5 @@
         <operation>equals</operation>
         <value>DepositOrigination</value>
     </filters>
-    <filters>
-        <field>Account</field>
-        <operation>notEqual</operation>
-    </filters>
     <label>CoinIT KYC Queue</label>
 </ListView>
