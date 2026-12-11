@@ -7,7 +7,10 @@ CoinIT is a fictional bank. Use made-up details only: never a real ID number, ta
 1. Put two harmless pictures (JPG or PNG, any subject, no real documents) on the laptop: `id.jpg` and `mismatch.jpg`. The name matters: a proof called `mismatch.jpg` gives a different address.
 2. Open the site in a private window: https://test9.my.site.com/coinit
 3. In a normal window, sign in to Salesforce, open the app **CoinIT Back Office**, then **Leads** and the list view **CoinIT applications**.
-4. Optional check that the site works: `node scripts/smoke/smoke.mjs`.
+4. For the officer part, in the same window open the app **CoinIT Onboarding**:
+   - Officer app: https://test9.my.salesforce.com/lightning/app/c__CoinIT_Onboarding
+   - KYC queue (Application Forms waiting for a decision): https://test9.my.salesforce.com/lightning/o/ApplicationForm/list?filterName=CoinIT_KYC_Queue
+5. Optional check that the site works and the officer path runs: `node scripts/smoke/smoke.mjs`.
 
 Details to type (the email starts with `zzdemo.` so that it can be removed afterwards):
 
@@ -62,11 +65,20 @@ Details to type (the email starts with `zzdemo.` so that it can be removed after
 - **Click:** the **Application Forms** tab, choose the list view **All Application Forms** and open the record with the highest number.
 - **They see:** the Application Form created on submit, with the same panel.
 
+### 10:00 The officer decides (optional, 3 minutes)
+- **Click:** open the **KYC queue** link above. Open the form with your reference. The screen shows both photos, the ID check (the ID number is masked), screening and risk, then **Approve** or **Refer**.
+- **Click:** **Approve**, add a note, **Next**.
+- **They see:** "Approved" with the account number. The Account is a Person Account with an Everyday account at zero balance, and a banker task to offer an investment product. The Lead shows who decided, when and why.
+- For a second application, choose **Refer** instead: the form is On Hold, the Lead is Under review and the customer sees Need More Info. No account is made.
+- **Say:** "An agent can answer 'Where is my application?' once the customer gives their email and date of birth."
+
 ## Afterwards
 
-Remove the demo applications. This deletes **every** Lead whose email starts with `zzdemo.` and ends with `@example.com`, and its Application Form:
+Put the demo back. This deletes **every** Lead whose email starts with `zzdemo.`, with its Application Form, party profile, person Account, financial account and tasks, and restores Thandi Mokoena so she can be approved or referred again. It never touches records whose email starts with `zzseed.`:
 
-    node scripts/smoke/smoke.mjs --sweep
+    sf apex run -f scripts/apex/reset-demo.apex -o fsc-demo
+
+`node scripts/smoke/smoke.mjs --sweep` does the same.
 
 ## Say if asked
 

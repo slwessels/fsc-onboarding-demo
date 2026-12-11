@@ -1,12 +1,14 @@
 // What the smoke test reads and deletes in the org, as anonymous Apex. Raw sf output is never printed:
 // it names the org user. Only the marker line and sanitised errors come out.
 import { execFile } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { emailPrefix, markerFrom, sanitise } from './lib.mjs';
 
 const ORG = process.env.SF_ORG || 'fsc-demo';
+const RESET_FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'apex', 'reset-demo.apex');
 
 function sf() {
     const local = join(homedir(), '.local', 'bin', 'sf');
@@ -43,9 +45,7 @@ const quoted = (text) => `'${text.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
 
 /** The application for one smoke email, with what the back-office ID check panel is given for it. */
 export function application(email) {
-    if (!email.startsWith(emailPrefix()) || !email.endsWith('@example.com')) {
-        throw new Error('Not a smoke test email.');
-    }
+    checkEmail(email);
     return apex(`
         List<Lead> leads = [SELECT Id, Application_Status__c, Application_Ref__c FROM Lead WHERE Email = ${quoted(email)}];
         List<ApplicationForm> forms = [SELECT Id FROM ApplicationForm WHERE LeadId IN :leads];
@@ -64,20 +64,139 @@ export function application(email) {
     `);
 }
 
-/** Deletes the Application Forms and Leads of one run, or of every run when no run id is given. */
-export function cleanUp(runId) {
+/** What the officer is given for one application: both photos, the masked ID, the panel verdict. No ID number is read out. */
+export function officerView(email) {
+    checkEmail(email);
     return apex(`
-        String pattern = ${quoted(emailPrefix(runId) + '%@example.com')};
-        List<Lead> leads = [SELECT Id FROM Lead WHERE Email LIKE :pattern AND IsConverted = false LIMIT 500];
-        Set<Id> leadIds = new Map<Id, Lead>(leads).keySet();
-        List<ApplicationForm> forms = [SELECT Id FROM ApplicationForm WHERE LeadId IN :leadIds];
-        delete forms;
-        delete leads;
+        Lead l = [SELECT Id, ID_Number__c FROM Lead WHERE Email = ${quoted(email)} LIMIT 1];
+        ApplicationForm f = [SELECT Id, Stage FROM ApplicationForm WHERE LeadId = :l.Id LIMIT 1];
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(f.Id);
+        Map<String, Integer> sizes = new Map<String, Integer>();
+        for (Attachment a : [SELECT Description, BodyLength FROM Attachment WHERE ParentId = :l.Id]) {
+            sizes.put(a.Description, a.BodyLength);
+        }
+        Boolean idShown = false;
+        for (CoinitIdCheckController.Row r : v.rows) {
+            idShown = idShown || (r.given != null && r.given.contains(l.ID_Number__c)) || (r.official != null && r.official.contains(l.ID_Number__c));
+        }
+        System.debug(LoggingLevel.ERROR, 'SMOKE:' + JSON.serialize(new Map<String, Object>{
+            'stage' => f.Stage, 'maskedId' => v.maskedId, 'fullIdOnScreen' => idShown || (v.applicant + v.verdict + v.typedAddress).contains(l.ID_Number__c),
+            'idPhotoBytes' => sizes.get('ID document'), 'proofPhotoBytes' => sizes.get('Proof of address'),
+            'idPhotoLink' => v.photoUrl != null, 'proofPhotoLink' => v.proofUrl != null,
+            'verdict' => v.verdict, 'matches' => v.matches, 'addressResult' => v.addressResult
+        }));
+    `);
+}
+
+/** Approves or refers one smoke application as the logged-in officer (the Apex the review flow calls), then reads what it left behind. */
+export function decide(email, decision) {
+    checkEmail(email);
+    if (!['Approve', 'Refer'].includes(decision)) {
+        throw new Error('Approve or Refer only.');
+    }
+    return apex(`
+        Lead l = [SELECT Id FROM Lead WHERE Email = ${quoted(email)} LIMIT 1];
+        ApplicationForm f = [SELECT Id FROM ApplicationForm WHERE LeadId = :l.Id LIMIT 1];
+        CoinitDecision.Response r = CoinitDecision.run(f.Id, ${quoted(decision)}, 'Smoke test, made-up application');
+        Map<String, Object> out = new Map<String, Object>{ 'outcome' => r.outcome };
+        ApplicationForm after = [SELECT Stage, AccountId FROM ApplicationForm WHERE Id = :f.Id];
+        Lead al = [SELECT Application_Status__c, Decision_By__c, Decision_Date__c, Decision_Reason__c FROM Lead WHERE Id = :l.Id];
+        out.put('stage', after.Stage);
+        out.put('leadStatus', al.Application_Status__c);
+        out.put('decisionStamped', al.Decision_By__c != null && al.Decision_Date__c != null && al.Decision_Reason__c != null);
+        out.put('lineStatus', [SELECT ApplicantVisibleStatus FROM ApplicationFormProduct WHERE ApplicationFormId = :f.Id LIMIT 1].ApplicantVisibleStatus);
+        out.put('hasAccount', after.AccountId != null);
+        if (after.AccountId != null) {
+            Account a = [SELECT IsPersonAccount, Name FROM Account WHERE Id = :after.AccountId];
+            out.put('personAccount', a.IsPersonAccount);
+            out.put('businessAccountsWithName', [SELECT COUNT() FROM Account WHERE IsPersonAccount = false AND Name = :a.Name]);
+            List<FinancialAccountParty> fp = [SELECT FinancialAccount.Type, FinancialAccount.FinancialAccountNumber, FinancialAccountId FROM FinancialAccountParty WHERE AccountId = :a.Id];
+            out.put('financialAccounts', fp.size());
+            if (fp.size() == 1) {
+                out.put('financialType', fp[0].FinancialAccount.Type);
+                out.put('balance', [SELECT Amount FROM FinancialAccountBalance WHERE FinancialAccountId = :fp[0].FinancialAccountId LIMIT 1].Amount);
+            }
+            out.put('bankerTask', [SELECT COUNT() FROM Task WHERE WhatId = :a.Id AND Subject LIKE 'Offer an investment product%']);
+        }
+        System.debug(LoggingLevel.ERROR, 'SMOKE:' + JSON.serialize(out));
+    `);
+}
+
+/** The agent flow's answer for an email and date of birth (derived from the ID number, as the site's flow does). */
+export function agentAnswer(email, dateOfBirth) {
+    checkEmail(email);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) {
+        throw new Error('Date of birth is YYYY-MM-DD.');
+    }
+    return apex(`
+        Flow.Interview i = Flow.Interview.createInterview('CoinIT_Application_Status', new Map<String, Object>{
+            'email' => ${quoted(email)}, 'dateOfBirth' => Date.valueOf(${quoted(dateOfBirth)}) });
+        i.start();
+        System.debug(LoggingLevel.ERROR, 'SMOKE:' + JSON.serialize(new Map<String, Object>{
+            'verified' => i.getVariableValue('verified'), 'message' => i.getVariableValue('statusMessage') }));
+    `);
+}
+
+function checkEmail(email) {
+    if (!email.startsWith(emailPrefix()) || !email.endsWith('@example.com')) {
+        throw new Error('Not a smoke test email.');
+    }
+}
+
+/**
+ * Runs scripts/apex/reset-demo.apex, the same file an operator runs, scoped to one run (Thandi is left alone), or to every
+ * zzdemo. record with Thandi restored when no run id is given.
+ */
+export function cleanUp(runId) {
+    return apex(resetSource(runId));
+}
+
+/** The reset script for this run's records, plus Thandi: what an operator gets when running it. */
+export function resetWithThandi(runId) {
+    return apex(resetSource(runId, { thandi: true }));
+}
+
+/** Thandi Mokoena (the demo customer who has an account and a form): decide on her form, or just read her state. */
+export function thandi(decision) {
+    if (decision !== undefined && !['Approve', 'Refer'].includes(decision)) {
+        throw new Error('Approve or Refer only.');
+    }
+    return apex(`
+        Account a = [SELECT Id FROM Account WHERE IsPersonAccount = true AND PersonEmail = 'thandi.mokoena@example.com' LIMIT 1];
+        ApplicationForm f = [SELECT Id, Name FROM ApplicationForm WHERE AccountId = :a.Id AND LeadId = null AND UsageType = 'DepositOrigination' LIMIT 1];
+        Map<String, Object> out = new Map<String, Object>();
+        ${decision === undefined ? '' : `out.put('outcome', CoinitDecision.run(f.Id, ${quoted(decision)}, 'Smoke test, made-up reason').outcome);`}
+        out.put('stage', [SELECT Stage FROM ApplicationForm WHERE Id = :f.Id].Stage);
+        out.put('lineStatus', [SELECT ApplicantVisibleStatus FROM ApplicationFormProduct WHERE ApplicationFormId = :f.Id LIMIT 1].ApplicantVisibleStatus);
+        out.put('financialAccounts', [SELECT COUNT() FROM FinancialAccountParty WHERE AccountId = :a.Id]);
+        out.put('decisionTasks', [SELECT COUNT() FROM Task WHERE (WhatId = :f.Id OR WhatId = :a.Id) AND (Subject LIKE 'KYC decision:%' OR Subject LIKE 'Offer an investment product%')]);
+        System.debug(LoggingLevel.ERROR, 'SMOKE:' + JSON.serialize(out));
+    `);
+}
+
+export function resetSource(runId, { thandi = runId === undefined, file = RESET_FILE } = {}) {
+    let source = readFileSync(file, 'utf8');
+    const prefixLine = "String prefix = 'zzdemo.';";
+    const restoreLine = 'Boolean restoreThandi = true;';
+    if (!source.includes(prefixLine) || !source.includes(restoreLine)) {
+        throw new Error('The reset script no longer has its prefix and restore lines.');
+    }
+    if (runId !== undefined) {
+        source = source.replace(prefixLine, `String prefix = ${quoted(emailPrefix(runId))};`).replace(restoreLine, `Boolean restoreThandi = ${thandi};`);
+    }
+    return source;
+}
+
+/** What is still there for a run (or for every smoke record): a clean-up that deleted nothing must not look like a pass. */
+export function left(runId) {
+    return apex(`
+        String pattern = ${quoted(emailPrefix(runId) + '%')};
+        List<Lead> leads = [SELECT Id FROM Lead WHERE Email LIKE :pattern];
         System.debug(LoggingLevel.ERROR, 'SMOKE:' + JSON.serialize(new Map<String, Object>{
             'leads' => leads.size(),
-            'forms' => forms.size(),
-            'leadsLeft' => [SELECT COUNT() FROM Lead WHERE Email LIKE :pattern],
-            'formsLeft' => [SELECT COUNT() FROM ApplicationForm WHERE LeadId IN :leadIds]
+            'forms' => [SELECT COUNT() FROM ApplicationForm WHERE LeadId IN :leads],
+            'profiles' => [SELECT COUNT() FROM PartyProfile WHERE PrimaryEmail LIKE :pattern],
+            'personAccounts' => [SELECT COUNT() FROM Account WHERE PersonEmail LIKE :pattern]
         }));
     `);
 }
