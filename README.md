@@ -27,7 +27,7 @@ Jobs branch from `dev`. Check a change with `scripts/validate.sh` (does not chan
 
 ## Release
     sf project deploy start -o fsc-demo --dry-run
-    sf project deploy start -o fsc-demo --test-level RunSpecifiedTests --tests CoinitBankController_Test --tests CoinitApplicationController_Test --tests CoinitAddressMock_Test --tests CoinitResumeEmail_Test --tests CoinitApplicationCleanup_Test --tests CoinitDocumentController_Test --tests CoinitIdCheck_Test
+    sf project deploy start -o fsc-demo --test-level RunSpecifiedTests --tests CoinitBankController_Test --tests CoinitApplicationController_Test --tests CoinitAddressMock_Test --tests CoinitResumeEmail_Test --tests CoinitApplicationCleanup_Test --tests CoinitDocumentController_Test --tests CoinitIdCheck_Test --tests CoinitOnFileLookup_Test
     sf community publish --name "CoinIT Bank" -o fsc-demo
 
 ## New org
@@ -58,13 +58,20 @@ Consent wording, version `reuse-v1-2026-12` (the agent must show it and pass `tr
 Limits of the demo:
 - The identity check is demo level: reference plus email. There is no rate limit, and the reference is six random digits.
 - Consent is trusted from the caller. The Lead keeps the latest consent, not a history.
+- An application that is not finished, or was refused (status In progress or Declined), gives `NO_MATCH`.
+- A Lead planted with someone else's email has its own reference. When the resume email is on, screen 1 emails that reference to the typed address, so it is not secret from the owner of the address. No values leak, and an unfinished application gives `NO_MATCH`.
 - A converted Lead gives `NO_MATCH`, so leave the demo customer's Lead unconverted.
 - "On file" means received from the applicant, not verified by the bank.
-- Proof of address age is counted from the upload date (out of date after 90 days); the document's own date is not read.
+- Proof of address is out of date after 90 days, counted from the date the applicant gave for the document (else the upload date), South African time. That date is not checked against the photo. The apply page accepts up to 3 months, so a 91 or 92 day old proof can already be out of date.
 - Investment answers are always asked again: they are saved on a Case, which has no link to an application reference.
 - The permission set `CoinIT_Bank_OnFile` is for the agent user. It is not assigned by the deploy. Never give it to the guest user.
 
-Check it in Developer Console, Execute Anonymous (use your own made-up reference and email):
+Check it with made-up details:
+
+1. On `/open-account`, answer Yes to the South African resident question. On About you, fill in the fields with the ID number `9004129999085`, add a photo of the ID document (any test picture) and press Next.
+2. On Where you live, fill in a made-up address, choose Bill, Bank statement or Lease, give a recent date on the document, add a test picture and press Next.
+3. Finish South African tax and Foreign tax, then press Open my account. Note the application reference. An unfinished application gives `NO_MATCH`.
+4. In Developer Console, Execute Anonymous, run this with your reference and email. Expect `OK`; on file: name and contact, identity check, tax residency, proof of address; the six investment items needed. A different email gives `NO_MATCH`; `false` consent gives `CONSENT_NEEDED`.
 
     CoinitOnFileLookup.Request r = new CoinitOnFileLookup.Request();
     r.applicationReference = 'CI-2026-000000';   // the reference shown after you applied
