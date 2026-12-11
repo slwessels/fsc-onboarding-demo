@@ -200,3 +200,30 @@ export function left(runId) {
         }));
     `);
 }
+
+/** Everything that landed for one email, as the admin sees it. The ID number is masked here, so it is never read out. */
+export function landed(email) {
+    checkEmail(email);
+    return apex(`
+        List<Lead> leads = [SELECT Id, Status, Application_Status__c, Application_Ref__c, Application_Account_Type__c, Is_WhatsApp__c,
+            WhatsApp_Consent__c, WhatsApp_Consent_At__c, US_Person__c, Tax_Review_Required__c, Tax_Residencies__c, FirstName, LastName,
+            ID_Number__c, Application_Step__c, Description FROM Lead WHERE Email = ${quoted(email)} ORDER BY CreatedDate];
+        List<Map<String, Object>> out = new List<Map<String, Object>>();
+        for (Lead l : leads) {
+            Map<String, Object> m = new Map<String, Object>{
+                'status' => l.Status, 'appStatus' => l.Application_Status__c, 'reference' => l.Application_Ref__c,
+                'accountType' => l.Application_Account_Type__c, 'isWhatsApp' => l.Is_WhatsApp__c, 'consent' => l.WhatsApp_Consent__c,
+                'consentAt' => l.WhatsApp_Consent_At__c != null, 'usPerson' => l.US_Person__c, 'taxReview' => l.Tax_Review_Required__c,
+                'tax' => l.Tax_Residencies__c == null ? null : l.Tax_Residencies__c.left(300), 'maskedId' => CoinitIdNumber.mask(l.ID_Number__c),
+                'step' => l.Application_Step__c, 'waiting' => l.Description != null && l.Description.contains('waiting list'),
+                'firstLength' => l.FirstName == null ? 0 : l.FirstName.length(), 'lastLength' => l.LastName == null ? 0 : l.LastName.length(),
+                'firstSha' => EncodingUtil.convertToHex(Crypto.generateDigest('SHA-256', Blob.valueOf(l.FirstName == null ? '' : l.FirstName))),
+                'lastSha' => EncodingUtil.convertToHex(Crypto.generateDigest('SHA-256', Blob.valueOf(l.LastName == null ? '' : l.LastName))),
+                'forms' => [SELECT COUNT() FROM ApplicationForm WHERE LeadId = :l.Id],
+                'photos' => [SELECT COUNT() FROM Attachment WHERE ParentId = :l.Id]
+            };
+            out.add(m);
+        }
+        System.debug(LoggingLevel.ERROR, 'SMOKE:' + JSON.serialize(new Map<String, Object>{ 'leads' => out }));
+    `);
+}
