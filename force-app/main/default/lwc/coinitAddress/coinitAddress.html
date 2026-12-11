@@ -1,0 +1,52 @@
+<template>
+    <div class="address">
+        <h2>Where you live</h2>
+        <p class="hint">Your residential address. When you press Next we save it with your application.</p>
+
+        <template lwc:if={showButton}>
+            <button type="button" class="btn btn-line start" disabled={locating} onclick={ask}>Use my current location</button>
+        </template>
+        <template lwc:if={asking}>
+            <div class="panel">
+                <p>We will ask your browser for your location. We do not read, keep or send your position. In this demo the lookup is simulated, so the address you get is made up.</p>
+                <div class="actions">
+                    <button type="button" class="btn btn-dark" onclick={locate}>Continue</button>
+                    <button type="button" class="btn btn-line" onclick={decline}>No thanks</button>
+                </div>
+            </div>
+        </template>
+        <template lwc:if={locating}>
+            <p class="working" role="status">Finding an address… You can also type your address below.</p>
+        </template>
+        <template lwc:if={failed}>
+            <p class="working" role="status">We could not use your location. No problem: you can type your address below.</p>
+        </template>
+        <template lwc:if={found}>
+            <div class="panel" role="status">
+                <span class="badge">Simulated lookup</span>
+                <h3>Is this where you live?</h3>
+                <p>This address is made up. Edit anything that is wrong, then press Next.</p>
+                <div class="actions">
+                    <button type="button" class="btn btn-line" onclick={clear}>No, clear it</button>
+                </div>
+            </div>
+        </template>
+
+        <label class="field"><span>Street address</span><input name="street" value={fields.street} required maxlength="120" autocomplete="address-line1" oninput={handleInput} /></label>
+        <div class="two">
+            <label class="field"><span>Suburb</span><input name="suburb" value={fields.suburb} required maxlength="80" autocomplete="address-level3" oninput={handleInput} /></label>
+            <label class="field"><span>City or town</span><input name="city" value={fields.city} required maxlength="80" autocomplete="address-level2" oninput={handleInput} /></label>
+        </div>
+        <div class="two">
+            <label class="field"><span>Province</span>
+                <select name="province" required autocomplete="address-level1" onchange={handleInput}>
+                    <option value="" selected={noProvince}>Select a province</option>
+                    <template for:each={provinces} for:item="province">
+                        <option key={province.name} value={province.name} selected={province.selected}>{province.name}</option>
+                    </template>
+                </select>
+            </label>
+            <label class="field"><span>Postal code</span><input name="postalCode" value={fields.postalCode} required maxlength="4" pattern="[0-9]{4}" title="4 digits" inputmode="numeric" autocomplete="postal-code" oninput={handleInput} /></label>
+        </div>
+    </div>
+</template>

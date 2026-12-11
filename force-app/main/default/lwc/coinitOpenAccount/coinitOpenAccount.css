@@ -205,10 +205,6 @@ h2 {
     line-height: 1.5;
 }
 
-.resumed .btn {
-    min-height: 2.5rem;
-}
-
 .lookup,
 .result {
     display: grid;
@@ -333,7 +329,7 @@ h2 {
     letter-spacing: 0.04em;
 }
 
-/* residency gate, steps, documents */
+/* residency gate, steps */
 .gate {
     margin: 0 0 1.5rem;
     padding: 1.25rem 1.5rem;
@@ -421,39 +417,23 @@ h2 {
     gap: 0.75rem;
 }
 
-.docs {
+/* saved application: reference and resume link */
+.saved {
     display: grid;
-    gap: 1rem;
-    margin-top: 1.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--line);
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
 }
 
-.file-btn {
-    position: relative;
-    overflow: hidden;
-    cursor: pointer;
+.resume-link {
+    text-overflow: ellipsis;
 }
 
-.file-input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    opacity: 0;
-    cursor: pointer;
+.notice {
+    margin-bottom: 1.5rem;
 }
 
-.uploaded {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 0.5rem;
-}
-
-.uploaded li {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    font-weight: 600;
+/* the site theme colours buttons; keep the text-style ones readable */
+button.link-btn {
+    color: var(--indigo-deep) !important;
+    background: none !important;
 }

@@ -1,0 +1,353 @@
+@IsTest
+private class CoinitApplicationController_Test {
+    private static final String ID = '9004129999085';
+    private static final String SA_ROW = '{"taxNumber":"******1234 (looked up, ref L-ABC123)"}';
+    private static final String ROWS = '[{"country":"South Africa","taxNumber":"******1234 (looked up, ref L-ABC123)"}]';
+
+    private static User guestUser() {
+        return [SELECT Id FROM User WHERE UserType = 'Guest' AND Name = 'CoinIT Bank Site Guest User' WITH SYSTEM_MODE];
+    }
+
+    private static User demoCustomer() {
+        return [SELECT Id FROM User WHERE Username LIKE 'coinit.customer.%' AND IsActive = true WITH SYSTEM_MODE LIMIT 1];
+    }
+
+    private static CoinitApplicationController.Started begin(String email) {
+        return CoinitApplicationController.start('Thandi', 'Example', email, '082 555 0101', ID, 'Savings', true, true);
+    }
+
+    private static void giveAddress(CoinitApplicationController.Started started) {
+        CoinitApplicationController.saveAddress(started.reference, started.resumeCode, '12 Example Street', 'Sampleville', 'Cape Town', 'Western Cape', '8001');
+    }
+
+    private static Lead leadFor(String reference) {
+        return [SELECT Id, FirstName, LastName, Email, MobilePhone, ID_Number__c, Is_WhatsApp__c, WhatsApp_Consent__c, WhatsApp_Consent_At__c,
+                    WhatsApp_Consent_Version__c, Application_Status__c, Application_Step__c, Application_Account_Type__c, Application_Answers__c,
+                    Application_Saved_At__c, Resume_Code_Hash__c, Description, Home_Street__c, Home_Suburb__c, Home_City__c, Home_Province__c, Home_Postal_Code__c, Tax_Residencies__c, Tax_Declared_At__c, US_Person__c, Tax_Review_Required__c
+                FROM Lead WHERE Application_Ref__c = :reference WITH SYSTEM_MODE];
+    }
+
+    private static Integer applications() {
+        return [SELECT COUNT() FROM Lead WHERE Application_Status__c != null WITH SYSTEM_MODE];
+    }
+
+    // Counts how many of the calls that need the secret are refused with the same plain message.
+    private static List<String> refusals(String reference, String code) {
+        List<String> messages = new List<String>();
+        try {
+            CoinitApplicationController.resume(reference, code);
+        } catch (AuraHandledException e) {
+            messages.add(e.getMessage());
+        }
+        try {
+            CoinitApplicationController.saveAboutYou(reference, code, 'Changed', 'Name', 'changed@example.com', '0825550102', '', 'Everyday', false, false);
+        } catch (AuraHandledException e) {
+            messages.add(e.getMessage());
+        }
+        try {
+            CoinitApplicationController.saveAddress(reference, code, '1 Changed Road', 'Changed', 'Durban', 'KwaZulu-Natal', '4001');
+        } catch (AuraHandledException e) {
+            messages.add(e.getMessage());
+        }
+        try {
+            CoinitApplicationController.saveSouthAfricanTax(reference, code, SA_ROW);
+        } catch (AuraHandledException e) {
+            messages.add(e.getMessage());
+        }
+        try {
+            CoinitApplicationController.submit(reference, code, false, ROWS, true);
+        } catch (AuraHandledException e) {
+            messages.add(e.getMessage());
+        }
+        return messages;
+    }
+
+    @IsTest
+    static void guestScreenOneThenSubmitKeepsOneLead() {
+        CoinitApplicationController.Started started;
+        CoinitApplicationController.Saved resumed;
+        String submitted;
+        Lead afterStart;
+        System.runAs(guestUser()) {
+            started = begin('journey@example.com');
+        }
+        afterStart = leadFor(started.reference);
+        System.runAs(guestUser()) {
+            giveAddress(started);
+            CoinitApplicationController.saveSouthAfricanTax(started.reference, started.resumeCode, SA_ROW);
+            resumed = CoinitApplicationController.resume(started.reference, started.resumeCode);
+            submitted = CoinitApplicationController.submit(started.reference, started.resumeCode, false, ROWS, true);
+        }
+
+        Assert.isTrue(Pattern.matches('CI-\\d{4}-\\d{6}', started.reference), started.reference);
+        Assert.isTrue(Pattern.matches('[0-9a-f]{64}', started.resumeCode), 'a 256 bit code');
+        Assert.areEqual('In progress', afterStart.Application_Status__c);
+        Assert.areEqual(2, afterStart.Application_Step__c);
+        Assert.areEqual('Savings', afterStart.Application_Account_Type__c);
+        Assert.areEqual(ID, afterStart.ID_Number__c);
+        Assert.areEqual('+27825550101', afterStart.MobilePhone);
+        Assert.isNotNull(afterStart.Application_Saved_At__c);
+        Assert.isNull(afterStart.Tax_Declared_At__c);
+        Assert.areEqual(EncodingUtil.convertToHex(Crypto.generateDigest('SHA-256', Blob.valueOf(started.resumeCode))), afterStart.Resume_Code_Hash__c);
+
+        Assert.isFalse(resumed.submitted);
+        Assert.areEqual('Thandi', resumed.firstName);
+        Assert.areEqual('journey@example.com', resumed.email);
+        Assert.areEqual('+27825550101', resumed.mobile);
+        Assert.areEqual('Savings', resumed.accountType);
+        Assert.isTrue(resumed.isWhatsApp);
+        Assert.isTrue(resumed.whatsAppConsent);
+        Assert.areEqual('*********9085', resumed.maskedId);
+        Assert.isFalse(JSON.serialize(resumed).contains(ID), 'the full ID number is never returned');
+        Assert.areEqual(4, resumed.step);
+        Assert.areEqual('12 Example Street', resumed.street);
+        Assert.areEqual('Sampleville', resumed.suburb);
+        Assert.areEqual('Cape Town', resumed.city);
+        Assert.areEqual('Western Cape', resumed.province);
+        Assert.areEqual('8001', resumed.postalCode);
+        Assert.isTrue(resumed.southAfricanTaxJson.contains('L-ABC123'));
+
+        Assert.areEqual(started.reference, submitted);
+        Assert.areEqual(1, applications());
+        Lead done = leadFor(started.reference);
+        Assert.areEqual('Submitted', done.Application_Status__c);
+        Assert.areEqual('South Africa | Tax number: ******1234 (looked up, ref L-ABC123)', done.Tax_Residencies__c);
+        Assert.isFalse(done.US_Person__c);
+        Assert.isFalse(done.Tax_Review_Required__c);
+        Assert.isNotNull(done.Tax_Declared_At__c);
+    }
+
+    @IsTest
+    static void wrongCodeReturnsAndChangesNothing() {
+        List<String> messages;
+        CoinitApplicationController.Started started;
+        System.runAs(guestUser()) {
+            started = begin('secret@example.com');
+            CoinitApplicationController.Started other = begin('other@example.com');
+            messages = refusals(started.reference, other.resumeCode);
+            messages.addAll(refusals(started.reference, ''));
+            messages.addAll(refusals(started.reference, started.resumeCode.toUpperCase()));
+            messages.addAll(refusals('CI-2000-000000', started.resumeCode));
+            messages.addAll(refusals(null, null));
+        }
+        Assert.areEqual(25, messages.size());
+        Assert.areEqual(1, new Set<String>(messages).size(), 'one identical message for every failure');
+        Lead untouched = leadFor(started.reference);
+        Assert.areEqual('Thandi', untouched.FirstName);
+        Assert.areEqual('In progress', untouched.Application_Status__c);
+        Assert.areEqual(2, untouched.Application_Step__c);
+        Assert.isNull(untouched.Tax_Declared_At__c);
+        Assert.isNull(untouched.Home_Street__c);
+    }
+
+    @IsTest
+    static void submittedApplicationCannotBeChanged() {
+        List<String> messages;
+        CoinitApplicationController.Saved resumed;
+        CoinitApplicationController.Started started;
+        System.runAs(guestUser()) {
+            started = begin('done@example.com');
+            giveAddress(started);
+            CoinitApplicationController.submit(started.reference, started.resumeCode, false, ROWS, true);
+            resumed = CoinitApplicationController.resume(started.reference, started.resumeCode);
+            messages = refusals(started.reference, started.resumeCode);
+        }
+        Assert.isTrue(resumed.submitted);
+        Assert.areEqual(started.reference, resumed.reference);
+        Assert.isNull(resumed.email, 'nothing but the reference once submitted');
+        Assert.isNull(resumed.maskedId);
+        Assert.areEqual(4, messages.size(), 'save, address, tax and submit are refused');
+        Assert.areEqual('12 Example Street', leadFor(started.reference).Home_Street__c);
+        Assert.areEqual('Thandi', leadFor(started.reference).FirstName);
+    }
+
+    @IsTest
+    static void goingBackKeepsTheIdAndTheConsentTime() {
+        CoinitApplicationController.Started started;
+        System.runAs(guestUser()) {
+            started = begin('back@example.com');
+        }
+        Lead first = leadFor(started.reference);
+        Datetime earlier = System.now().addDays(-2);
+        update as system new Lead(Id = first.Id, WhatsApp_Consent_At__c = earlier);
+        System.runAs(guestUser()) {
+            CoinitApplicationController.saveAboutYou(started.reference, started.resumeCode, 'Thandeka', 'Example', 'back@example.com', '082 555 0101', '', 'Everyday', true, true);
+        }
+        Lead same = leadFor(started.reference);
+        Assert.areEqual('Thandeka', same.FirstName);
+        Assert.areEqual('Everyday', same.Application_Account_Type__c);
+        Assert.areEqual(ID, same.ID_Number__c, 'a blank ID keeps the stored one');
+        Assert.areEqual(earlier.date(), same.WhatsApp_Consent_At__c.date(), 'unchanged consent keeps its time');
+        System.runAs(guestUser()) {
+            CoinitApplicationController.saveAboutYou(started.reference, started.resumeCode, 'Thandeka', 'Example', 'back@example.com', '082 555 0101', '9201189998086', 'Everyday', true, false);
+        }
+        Lead withdrawn = leadFor(started.reference);
+        Assert.areEqual('9201189998086', withdrawn.ID_Number__c);
+        Assert.isFalse(withdrawn.WhatsApp_Consent__c);
+        Assert.isNull(withdrawn.WhatsApp_Consent_At__c);
+        Assert.isNull(withdrawn.WhatsApp_Consent_Version__c);
+        Assert.areEqual(1, applications());
+    }
+
+    @IsTest
+    static void refusesBadScreenData() {
+        Integer rejected = 0;
+        CoinitApplicationController.Started started;
+        System.runAs(guestUser()) {
+            for (List<String> bad : new List<List<String>>{
+                new List<String>{ '', 'bad@example.com', '0825550101', ID, 'Savings' },
+                new List<String>{ 'T', 'not an email', '0825550101', ID, 'Savings' },
+                new List<String>{ 'T', 'bad@example.com', '12345', ID, 'Savings' },
+                new List<String>{ 'T', 'bad@example.com', '0825550101', '9004129999086', 'Savings' },
+                new List<String>{ 'T', 'bad@example.com', '0825550101', '', 'Savings' },
+                new List<String>{ 'T', 'bad@example.com', '0825550101', ID, 'Gold' } }) {
+                try {
+                    CoinitApplicationController.start(bad[0], 'E', bad[1], bad[2], bad[3], bad[4], false, false);
+                } catch (AuraHandledException e) {
+                    rejected++;
+                }
+            }
+            started = begin('ok@example.com');
+            for (String bad : new List<String>{ null, 'not json', '{}', '{"noTinReason":"B"}', '{"taxNumber":"1234567890"}' }) {
+                try {
+                    CoinitApplicationController.saveSouthAfricanTax(started.reference, started.resumeCode, bad);
+                } catch (AuraHandledException e) {
+                    rejected++;
+                }
+            }
+            giveAddress(started);
+            for (List<Object> bad : new List<List<Object>>{
+                new List<Object>{ null, ROWS, true }, new List<Object>{ false, '[]', true }, new List<Object>{ false, 'x', true },
+                new List<Object>{ false, ROWS, false }, new List<Object>{ true, ROWS, true } }) {
+                try {
+                    CoinitApplicationController.submit(started.reference, started.resumeCode, (Boolean) bad[0], (String) bad[1], (Boolean) bad[2]);
+                } catch (AuraHandledException e) {
+                    rejected++;
+                }
+            }
+        }
+        Assert.areEqual(16, rejected);
+        Assert.areEqual(1, applications());
+        Assert.areEqual('In progress', leadFor(started.reference).Application_Status__c);
+    }
+
+    @IsTest
+    static void signedInCustomerGetsTheirOwnLatestApplication() {
+        CoinitApplicationController.Started guests;
+        CoinitApplicationController.Saved none;
+        System.runAs(guestUser()) {
+            guests = begin('guest@example.com');
+            none = CoinitApplicationController.resumeMine();
+        }
+        Assert.isNull(none, 'guests are never given an application without its code');
+        CoinitApplicationController.Started mine;
+        CoinitApplicationController.Saved found;
+        List<String> oldCode;
+        System.runAs(demoCustomer()) {
+            Assert.isNull(CoinitApplicationController.resumeMine(), 'not somebody else\'s application');
+            mine = begin('customer@example.com');
+            found = CoinitApplicationController.resumeMine();
+            oldCode = refusals(mine.reference, mine.resumeCode);
+            Assert.areEqual('customer@example.com', CoinitApplicationController.resume(found.reference, found.resumeCode).email);
+        }
+        Assert.areEqual(mine.reference, found.reference);
+        Assert.areNotEqual(mine.resumeCode, found.resumeCode, 'the code is rotated');
+        Assert.areEqual(5, oldCode.size());
+        Assert.areEqual('*********9085', found.maskedId);
+        System.runAs(demoCustomer()) {
+            CoinitApplicationController.saveAddress(found.reference, found.resumeCode, '3 Example Lane', 'Sampleville', 'Durban', 'KwaZulu-Natal', '4001');
+            CoinitApplicationController.Saved withAddress = CoinitApplicationController.resumeMine();
+            Assert.areEqual('3 Example Lane', withAddress.street);
+            Assert.areEqual('4001', withAddress.postalCode);
+            Assert.areEqual(3, withAddress.step);
+            CoinitApplicationController.submit(withAddress.reference, withAddress.resumeCode, false, ROWS, true);
+            Assert.isNull(CoinitApplicationController.resumeMine(), 'submitted applications are not resumed');
+        }
+    }
+
+    @IsTest
+    static void guestSavesAndTrimsTheAddress() {
+        CoinitApplicationController.Started started;
+        System.runAs(guestUser()) {
+            started = begin('home@example.com');
+            CoinitApplicationController.saveAddress(started.reference, started.resumeCode, '  ' + 'a'.repeat(130), ' ' + 'b'.repeat(90) + ' ',
+                'c'.repeat(90), ' Gauteng ', ' 2001 ');
+        }
+        Lead saved = leadFor(started.reference);
+        Assert.areEqual('a'.repeat(120), saved.Home_Street__c);
+        Assert.areEqual('b'.repeat(80), saved.Home_Suburb__c);
+        Assert.areEqual('c'.repeat(80), saved.Home_City__c);
+        Assert.areEqual('Gauteng', saved.Home_Province__c);
+        Assert.areEqual('2001', saved.Home_Postal_Code__c);
+        Assert.areEqual(3, saved.Application_Step__c);
+        Assert.areEqual(1, applications());
+    }
+
+    @IsTest
+    static void refusesAnIncompleteAddress() {
+        Integer rejected = 0;
+        CoinitApplicationController.Started started;
+        System.runAs(guestUser()) {
+            started = begin('partial@example.com');
+            for (List<String> bad : new List<List<String>>{
+                new List<String>{ '', 'S', 'C', 'Gauteng', '2001' },
+                new List<String>{ 'R', '  ', 'C', 'Gauteng', '2001' },
+                new List<String>{ 'R', 'S', null, 'Gauteng', '2001' },
+                new List<String>{ 'R', 'S', 'C', '', '2001' },
+                new List<String>{ 'R', 'S', 'C', 'Atlantis', '2001' },
+                new List<String>{ 'R', 'S', 'C', 'gauteng', '2001' },
+                new List<String>{ 'R', 'S', 'C', 'Gauteng', null },
+                new List<String>{ 'R', 'S', 'C', 'Gauteng', '201' },
+                new List<String>{ 'R', 'S', 'C', 'Gauteng', '20011' },
+                new List<String>{ 'R', 'S', 'C', 'Gauteng', '20A1' } }) {
+                try {
+                    CoinitApplicationController.saveAddress(started.reference, started.resumeCode, bad[0], bad[1], bad[2], bad[3], bad[4]);
+                } catch (AuraHandledException e) {
+                    rejected++;
+                }
+            }
+        }
+        Assert.areEqual(10, rejected);
+        Lead untouched = leadFor(started.reference);
+        Assert.isNull(untouched.Home_Street__c);
+        Assert.areEqual(2, untouched.Application_Step__c);
+    }
+
+    @IsTest
+    static void submitNeedsTheAddress() {
+        String refused;
+        CoinitApplicationController.Started started;
+        System.runAs(guestUser()) {
+            started = begin('noaddress@example.com');
+            try {
+                CoinitApplicationController.submit(started.reference, started.resumeCode, false, ROWS, true);
+            } catch (AuraHandledException e) {
+                refused = e.getMessage();
+            }
+        }
+        Assert.areEqual('Please complete your address.', refused);
+        Assert.areEqual('In progress', leadFor(started.reference).Application_Status__c);
+    }
+
+    @IsTest
+    static void applicationWithoutAnAddressOpensAtScreenTwo() {
+        CoinitApplicationController.Started started;
+        CoinitApplicationController.Saved resumed;
+        System.runAs(guestUser()) {
+            started = begin('older@example.com');
+            CoinitApplicationController.saveSouthAfricanTax(started.reference, started.resumeCode, SA_ROW);
+            resumed = CoinitApplicationController.resume(started.reference, started.resumeCode);
+        }
+        Assert.areEqual(4, leadFor(started.reference).Application_Step__c);
+        Assert.areEqual(2, resumed.step);
+        Assert.isNull(resumed.street);
+    }
+
+    @IsTest
+    static void waitingListLeadIsNotAnApplication() {
+        System.runAs(guestUser()) {
+            CoinitBankController.joinWaitingList('Jo Example', 'wait@example.com');
+        }
+        Assert.areEqual(0, applications());
+    }
+}

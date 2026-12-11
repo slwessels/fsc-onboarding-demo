@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
     <label>CoinIT Bank Customer</label>
+    <classAccesses><apexClass>CoinitAddressMock</apexClass><enabled>true</enabled></classAccesses>
+    <classAccesses><apexClass>CoinitApplicationController</apexClass><enabled>true</enabled></classAccesses>
     <classAccesses><apexClass>CoinitBankController</apexClass><enabled>true</enabled></classAccesses>
     <fieldPermissions><field>Case.Source_of_Funds__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Case.Source_of_Funds_Detail__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
