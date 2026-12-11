@@ -1,27 +1,27 @@
 # Permutation test report
 
-Run 2026-12-11 against https://test9.my.site.com/coinit/open-account. Made-up data only; every ID number is masked. Every record the run made (email prefix zzdemo.) was deleted at the end. Run id mxjexxmbwaj.
+Run 2026-12-11 against https://test9.my.site.com/coinit/open-account. Made-up data only; every ID number is masked. Every record the run made (email prefix zzdemo.) was deleted at the end. Run id mxjgn4xszw7.
 
 Result: 16 of 16 permutations passed.
 
 | # | Permutation | Expected | Actual | Result | Bug found |
 |---|---|---|---|---|---|
-| 1 | Everyday account, matching demo ID, matching proof | Submitted: one Lead (Submitted), one Application Form, CI- reference, address check Match, ID masked; officer approval opens a Checking account with zero balance | CI-2026-755806, Lead Submitted, 1 form, ID *********9085; both checks match; officer view shows masked ID only | PASS |  |
-| 2 | Savings account | Submitted with account type Savings, one Application Form; officer referral puts it on hold with no account | CI-2026-746241, Lead Submitted, 1 form, ID *********9085, account Savings | PASS |  |
-| 3 | 13-digit ID that fails the strict check | Accepted at the form (length check only); back office ID check does not match and approval is blocked | CI-2026-878164, Lead Submitted, 1 form, ID *********9999; back office says no match; approval blocked | PASS |  |
-| 4 | Proof file named mismatch.jpg | Submitted; back office address check says Mismatch | CI-2026-595577, Lead Submitted, 1 form, ID *********9085; address check Mismatch | PASS |  |
-| 5 | WhatsApp yes, with consent | Lead keeps WhatsApp yes, consent given, consent time stamped | CI-2026-236272, Lead Submitted, 1 form, ID *********9085; WhatsApp yes, consent given and time stamped | PASS |  |
-| 6 | WhatsApp no | Lead keeps WhatsApp no, no consent, no consent time | CI-2026-697766, Lead Submitted, 1 form, ID *********9085; WhatsApp no, no consent | PASS |  |
-| 7 | Foreign tax: US person yes | Submitted; tax review required; United States among the tax residencies | CI-2026-929659, Lead Submitted, 1 form, ID *********9085; US person, tax review required | PASS |  |
-| 8 | Foreign tax: other country yes | Submitted; tax review required; the other country among the tax residencies | CI-2026-666635, Lead Submitted, 1 form, ID *********9085; Canada recorded, tax review required | PASS |  |
-| 9 | No South African tax number, with a reason | Submitted; the reason is kept instead of a number | CI-2026-154540, Lead Submitted, 1 form, ID *********9085; reason kept: South Africa &#124; No tax number, reason A | PASS |  |
+| 1 | Everyday account, matching demo ID, matching proof | Submitted: one Lead (Submitted), one Application Form, CI- reference, address check Match, ID masked; officer approval opens a Checking account with zero balance | CI-2026-558381, Lead Submitted, 1 form, ID *********9085; both checks match; officer view shows masked ID only | PASS |  |
+| 2 | Savings account | Submitted with account type Savings, one Application Form; officer referral puts it on hold with no account | CI-2026-967339, Lead Submitted, 1 form, ID *********9085, account Savings | PASS |  |
+| 3 | 13-digit ID that fails the strict check | Accepted at the form (length check only); back office ID check does not match and approval is blocked | CI-2026-162896, Lead Submitted, 1 form, ID *********9999; back office says no match; approval blocked | PASS |  |
+| 4 | Proof file named mismatch.jpg | Submitted; back office address check says Mismatch | CI-2026-519415, Lead Submitted, 1 form, ID *********9085; address check Mismatch | PASS |  |
+| 5 | WhatsApp yes, with consent | Lead keeps WhatsApp yes, consent given, consent time stamped | CI-2026-118334, Lead Submitted, 1 form, ID *********9085; WhatsApp yes, consent given and time stamped | PASS |  |
+| 6 | WhatsApp no | Lead keeps WhatsApp no, no consent, no consent time | CI-2026-622502, Lead Submitted, 1 form, ID *********9085; WhatsApp no, no consent | PASS |  |
+| 7 | Foreign tax: US person yes | Submitted; tax review required; United States among the tax residencies | CI-2026-193465, Lead Submitted, 1 form, ID *********9085; US person, tax review required | PASS |  |
+| 8 | Foreign tax: other country yes | Submitted; tax review required; the other country among the tax residencies | CI-2026-383451, Lead Submitted, 1 form, ID *********9085; Canada recorded, tax review required | PASS |  |
+| 9 | No South African tax number, with a reason | Submitted; the reason is kept instead of a number | CI-2026-245767, Lead Submitted, 1 form, ID *********9085; reason kept: South Africa &#124; No tax number, reason A | PASS |  |
 | 10 | Not a resident: waiting list | A waiting-list Lead, no Application Form, no application reference | Waiting-list Lead (status New), 0 forms, no reference | PASS |  |
 | 11 | ID number of the wrong length | Refused on screen 1 with a clear message; nothing saved | Refused: "It should be 13 digits"; 0 Leads | PASS |  |
-| 12 | Very long and accented names | Submitted; first name kept whole up to 40 characters and last name up to 80, accents intact | CI-2026-963370, Lead Submitted, 1 form, ID *********9085; names kept whole at 40 and 80 characters, accents intact | PASS |  |
+| 12 | Very long and accented names | Submitted; first name kept whole up to 40 characters and last name up to 80, accents intact | CI-2026-549431, Lead Submitted, 1 form, ID *********9085; names kept whole at 40 and 80 characters, accents intact | PASS |  |
 | 13 | Missing ID photo | Refused on screen 1 with a clear message; nothing saved | Refused: "Please add a photo of your ID document."; 0 Leads | PASS |  |
 | 14 | Oversized, non-image and unreadable files as ID photo | Each refused with a clear message; nothing saved | Refused with a message: oversized (16 MB) .jpg, PDF, text renamed .jpg; 0 Leads | PASS |  |
-| 15 | Leave at screen 2, resume, finish | The link opens screen 2 with the same reference; finishing gives one Lead and one Application Form | CI-2026-169578, Lead Submitted, 1 form, ID *********9085; resumed on screen 2 with the same reference, then finished | PASS |  |
-| 16 | Same email submitted twice | The second is refused clearly, or kept as a separate application with its own reference. Never merged, never two forms on one Lead | Second accepted as a separate application (2 Leads, CI-2026-190655 differs from CI-2026-559751, one form each) | PASS | No duplicate warning: one email can hold two submitted applications and two Application Forms. Back office must spot it by hand. |
+| 15 | Leave at screen 2, resume, finish | The link opens screen 2 with the same reference; finishing gives one Lead and one Application Form | CI-2026-893209, Lead Submitted, 1 form, ID *********9085; resumed on screen 2 with the same reference, then finished | PASS |  |
+| 16 | Same email submitted twice | The second is refused clearly, or kept as a separate application with its own reference. Never merged, never two forms on one Lead | Second accepted as a separate application (2 Leads, CI-2026-219082 differs from CI-2026-900004, one form each) | PASS | No duplicate warning: one email can hold two submitted applications and two Application Forms. Back office must spot it by hand. |
 
 ## Officer flow and cleanup
 
