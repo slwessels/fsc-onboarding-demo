@@ -1,17 +1,20 @@
 import { LightningElement } from 'lwc';
 import isGuest from '@salesforce/user/isGuest';
-import submitApplication from '@salesforce/apex/CoinitBankController.submitApplicationJson';
+import startApplication from '@salesforce/apex/CoinitApplicationController.start';
+import saveAboutYou from '@salesforce/apex/CoinitApplicationController.saveAboutYou';
+import saveSouthAfricanTax from '@salesforce/apex/CoinitApplicationController.saveSouthAfricanTax';
+import resumeApplication from '@salesforce/apex/CoinitApplicationController.resume';
+import resumeMine from '@salesforce/apex/CoinitApplicationController.resumeMine';
+import submitApplication from '@salesforce/apex/CoinitApplicationController.submit';
 import joinWaitingList from '@salesforce/apex/CoinitBankController.joinWaitingList';
-import getDraft from '@salesforce/apex/CoinitDraftController.getDraft';
-import saveDraft from '@salesforce/apex/CoinitDraftController.saveDraft';
-import completeDraft from '@salesforce/apex/CoinitDraftController.completeDraft';
-import discardDraft from '@salesforce/apex/CoinitDraftController.discardDraft';
 import lookupTax from '@salesforce/apex/CoinitTaxLookupService.lookup';
 import uploadDocument from '@salesforce/apex/CoinitDocumentController.upload';
 
-const SAVE_DELAY_MS = 1500;
-// Only these plain answers are saved with a draft. ID number, tax details and WhatsApp permission are never saved.
-const SAVED_ANSWERS = ['saResident', 'isWhatsApp', 'usPerson', 'elsewhere'];
+// Where this browser remembers an unfinished application: only its reference and resume code.
+const STORE_KEY = 'coinitApplication';
+const LINK = /^#resume=(CI-\d{4}-\d{6})\.([0-9a-f]{64})$/;
+const SA_ROW = { id: 'sa', country: 'South Africa' };
+const US_ROW = { id: 'us', country: 'United States' };
 const DOC_TYPES = [
     { value: 'ID document', text: 'ID card, smart card or passport photo page' },
     { value: 'Proof of address', text: 'A recent bill or bank statement' }
@@ -51,8 +54,8 @@ export default class CoinitOpenAccount extends LightningElement {
     form = { ...BLANK };
     answers = {};
     waConsent = false;
-    sa = { id: 'sa', country: 'South Africa' };
-    us = { id: 'us', country: 'United States' };
+    sa = { ...SA_ROW };
+    us = { ...US_ROW };
     others = [{ id: 'other0' }];
     nextId = 1;
     declared = false;
@@ -62,9 +65,15 @@ export default class CoinitOpenAccount extends LightningElement {
     error;
     idError;
     reference = '';
+    resumeCode = '';
+    maskedId = '';
     restored = false;
-    restoredAt = '';
-    saveTimer;
+    loading = false;
+    linkProblem = false;
+    alreadySubmitted = false;
+    copyMessage = '';
+    // Goes up whenever the form is cleared, so a late answer from the server is ignored.
+    generation = 0;
     waitlisted = false;
     waitError;
     docType = 'ID document';
@@ -72,83 +81,227 @@ export default class CoinitOpenAccount extends LightningElement {
     uploadError;
     uploads = [];
 
-    async connectedCallback() {
-        if (isGuest) {
-            return;
-        }
-        try {
-            const draft = await getDraft();
-            if (draft) {
-                const saved = this.safeSaved(draft.payload);
-                this.form = {
-                    ...BLANK,
-                    firstName: draft.firstName ?? '',
-                    lastName: draft.lastName ?? '',
-                    email: draft.email ?? '',
-                    mobile: saved.mobile ?? '',
-                    accountType: draft.accountType ?? 'Everyday'
-                };
-                this.answers = saved.answers;
-                this.step = this.answers.saResident === 'Yes' ? Math.min(Math.max(draft.step || 1, 1), 3) : 1;
-                this.restoredAt = new Date(draft.savedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' });
-                this.restored = true;
-            }
-        } catch (e) {
-            // No draft is not an error for the customer: they simply start fresh.
-        }
+    connectedCallback() {
+        this.hashListener = () => this.openFromHash();
+        window.addEventListener('hashchange', this.hashListener);
+        this.restore();
     }
 
     disconnectedCallback() {
-        clearTimeout(this.saveTimer);
+        window.removeEventListener('hashchange', this.hashListener);
     }
 
-    safeSaved(payload) {
-        try {
-            const parsed = JSON.parse(payload || '{}');
-            const saved = parsed.answers || {};
-            const answers = SAVED_ANSWERS.reduce((out, key) => (saved[key] === 'Yes' || saved[key] === 'No' ? { ...out, [key]: saved[key] } : out), {});
-            return { answers, mobile: typeof parsed.mobile === 'string' ? parsed.mobile.slice(0, 20) : '' };
-        } catch (e) {
-            return { answers: {}, mobile: '' };
-        }
-    }
-
-    queueSave() {
-        if (isGuest || this.done || this.answers.saResident !== 'Yes') {
+    // ----- save and resume -----
+    // On load: the link first, then what this browser remembers, then a signed-in customer's own application.
+    async restore() {
+        if (window.location.hash.startsWith('#resume=')) {
+            await this.openFromHash();
             return;
         }
-        clearTimeout(this.saveTimer);
-        this.saveTimer = setTimeout(() => this.persist(), SAVE_DELAY_MS);
-    }
-
-    async persist() {
-        const answers = SAVED_ANSWERS.reduce((out, key) => (this.answers[key] ? { ...out, [key]: this.answers[key] } : out), {});
-        try {
-            await saveDraft({
-                firstName: this.form.firstName,
-                lastName: this.form.lastName,
-                email: this.form.email,
-                accountType: this.form.accountType,
-                step: this.step,
-                payload: JSON.stringify({ answers, mobile: this.form.mobile })
-            });
-        } catch (e) {
-            // Saving is a convenience. Never block the form because it failed.
+        const stored = this.readStore();
+        if (!stored && isGuest) {
+            return;
+        }
+        const generation = this.generation;
+        this.loading = true;
+        let found = false;
+        if (stored) {
+            try {
+                const data = await resumeApplication(stored);
+                if (generation !== this.generation) {
+                    return;
+                }
+                this.apply(data, stored.code);
+                found = true;
+            } catch (e) {
+                // An old or expired copy in this browser is not an error: carry on.
+            }
+        }
+        if (!found && !isGuest) {
+            try {
+                const data = await resumeMine();
+                if (data && generation === this.generation) {
+                    this.apply(data, data.resumeCode);
+                }
+            } catch (e) {
+                // Nothing to resume: start fresh.
+            }
+        }
+        if (generation === this.generation) {
+            this.loading = false;
         }
     }
 
-    async startAgain() {
-        clearTimeout(this.saveTimer);
-        try {
-            await discardDraft();
-        } catch (e) {
-            // ignore: a stale draft is harmless
+    async openFromHash() {
+        const hash = window.location.hash;
+        if (!hash.startsWith('#resume=')) {
+            return;
         }
+        const match = LINK.exec(hash);
+        if (match && match[1] === this.reference && match[2] === this.resumeCode) {
+            this.clearHash();
+            return;
+        }
+        this.reset();
+        const generation = this.generation;
+        if (!match) {
+            this.linkProblem = true;
+            this.clearHash();
+            return;
+        }
+        this.loading = true;
+        try {
+            const data = await resumeApplication({ reference: match[1], code: match[2] });
+            if (generation !== this.generation) {
+                return;
+            }
+            this.apply(data, match[2]);
+            // Take the secret out of the address bar, but only once this browser has its own copy.
+            if (this.alreadySubmitted || this.readStore()?.code === match[2]) {
+                this.clearHash();
+            }
+        } catch (e) {
+            if (generation !== this.generation) {
+                return;
+            }
+            this.linkProblem = true;
+            this.clearHash();
+        }
+        this.loading = false;
+    }
+
+    apply(data, code) {
+        this.reference = data.reference;
+        if (data.submitted) {
+            this.alreadySubmitted = true;
+            if (this.readStore()?.reference === data.reference) {
+                this.forget();
+            }
+            return;
+        }
+        this.resumeCode = code;
+        this.maskedId = data.maskedId || '';
+        this.form = {
+            ...BLANK,
+            firstName: data.firstName ?? '',
+            lastName: data.lastName ?? '',
+            email: data.email ?? '',
+            mobile: data.mobile ?? '',
+            accountType: data.accountType ?? 'Everyday'
+        };
+        this.answers = { saResident: 'Yes', isWhatsApp: data.isWhatsApp ? 'Yes' : 'No' };
+        this.waConsent = data.whatsAppConsent === true;
+        this.sa = { ...SA_ROW, ...this.savedTax(data.southAfricanTaxJson) };
+        this.step = Math.min(Math.max(data.step || 1, 1), 3);
+        this.restored = true;
+        this.remember();
+    }
+
+    // The saved South African answer: a confirmed masked number, or the reason there is none.
+    savedTax(json) {
+        try {
+            const saved = JSON.parse(json || '{}');
+            if (saved.taxNumber) {
+                return { kept: saved.taxNumber };
+            }
+            return saved.noTinReason ? { skip: true, noTinReason: saved.noTinReason, explanation: saved.explanation } : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    // Storage can be blocked (private windows, site settings), so every use is guarded.
+    readStore() {
+        try {
+            const saved = JSON.parse(window.localStorage.getItem(STORE_KEY));
+            return saved?.reference && saved?.code ? { reference: saved.reference, code: saved.code } : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    remember() {
+        try {
+            window.localStorage.setItem(STORE_KEY, JSON.stringify({ reference: this.reference, code: this.resumeCode }));
+        } catch (e) {
+            // The resume link on screen still works.
+        }
+    }
+
+    forget() {
+        try {
+            window.localStorage.removeItem(STORE_KEY);
+        } catch (e) {
+            // Nothing was stored.
+        }
+    }
+
+    clearHash() {
+        try {
+            window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+        } catch (e) {
+            // Leaving the link in the address bar does no harm.
+        }
+    }
+
+    reset() {
+        this.generation += 1;
         this.form = { ...BLANK };
         this.answers = {};
         this.waConsent = false;
+        this.sa = { ...SA_ROW };
+        this.us = { ...US_ROW };
+        this.others = [{ id: 'other0' }];
+        this.declared = false;
         this.step = 1;
+        this.done = false;
+        this.busy = false;
+        this.loading = false;
+        this.error = undefined;
+        this.idError = undefined;
+        this.reference = '';
+        this.resumeCode = '';
+        this.maskedId = '';
         this.restored = false;
+        this.linkProblem = false;
+        this.alreadySubmitted = false;
+        this.copyMessage = '';
+        this.uploads = [];
+        this.uploadError = undefined;
+    }
+
+    // The old application stays on the server until it expires.
+    startAgain() {
+        this.forget();
+        this.clearHash();
+        this.reset();
+    }
+
+    get showSaved() {
+        return Boolean(this.resumeCode) && !this.done;
+    }
+
+    get resumeLink() {
+        return `${window.location.origin}${window.location.pathname}#resume=${this.reference}.${this.resumeCode}`;
+    }
+
+    async copyLink() {
+        const input = this.template.querySelector('.resume-link');
+        try {
+            await navigator.clipboard.writeText(this.resumeLink);
+            this.copyMessage = 'Link copied.';
+        } catch (e) {
+            input.select();
+            this.copyMessage = 'Select the link and copy it.';
+        }
+    }
+
+    selectLink(event) {
+        event.target.select();
+    }
+
+    get idRequired() {
+        return !this.maskedId;
     }
 
     // ----- answers -----
@@ -197,7 +350,6 @@ export default class CoinitOpenAccount extends LightningElement {
         if (event.target.name === 'isWhatsApp' && event.target.value === 'No') {
             this.waConsent = false;
         }
-        this.queueSave();
     }
 
     handleWaConsent(event) {
@@ -207,7 +359,6 @@ export default class CoinitOpenAccount extends LightningElement {
     handleChange(event) {
         this.form = { ...this.form, [event.target.name]: event.target.value };
         this.idError = undefined;
-        this.queueSave();
     }
 
     handleDeclared(event) {
@@ -253,13 +404,20 @@ export default class CoinitOpenAccount extends LightningElement {
         return ok;
     }
 
-    goNext() {
+    get nextLabel() {
+        return this.busy ? 'Saving…' : this.step === 1 ? 'Next: South African tax' : 'Next: foreign tax';
+    }
+
+    // Each Next saves the screen. We only move on once the server has it.
+    async goNext() {
         this.error = undefined;
-        if (!this.formIsValid()) {
+        this.idError = undefined;
+        if (this.busy || !this.formIsValid()) {
             return;
         }
         if (this.step === 1) {
-            if (!idLooksRight(this.form.idNumber)) {
+            const keepId = !this.form.idNumber && this.maskedId;
+            if (!keepId && !idLooksRight(this.form.idNumber)) {
                 this.idError = 'Please check your ID number. It should be 13 digits. For this demo, use a made-up number.';
                 return;
             }
@@ -275,19 +433,78 @@ export default class CoinitOpenAccount extends LightningElement {
                 return;
             }
         }
-        this.step += 1;
-        this.queueSave();
+        const generation = this.generation;
+        this.busy = true;
+        try {
+            if (this.step === 1) {
+                await this.saveStepOne(generation);
+            } else if (this.step === 2) {
+                await saveSouthAfricanTax({
+                    reference: this.reference,
+                    code: this.resumeCode,
+                    answerJson: JSON.stringify(this.taxAnswer(this.sa))
+                });
+            }
+            if (generation === this.generation) {
+                this.step += 1;
+            }
+        } catch (e) {
+            if (generation === this.generation) {
+                this.error = e.body?.message ?? 'We could not save that. Please try again.';
+            }
+        } finally {
+            if (generation === this.generation) {
+                this.busy = false;
+            }
+        }
+    }
+
+    async saveStepOne(generation) {
+        const fields = {
+            firstName: this.form.firstName,
+            lastName: this.form.lastName,
+            email: this.form.email,
+            mobile: this.form.mobile,
+            idNumber: this.form.idNumber,
+            accountType: this.form.accountType,
+            isWhatsApp: this.waYes,
+            whatsAppConsent: this.waYes && this.waConsent
+        };
+        if (this.resumeCode) {
+            await saveAboutYou({ reference: this.reference, code: this.resumeCode, ...fields });
+        } else {
+            const started = await startApplication(fields);
+            if (generation !== this.generation) {
+                return;
+            }
+            this.reference = started.reference;
+            this.resumeCode = started.resumeCode;
+            this.remember();
+        }
+        if (this.form.idNumber) {
+            this.maskedId = '*********' + this.form.idNumber.slice(-4);
+        }
     }
 
     goBack() {
         this.error = undefined;
         this.step = Math.max(1, this.step - 1);
-        this.queueSave();
+    }
+
+    // What is stored for one country: the masked number the customer confirmed, or a reason.
+    taxAnswer(row) {
+        if (row.kept) {
+            return { taxNumber: row.kept };
+        }
+        if (row.lookup?.status === 'Found' && row.confirmed === 'Yes') {
+            return { taxNumber: `${row.lookup.maskedTaxNumber} (looked up, ref ${row.lookup.requestId})` };
+        }
+        return { noTinReason: row.noTinReason, explanation: row.explanation };
     }
 
     // Returns a message if a row is neither confirmed from the lookup nor given a reason.
     rowsFor(list) {
-        const pending = list.find((row) => !(row.lookup?.status === 'Found' && row.confirmed === 'Yes') && !row.noTinReason);
+        const pending = list.find((row) => !row.kept && !(row.lookup?.status === 'Found' && row.confirmed === 'Yes') && !row.noTinReason);
         return pending ? `Please look up and confirm your ${pending.country || 'tax'} number, or choose a reason if you do not have one.` : undefined;
     }
 
@@ -307,7 +524,11 @@ export default class CoinitOpenAccount extends LightningElement {
                 ...row,
                 fixed: isUs || row.id === 'sa',
                 sourceName: this.sourceName(row.country),
-                showConsent: !lookup && !row.skip && !row.looking,
+                showConsent: !lookup && !row.skip && !row.looking && !row.kept,
+                canLookUpInstead: Boolean(row.skip),
+                reasonA: row.noTinReason === 'A',
+                reasonB: row.noTinReason === 'B',
+                reasonC: row.noTinReason === 'C',
                 lookupDisabled: !row.consent || row.looking,
                 lookupLabel: 'Look up my tax number',
                 hasResult: Boolean(lookup) && !row.skip,
@@ -372,6 +593,19 @@ export default class CoinitOpenAccount extends LightningElement {
         this.updateRow(event.target.dataset.id, { skip: true, lookup: undefined, confirmed: undefined });
     }
 
+    // Throw away a saved or chosen answer and look the number up again.
+    handleChangeAnswer(event) {
+        this.updateRow(event.target.dataset.id, {
+            kept: undefined,
+            skip: false,
+            noTinReason: undefined,
+            explanation: undefined,
+            lookup: undefined,
+            confirmed: undefined,
+            consent: false
+        });
+    }
+
     handleConfirmYes(event) {
         this.updateRow(event.target.dataset.id, { confirmed: 'Yes' });
     }
@@ -406,46 +640,39 @@ export default class CoinitOpenAccount extends LightningElement {
 
     async handleSubmit(event) {
         event.preventDefault();
+        if (this.busy || this.step !== 3) {
+            return;
+        }
         const message = this.rowsFor(this.selected);
         if (message) {
             this.error = message;
             return;
         }
+        const generation = this.generation;
         this.busy = true;
         this.error = undefined;
         try {
-            this.reference = await submitApplication({
-                firstName: this.form.firstName,
-                lastName: this.form.lastName,
-                email: this.form.email,
-                accountType: this.form.accountType,
+            await submitApplication({
+                reference: this.reference,
+                code: this.resumeCode,
                 usPerson: this.usYes,
-                residenciesJson: JSON.stringify(
-                    this.selected.map((row) => {
-                        const looked = row.lookup?.status === 'Found' && row.confirmed === 'Yes';
-                        return {
-                            country: row.country,
-                            taxNumber: looked ? `${row.lookup.maskedTaxNumber} (looked up, ref ${row.lookup.requestId})` : undefined,
-                            noTinReason: looked ? undefined : row.noTinReason,
-                            explanation: looked ? undefined : row.explanation
-                        };
-                    })
-                ),
-                declared: this.declared,
-                idNumber: this.form.idNumber,
-                mobile: this.form.mobile,
-                isWhatsApp: this.waYes,
-                whatsAppConsent: this.waYes && this.waConsent
+                residenciesJson: JSON.stringify(this.selected.map((row) => ({ country: row.country, ...this.taxAnswer(row) }))),
+                declared: this.declared
             });
-            clearTimeout(this.saveTimer);
-            this.done = true;
-            if (!isGuest) {
-                completeDraft().catch(() => {});
+            this.forget();
+            this.clearHash();
+            if (generation === this.generation) {
+                this.done = true;
+                this.resumeCode = '';
             }
         } catch (e) {
-            this.error = e.body?.message ?? 'Something went wrong. Please try again.';
+            if (generation === this.generation) {
+                this.error = e.body?.message ?? 'Something went wrong. Please try again.';
+            }
         } finally {
-            this.busy = false;
+            if (generation === this.generation) {
+                this.busy = false;
+            }
         }
     }
 
