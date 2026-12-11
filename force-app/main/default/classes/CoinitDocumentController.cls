@@ -1,32 +1,39 @@
 /**
- * Lets an applicant add a photo of a document to their own application. Anyone with the application
- * reference AND the email used on the application can add files. Runs without sharing because a guest cannot
- * read Leads. Demo: images only, small, a few per application.
+ * Photos of documents on an unfinished application. The caller proves it is theirs with the reference AND the
+ * resume code, the same rule as CoinitApplicationController. Runs without sharing and in system mode because a
+ * guest cannot read Leads or attach to them. One photo per document type: a re-take replaces it.
+ * The photos are Attachments, not Files: a guest cannot see a File again once it has made it, even in system
+ * mode, so it could never replace one.
  */
 public without sharing class CoinitDocumentController {
-    private static final Set<String> TYPES = new Set<String>{ 'ID document', 'Proof of address' };
+    private static final String ID_DOCUMENT = 'ID document';
+    private static final String PROOF = 'Proof of address';
+    private static final Set<String> TYPES = new Set<String>{ ID_DOCUMENT, PROOF };
+    private static final Set<String> PROOF_TYPES = new Set<String>{ 'Bill', 'Bank statement', 'Lease' };
     private static final Integer MAX_CHARS = 3000000;
-    private static final Integer MAX_FILES = 6;
+    // Replaced photos sit in the recycle bin for a while, so re-takes are counted and capped too.
+    @TestVisible private static final Integer MAX_UPLOADS = 20;
+
+    public class Received {
+        /** The simulated read of a proof of address; null for an ID document. */
+        @AuraEnabled public String readAddress;
+    }
+
+    public class Status {
+        @AuraEnabled public Boolean hasId = false;
+        @AuraEnabled public Boolean hasAddress = false;
+        @AuraEnabled public String readAddress;
+    }
 
     @AuraEnabled
-    public static String upload(String reference, String email, String docType, String fileName, String base64) {
-        if (String.isBlank(reference) || String.isBlank(email) || !TYPES.contains(docType) || String.isBlank(base64)) {
-            throw fail('Please choose a document type and a photo.');
+    public static Received upload(String reference, String code, String docType, String fileName, String base64,
+            String proofType, Date documentDate, String addressJson) {
+        Id leadId = CoinitApplicationController.requireOpen(reference, code).Id;
+        if (!TYPES.contains(docType) || String.isBlank(base64)) {
+            throw fail('Please choose a photo.');
         }
         if (base64.length() > MAX_CHARS) {
             throw fail('That photo is too large. Please take a smaller one.');
-        }
-        List<Lead> leads = [SELECT Id, Email FROM Lead WHERE Application_Ref__c = :reference.trim() LIMIT 1];
-        if (leads.isEmpty() || String.isBlank(leads[0].Email) || leads[0].Email.toLowerCase() != email.trim().toLowerCase()) {
-            throw fail('We could not match that to your application.');
-        }
-        Id leadId = leads[0].Id;
-        Set<Id> docIds = new Set<Id>();
-        for (ContentDocumentLink l : [SELECT ContentDocumentId FROM ContentDocumentLink WHERE LinkedEntityId = :leadId]) {
-            docIds.add(l.ContentDocumentId);
-        }
-        if (docIds.size() >= MAX_FILES) {
-            throw fail('You have added the most documents we accept for one application.');
         }
         Blob data;
         try {
@@ -34,30 +41,73 @@ public without sharing class CoinitDocumentController {
         } catch (Exception e) {
             throw fail('We could not read that photo.');
         }
-        if (!looksLikeImage(data)) {
+        String head = EncodingUtil.convertToHex(data).left(8);
+        Boolean png = head == '89504e47';
+        if (!png && !head.startsWith('ffd8ff')) {
             throw fail('Please upload a photo (JPG or PNG).');
         }
-        String ext = isPng(data) ? 'png' : 'jpg';
-        ContentVersion version = new ContentVersion(
-            Title = docType + ' - ' + reference.trim(),
-            PathOnClient = (docType.replace(' ', '-').toLowerCase()) + '.' + ext,
-            VersionData = data,
-            Description = docType,
-            Origin = 'H'
-        );
-        insert version;
-        Id docId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :version.Id].ContentDocumentId;
-        insert new ContentDocumentLink(ContentDocumentId = docId, LinkedEntityId = leadId, ShareType = 'V');
-        return docType + ' received.';
+        if (docType == PROOF) {
+            if (!PROOF_TYPES.contains(proofType)) {
+                throw fail('Please choose bill, bank statement or lease.');
+            }
+            if (documentDate == null || documentDate > Date.today() || documentDate < Date.today().addMonths(-3)) {
+                throw fail('Please use a document dated within the last 3 months.');
+            }
+        }
+        Lead applicant = [SELECT Id, Document_Uploads__c FROM Lead WHERE Id = :leadId WITH SYSTEM_MODE FOR UPDATE];
+        Integer uploads = applicant.Document_Uploads__c == null ? 0 : applicant.Document_Uploads__c.intValue();
+        if (uploads >= MAX_UPLOADS) {
+            throw fail('You have added the most photos we accept for one application.');
+        }
+        applicant.Document_Uploads__c = uploads + 1;
+        applicant.Application_Saved_At__c = System.now();
+        Received result = new Received();
+        if (docType == PROOF) {
+            result.readAddress = CoinitAddressMock.read(addressJson, fileName);
+            applicant.Proof_Type__c = proofType;
+            applicant.Proof_Date__c = documentDate;
+            applicant.Proof_Address_Read__c = result.readAddress;
+        }
+        List<Attachment> earlier = photos(leadId, docType);
+        try {
+            insert as system new Attachment(
+                ParentId = leadId,
+                Name = docType + ' - ' + reference.trim() + (png ? '.png' : '.jpg'),
+                ContentType = png ? 'image/png' : 'image/jpeg',
+                Description = docType,
+                Body = data
+            );
+            delete as system earlier;
+            update as system applicant;
+        } catch (DmlException e) {
+            // The exception rolls the whole upload back, so an earlier photo is kept.
+            throw fail('We could not save that photo. Please try again.');
+        }
+        return result;
     }
 
-    private static Boolean isPng(Blob b) {
-        return EncodingUtil.convertToHex(b).left(8) == '89504e47';
+    /** What is already saved, so the page can say so after a resume. */
+    @AuraEnabled
+    public static Status status(String reference, String code) {
+        Id leadId = CoinitApplicationController.requireOpen(reference, code).Id;
+        Status result = new Status();
+        result.hasId = !photos(leadId, ID_DOCUMENT).isEmpty();
+        result.hasAddress = !photos(leadId, PROOF).isEmpty();
+        if (result.hasAddress) {
+            result.readAddress = [SELECT Proof_Address_Read__c FROM Lead WHERE Id = :leadId WITH SYSTEM_MODE].Proof_Address_Read__c;
+        }
+        return result;
     }
 
-    private static Boolean looksLikeImage(Blob b) {
-        String head = EncodingUtil.convertToHex(b).left(8);
-        return head == '89504e47' || head.left(4) == 'ffd8';
+    // The photos of one type on an application.
+    private static List<Attachment> photos(Id leadId, String docType) {
+        List<Attachment> found = new List<Attachment>();
+        for (Attachment photo : [SELECT Id, Description FROM Attachment WHERE ParentId = :leadId WITH SYSTEM_MODE]) {
+            if (photo.Description == docType) {
+                found.add(photo);
+            }
+        }
+        return found;
     }
 
     private static AuraHandledException fail(String message) {

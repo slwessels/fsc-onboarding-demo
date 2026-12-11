@@ -58,6 +58,15 @@ public with sharing class CoinitIdCheckController {
             }
         }
 
+        // Photos added by the applicant are Attachments (see CoinitDocumentController).
+        for (Attachment photo : [SELECT Id, Name, Description FROM Attachment WHERE ParentId = :leadId WITH USER_MODE ORDER BY CreatedDate DESC]) {
+            v.documents.add(photo.Name);
+            if (photo.Description == 'ID document') {
+                v.photoUrl = '/servlet/servlet.FileDownload?file=' + photo.Id;
+                v.photoTitle = photo.Name;
+            }
+        }
+
         CoinitHomeAffairsMock.Record o = CoinitHomeAffairsMock.lookup(l.ID_Number__c, l.FirstName, l.LastName);
         v.official = o;
         CoinitIdNumber id = CoinitIdNumber.parse(l.ID_Number__c);
