@@ -9,7 +9,6 @@ public without sharing class CoinitApplicationController {
     private static final String NO_MATCH = 'We could not open that application. The link may be wrong or out of date. Please start again.';
     private static final Set<String> PROVINCES = new Set<String>{ 'Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo',
         'Mpumalanga', 'North West', 'Northern Cape', 'Western Cape' };
-    @TestVisible private static String formTitle = 'CoinIT application ';
 
     public class Started {
         @AuraEnabled public String reference;
@@ -237,29 +236,14 @@ public without sharing class CoinitApplicationController {
         applicant.Tax_Declaration_Version__c = CoinitBankController.DECLARATION_VERSION;
         applicant.Application_Status__c = SUBMITTED;
         applicant.Status = SUBMITTED;
-        Savepoint before = Database.setSavepoint();
+        // The Application Form is made by the flow CoinIT Create Application Form when the status becomes Submitted.
+        // A failure there is logged on the Lead and never stops the submission.
         try {
             save(applicant);
-            createApplicationForm(applicant);
         } catch (Exception e) {
-            Database.rollback(before);
             throw couldNotSave();
         }
         return applicant.Application_Ref__c;
-    }
-
-    // The back office works in the Application Form. There is only ever one per Lead.
-    private static void createApplicationForm(Lead applicant) {
-        if (![SELECT Id FROM ApplicationForm WHERE LeadId = :applicant.Id WITH SYSTEM_MODE LIMIT 1].isEmpty()) {
-            return;
-        }
-        insert as system new ApplicationForm(
-            LeadId = applicant.Id,
-            Title = formTitle + applicant.Application_Ref__c,
-            Stage = 'Submitted',
-            UsageType = 'Onboarding',
-            SubmissionDate = Date.valueOf(System.now().format('yyyy-MM-dd', 'Africa/Johannesburg'))
-        );
     }
 
     // Validates screen 1 and copies it onto the Lead.

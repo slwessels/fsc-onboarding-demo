@@ -547,35 +547,69 @@ private class CoinitApplicationController_Test {
         return [SELECT Id, OwnerId, Owner.Type, Stage, UsageType, SubmissionDate, Title FROM ApplicationForm WHERE LeadId = :leadId WITH SYSTEM_MODE];
     }
 
-    @IsTest
-    static void guestSubmitCreatesExactlyOneApplicationForm() {
+    private static void makeProducts() {
+        insert as system new List<Product2>{
+            new Product2(Name = 'Retail Checking Account', IsActive = true),
+            new Product2(Name = 'Retail Savings Account', IsActive = true)
+        };
+    }
+
+    private static CoinitApplicationController.Started submitAsGuest(String email, String accountType, String idNumber) {
         CoinitApplicationController.Started a;
-        Boolean refused = false;
         System.runAs(guestUser()) {
-            a = begin('form@example.com');
+            a = CoinitApplicationController.start('Thandi', 'Example', email, '082 555 0101', idNumber, accountType, true, true);
             giveAddress(a);
-        }
-        Lead before = leadFor(a.reference);
-        Assert.areEqual(0, formsFor(before.Id).size(), 'no form before submit');
-        System.runAs(guestUser()) {
             CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
-            try {
-                CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
-            } catch (AuraHandledException e) {
-                refused = true;
-            }
         }
-        Assert.isTrue(refused);
-        List<ApplicationForm> forms = formsFor(before.Id);
-        Assert.areEqual(1, forms.size());
-        Assert.areEqual('Submitted', forms[0].Stage);
-        Assert.areEqual('Onboarding', forms[0].UsageType);
-        Assert.areEqual(Date.valueOf(System.now().format('yyyy-MM-dd', 'Africa/Johannesburg')), forms[0].SubmissionDate);
-        Assert.isTrue(forms[0].Title.contains(a.reference), forms[0].Title);
-        Assert.areNotEqual(guestUser().Id, forms[0].OwnerId, 'a guest never owns the form');
-        Lead done = [SELECT Status, Application_Status__c FROM Lead WHERE Id = :before.Id WITH SYSTEM_MODE];
+        return a;
+    }
+
+    // R1: the record-triggered flow CoinIT Create Application Form makes the form and its records.
+    @IsTest
+    static void guestSubmitCreatesExactlyOneApplicationFormWithItsRecords() {
+        makeProducts();
+        CoinitApplicationController.Started a = submitAsGuest('form@example.com', 'Savings', ID);
+        Lead done = [SELECT Id, Status, Application_Status__c, Application_Form_Error__c FROM Lead WHERE Application_Ref__c = :a.reference WITH SYSTEM_MODE];
         Assert.areEqual('Submitted', done.Status);
         Assert.areEqual('Submitted', done.Application_Status__c);
+        Assert.isNull(done.Application_Form_Error__c);
+        List<ApplicationForm> forms = formsFor(done.Id);
+        Assert.areEqual(1, forms.size());
+        Assert.areEqual('Submitted', forms[0].Stage);
+        Assert.areEqual('DepositOrigination', forms[0].UsageType);
+        Assert.areEqual(Date.today(), forms[0].SubmissionDate);
+        Assert.isTrue(forms[0].Title.contains(a.reference), forms[0].Title);
+        Assert.areNotEqual(guestUser().Id, forms[0].OwnerId, 'a guest never owns the form');
+
+        List<ApplicationFormProduct> lines = [SELECT Product.Name, ApplicantVisibleStatus FROM ApplicationFormProduct WHERE ApplicationFormId = :forms[0].Id WITH SYSTEM_MODE];
+        Assert.areEqual(1, lines.size());
+        Assert.areEqual('Retail Savings Account', lines[0].Product.Name);
+        Assert.areEqual('Submitted', lines[0].ApplicantVisibleStatus);
+
+        List<PartyProfile> parties = [SELECT Id, Name, PrimaryEmail, PrimaryPhone, DateOfBirth, Type FROM PartyProfile WHERE LeadId = :done.Id WITH SYSTEM_MODE];
+        Assert.areEqual(1, parties.size());
+        Assert.areEqual('Thandi Example', parties[0].Name);
+        Assert.areEqual('form@example.com', parties[0].PrimaryEmail);
+        Assert.isNotNull(parties[0].PrimaryPhone);
+        Assert.areEqual(Date.newInstance(1990, 4, 12), parties[0].DateOfBirth);
+
+        List<PartyIdentityVerification> ids = [SELECT Name FROM PartyIdentityVerification WHERE PartyProfileId = :parties[0].Id WITH SYSTEM_MODE];
+        List<PartyScreeningSummary> screens = [SELECT Name FROM PartyScreeningSummary WHERE PartyProfileId = :parties[0].Id WITH SYSTEM_MODE];
+        List<PartyProfileRisk> risks = [SELECT Name FROM PartyProfileRisk WHERE PartyProfileId = :parties[0].Id WITH SYSTEM_MODE];
+        Assert.areEqual(1, ids.size());
+        Assert.areEqual(1, screens.size());
+        Assert.areEqual(1, risks.size());
+        Assert.isTrue(ids[0].Name.contains('(sample)') && screens[0].Name.contains('(sample)') && risks[0].Name.contains('(sample)'));
+    }
+
+    @IsTest
+    static void everydayAccountGetsTheCheckingProduct() {
+        makeProducts();
+        CoinitApplicationController.Started a = submitAsGuest('everyday@example.com', 'Everyday', ID);
+        Id leadId = leadFor(a.reference).Id;
+        List<ApplicationFormProduct> lines = [SELECT Product.Name FROM ApplicationFormProduct WHERE ApplicationForm.LeadId = :leadId WITH SYSTEM_MODE];
+        Assert.areEqual(1, lines.size());
+        Assert.areEqual('Retail Checking Account', lines[0].Product.Name);
     }
 
     @IsTest
@@ -590,14 +624,50 @@ private class CoinitApplicationController_Test {
     }
 
     @IsTest
-    static void anExistingFormIsNotDuplicated() {
+    static void aLeadThatIsInProgressGetsNoForm() {
+        CoinitApplicationController.Started a;
+        System.runAs(guestUser()) {
+            a = begin('progress@example.com');
+            giveAddress(a);
+        }
+        Id leadId = leadFor(a.reference).Id;
+        Assert.areEqual(0, formsFor(leadId).size());
+        update as system new Lead(Id = leadId, Description = 'saved again');
+        Assert.areEqual(0, formsFor(leadId).size());
+        Assert.areEqual(0, [SELECT COUNT() FROM PartyProfile WHERE LeadId = :leadId WITH SYSTEM_MODE]);
+    }
+
+    @IsTest
+    static void savingTheSameLeadAgainNeverMakesASecondForm() {
+        CoinitApplicationController.Started a = submitAsGuest('again@example.com', 'Savings', ID);
+        Id leadId = leadFor(a.reference).Id;
+        Boolean refused = false;
+        System.runAs(guestUser()) {
+            try {
+                CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
+            } catch (AuraHandledException e) {
+                refused = true;
+            }
+        }
+        Assert.isTrue(refused);
+        update as system new Lead(Id = leadId, Description = 'saved again');
+        // Even when the status is set to Submitted afresh, the form already there is kept.
+        update as system new Lead(Id = leadId, Application_Status__c = 'Under review');
+        update as system new Lead(Id = leadId, Application_Status__c = 'Submitted');
+        Assert.areEqual(1, formsFor(leadId).size());
+        Assert.areEqual(1, [SELECT COUNT() FROM PartyProfile WHERE LeadId = :leadId WITH SYSTEM_MODE]);
+        Assert.areEqual(1, [SELECT COUNT() FROM ApplicationFormProduct WHERE ApplicationForm.LeadId = :leadId WITH SYSTEM_MODE]);
+    }
+
+    @IsTest
+    static void aFormThatIsAlreadyThereIsNotDuplicated() {
         CoinitApplicationController.Started a;
         System.runAs(guestUser()) {
             a = begin('already@example.com');
             giveAddress(a);
         }
         Id leadId = leadFor(a.reference).Id;
-        insert as system new ApplicationForm(LeadId = leadId, UsageType = 'Onboarding');
+        insert as system new ApplicationForm(LeadId = leadId, UsageType = 'DepositOrigination');
         System.runAs(guestUser()) {
             CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
         }
@@ -606,24 +676,48 @@ private class CoinitApplicationController_Test {
     }
 
     @IsTest
-    static void submitFailsAsAWholeWhenTheFormCannotBeSaved() {
+    static void dateOfBirthIsLeftEmptyWhenTheIdNumberIsNotADate() {
+        // Any 13 digits are accepted. Month 34 is not a date.
+        CoinitApplicationController.Started a = submitAsGuest('nodob@example.com', 'Savings', '1234567890123');
+        Id leadId = leadFor(a.reference).Id;
+        List<PartyProfile> parties = [SELECT DateOfBirth FROM PartyProfile WHERE LeadId = :leadId WITH SYSTEM_MODE];
+        Assert.areEqual(1, parties.size());
+        Assert.isNull(parties[0].DateOfBirth);
+        Assert.areEqual(1, formsFor(leadId).size());
+    }
+
+    // R1 scenario: creation fails. Here the Lead owner is inactive, so the form cannot be owned by them.
+    @IsTest
+    static void whenTheFormCannotBeMadeTheSubmissionStillSucceedsAndIsLogged() {
         CoinitApplicationController.Started a;
-        String refused;
-        CoinitApplicationController.formTitle = 'x'.repeat(300);
         System.runAs(guestUser()) {
-            a = begin('whole@example.com');
+            a = begin('fails@example.com');
             giveAddress(a);
-            try {
-                CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
-            } catch (AuraHandledException e) {
-                refused = e.getMessage();
-            }
         }
-        Assert.isNotNull(refused);
-        Lead untouched = [SELECT Id, Status, Application_Status__c, Tax_Declared_At__c FROM Lead WHERE Application_Ref__c = :a.reference WITH SYSTEM_MODE];
-        Assert.areEqual('In progress', untouched.Application_Status__c);
-        Assert.areNotEqual('Submitted', untouched.Status);
-        Assert.isNull(untouched.Tax_Declared_At__c);
-        Assert.areEqual(0, formsFor(untouched.Id).size());
+        Id leadId = leadFor(a.reference).Id;
+        User owner;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            owner = new User(
+                Username = 'inactive.owner.' + System.now().getTime() + '@example.com.coinit',
+                LastName = 'Inactive', Alias = 'inact', Email = 'inactive.owner@example.com',
+                TimeZoneSidKey = 'Africa/Johannesburg', LocaleSidKey = 'en_US', EmailEncodingKey = 'UTF-8', LanguageLocaleKey = 'en_US',
+                ProfileId = [SELECT ProfileId FROM User WHERE Id = :UserInfo.getUserId()].ProfileId);
+            insert owner;
+        }
+        update as system new Lead(Id = leadId, OwnerId = owner.Id);
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            owner.IsActive = false;
+            update owner;
+        }
+        System.runAs(guestUser()) {
+            CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
+        }
+        Lead done = [SELECT Status, Application_Status__c, Application_Form_Error__c FROM Lead WHERE Id = :leadId WITH SYSTEM_MODE];
+        Assert.areEqual('Submitted', done.Application_Status__c);
+        Assert.areEqual('Submitted', done.Status);
+        Assert.isNotNull(done.Application_Form_Error__c, 'the failure is logged on the Lead');
+        Assert.isTrue(done.Application_Form_Error__c.startsWith('Application form not made'), done.Application_Form_Error__c);
+        Assert.isFalse(done.Application_Form_Error__c.contains(ID), 'no ID number in the log');
+        Assert.areEqual(0, formsFor(leadId).size());
     }
 }
