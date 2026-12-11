@@ -22,9 +22,3 @@ for (List<String> p : people) {
     c.Description = 'CoinIT demo persona (made-up data). Existing product: ' + p[10];
     upsert c;
 }
-// The demo customer has a half-finished Savings application at step 2.
-User customer = [SELECT Id FROM User WHERE Username LIKE 'coinit.customer.%' LIMIT 1];
-delete [SELECT Id FROM Application_Draft__c WHERE OwnerId = :customer.Id];
-insert new Application_Draft__c(OwnerId = customer.Id, First_Name__c = 'Thandi', Last_Name__c = 'Demo', Email__c = 'thandi.demo@example.com',
-    Account_Type__c = 'Savings', Current_Step__c = 2, Status__c = 'Draft', Saved_At__c = System.now().addDays(-1), Expires_On__c = Date.today().addDays(29),
-    Payload__c = '{"mobile":"082 555 0101","city":"Cape Town"}');

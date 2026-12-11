@@ -8,12 +8,20 @@ CoinIT is a **fictional** South African bank, built to show a modern digital onb
 | Open account | `/open-account` | `coinitOpenAccount` | Public | Lead |
 | Invest | `/invest` | `coinitInvest` | Requires login | Case |
 
+## Saving and resuming an application
+- Next on About you creates one Lead (status In progress) and shows its CI- reference. South African tax and submit update the same Lead. Foreign tax answers are saved only at submit.
+- The page shows a link `.../open-account#resume=<reference>.<code>` and the browser remembers the same two values. Only a hash of the code is stored on the Lead. A signed-in customer also gets their own latest unfinished application. The ID number is shown again only masked.
+- Back office: Leads, list view "CoinIT applications" (field access is in the `CoinIT_Bank_Demo` permission set).
+- Unfinished applications are deleted 30 days after the last save, once the daily job is scheduled: `sf apex run -f scripts/7-schedule-cleanup.apex -o <org>`.
+- Emailing the link is off. To turn it on, set the organisation default of the custom setting CoinIT Switch: tick Email Resume Link, set Site URL (the site's https address, without the page) and Sender Address (a verified organisation-wide address).
+- `Application_Draft__c` is no longer used by the page.
+
 ## Working on it (dev factory)
 Jobs branch from `dev`. Check a change with `scripts/validate.sh` (does not change the org). After merge to `dev` the owner runs `factory deploy coinit`, which deploys from `dev` and publishes the site. `main` is only updated by the owner's release PR. See CLAUDE.md.
 
 ## Release
     sf project deploy start -o fsc-demo --dry-run
-    sf project deploy start -o fsc-demo --test-level RunSpecifiedTests --tests CoinitBankController_Test
+    sf project deploy start -o fsc-demo --test-level RunSpecifiedTests --tests CoinitBankController_Test --tests CoinitApplicationController_Test --tests CoinitResumeEmail_Test --tests CoinitApplicationCleanup_Test
     sf community publish --name "CoinIT Bank" -o fsc-demo
 
 ## New org
@@ -30,6 +38,7 @@ Check the site folder name matches (`sf org list metadata -m DigitalExperienceBu
     sf apex run -f scripts/2-demo-customer.apex       # test customer
     sf apex run -f scripts/3-assign-access.apex       # guest and customer permission sets
     sf apex run -f scripts/4-send-password-email.apex
+    sf apex run -f scripts/7-schedule-cleanup.apex    # daily deletion of old unfinished applications
 
 Live at https://test9.my.site.com/coinit
 
