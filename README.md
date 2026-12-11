@@ -28,6 +28,10 @@ CoinIT is a **fictional** South African bank, built to show a modern digital onb
 ## Working on it (dev factory)
 Jobs branch from `dev`. Check a change with `scripts/validate.sh` (does not change the org). After merge to `dev` the owner runs `factory deploy coinit`, which deploys from `dev` and publishes the site. `main` is only updated by the owner's release PR. See CLAUDE.md.
 
+## Smoke test and demo
+- `node scripts/smoke/smoke.mjs` runs the happy, resume and mismatch journeys on the live site with made-up data, then deletes its records. See [scripts/smoke/README.md](scripts/smoke/README.md).
+- [docs/demo-script.md](docs/demo-script.md) is a 10 minute walkthrough for presenting the demo.
+
 ## Release
     sf project deploy start -o fsc-demo --dry-run
     sf project deploy start -o fsc-demo --test-level RunSpecifiedTests --tests CoinitBankController_Test --tests CoinitApplicationController_Test --tests CoinitAddressMock_Test --tests CoinitResumeEmail_Test --tests CoinitApplicationCleanup_Test --tests CoinitDocumentController_Test --tests CoinitIdCheck_Test --tests CoinitOnFileLookup_Test
