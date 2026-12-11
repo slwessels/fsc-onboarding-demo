@@ -248,7 +248,7 @@ public without sharing class CoinitApplicationController {
         return found.isEmpty() || !hash(code).equals(found[0].Resume_Code_Hash__c) ? null : found[0];
     }
 
-    private static Lead requireOpen(String reference, String code) {
+    public static Lead requireOpen(String reference, String code) {
         Lead applicant = find(reference, code);
         if (applicant == null || applicant.IsConverted || applicant.Application_Status__c != OPEN) {
             throw fail(NO_MATCH);
