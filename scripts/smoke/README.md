@@ -29,4 +29,5 @@ looks, signed-in customers, the resume email, and the 30-day cleanup.
 Same needs as the smoke test. It uses made-up details and made-up generated images (a 16 MB file, a PDF and a text file renamed .jpg for the refusal checks).
 After each application it reads what landed in the org as the admin: Lead status, Application Form count, reference format, WhatsApp and tax fields, photos stored. Only the masked ID is read out, and
 all output and the report mask any 13-digit number. Text after the `notes` marker in `docs/test-report.md` is kept when the report is rewritten. It exits non-zero on any FAIL.
+A failing run saves a screenshot in the temp folder; it can show the made-up demo ID as typed on screen 1, so delete it after looking.
 If the page changes, fix the selectors in `permutations.mjs`: a failing run is a real finding until proven to be a selector change.
