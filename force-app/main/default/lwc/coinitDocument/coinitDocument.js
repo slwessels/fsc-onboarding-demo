@@ -205,6 +205,11 @@ export default class CoinitDocument extends LightningElement {
         this.error = undefined;
     }
 
+    // The type and date are saved with the photo, so on their own they change nothing.
+    get needsPhotoAgain() {
+        return Boolean(this.saved && !this.photo && (this.proofType || this.proofDate));
+    }
+
     get isAddress() {
         return this.kind === 'address';
     }

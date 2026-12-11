@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change review-and-declare. Update Purpose after archive.
+The customer checks and edits their answers on one screen, then declares and submits.
 
 ## Requirements
 
