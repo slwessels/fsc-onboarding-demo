@@ -86,3 +86,92 @@ export function birthDateFromId(id, now = new Date()) {
     }
     return date.toISOString().slice(0, 10);
 }
+
+// ---------- permutation test (permutations.mjs) ----------
+
+/** The permutations, in report order. `expected` is what the site SHOULD do; the script checks it against the live site. */
+export const PERMUTATIONS = [
+    { n: 1, key: 'everyday', name: 'Everyday account, matching demo ID, matching proof', expected: 'Submitted: one Lead (Submitted), one Application Form, CI- reference, address check Match, ID masked; officer approval opens a Checking account with zero balance' },
+    { n: 2, key: 'savings', name: 'Savings account', expected: 'Submitted with account type Savings, one Application Form; officer referral puts it on hold with no account' },
+    { n: 3, key: 'badid', name: '13-digit ID that fails the strict check', expected: 'Accepted at the form (length check only); back office ID check does not match and approval is blocked' },
+    { n: 4, key: 'badproof', name: 'Proof file named mismatch.jpg', expected: 'Submitted; back office address check says Mismatch' },
+    { n: 5, key: 'wa-yes', name: 'WhatsApp yes, with consent', expected: 'Lead keeps WhatsApp yes, consent given, consent time stamped' },
+    { n: 6, key: 'wa-no', name: 'WhatsApp no', expected: 'Lead keeps WhatsApp no, no consent, no consent time' },
+    { n: 7, key: 'us-yes', name: 'Foreign tax: US person yes', expected: 'Submitted; tax review required; United States among the tax residencies' },
+    { n: 8, key: 'other-country', name: 'Foreign tax: other country yes', expected: 'Submitted; tax review required; the other country among the tax residencies' },
+    { n: 9, key: 'no-tin', name: 'No South African tax number, with a reason', expected: 'Submitted; the reason is kept instead of a number' },
+    { n: 10, key: 'waitlist', name: 'Not a resident: waiting list', expected: 'A waiting-list Lead, no Application Form, no application reference' },
+    { n: 11, key: 'short-id', name: 'ID number of the wrong length', expected: 'Refused on screen 1 with a clear message; nothing saved' },
+    { n: 12, key: 'long-names', name: 'Very long and accented names', expected: 'Submitted; first name kept whole up to 40 characters and last name up to 80, accents intact' },
+    { n: 13, key: 'no-id-photo', name: 'Missing ID photo', expected: 'Refused on screen 1 with a clear message; nothing saved' },
+    { n: 14, key: 'bad-files', name: 'Oversized, non-image and unreadable files as ID photo', expected: 'Each refused with a clear message; nothing saved' },
+    { n: 15, key: 'resume', name: 'Leave at screen 2, resume, finish', expected: 'The link opens screen 2 with the same reference; finishing gives one Lead and one Application Form' },
+    { n: 16, key: 'same-email', name: 'Same email submitted twice', expected: 'The second is refused clearly, or kept as a separate application with its own reference. Never merged, never two forms on one Lead' }
+];
+
+export function parsePermutationArgs(argv) {
+    const keys = PERMUTATIONS.map((p) => p.key);
+    const options = { sweep: false, only: [...keys], report: null, officer: true };
+    for (let i = 0; i < argv.length; i++) {
+        if (argv[i] === '--sweep') {
+            options.sweep = true;
+        } else if (argv[i] === '--only' && argv[i + 1]) {
+            options.only = argv[++i].split(',');
+            options.officer = false;
+            const bad = options.only.filter((k) => !keys.includes(k));
+            if (bad.length) {
+                throw new Error(`Unknown permutation: ${bad.join(', ')}. Known: ${keys.join(', ')}`);
+            }
+        } else if (argv[i] === '--report' && argv[i + 1]) {
+            options.report = argv[++i];
+        } else {
+            throw new Error(`Usage: permutations.mjs [--only ${keys.join(',')}] [--report path] [--sweep]`);
+        }
+    }
+    return options;
+}
+
+/** Any 13-digit run becomes ********* plus its last four digits. Applied to everything printed or written. */
+export function maskIds(text) {
+    return String(text).replace(/(?<!\d)\d{9}(\d{4})(?!\d)/g, '*********$1');
+}
+
+/** A string of exactly `length` characters made by repeating `chunk` (all single-character letters), for name limits. */
+export function padTo(chunk, length) {
+    return chunk.repeat(Math.ceil(length / chunk.length)).slice(0, length);
+}
+
+const cell = (text) => maskIds(String(text ?? '')).replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
+
+export const NOTES_MARK = '<!-- notes: kept when the report is rewritten -->';
+
+/** docs/test-report.md. `results`: {n, name, expected, actual, pass, bug}. `extras`: the same, for the officer flow and cleanup. */
+export function renderReport({ date, site, runId, results, extras = [], notes = '' }) {
+    const row = (r) => `| ${r.n} | ${cell(r.name)} | ${cell(r.expected)} | ${cell(r.actual)} | ${r.pass ? 'PASS' : 'FAIL'} | ${cell(r.bug || '')} |`;
+    const head = '| # | Permutation | Expected | Actual | Result | Bug found |\n|---|---|---|---|---|---|';
+    const all = [...results, ...extras];
+    const bugs = all.filter((r) => r.bug || !r.pass);
+    const lines = [
+        '# Permutation test report',
+        '',
+        `Run ${date} against ${site}. Made-up data only; every ID number is masked. Every record the run made (email prefix zzdemo.) was deleted at the end. Run id ${runId}.`,
+        '',
+        `Result: ${results.filter((r) => r.pass).length} of ${results.length} permutations passed.`,
+        '',
+        head,
+        ...results.map(row),
+        '',
+        '## Officer flow and cleanup',
+        '',
+        head,
+        ...extras.map(row),
+        '',
+        '## Bugs and findings',
+        '',
+        ...(bugs.length ? bugs.map((r) => `- #${r.n} ${cell(r.name)}: ${cell(r.bug || r.actual)}`) : ['None found in this run.']),
+        '',
+        NOTES_MARK,
+        notes.trim() ? '\n' + notes.trim() + '\n' : ''
+    ];
+    return maskIds(lines.join('\n'));
+}

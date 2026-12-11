@@ -19,3 +19,14 @@ panel, run as the logged-in admin.
 
 Not checked: clicking the officer screens in Salesforce (the smoke test runs the Apex behind them), the camera, the phone's own location prompt (the position here is faked), how the back-office page
 looks, signed-in customers, the resume email, and the 30-day cleanup.
+
+## Permutation test
+
+    node scripts/smoke/permutations.mjs                 # 16 awkward applications, officer approve and refer, cleanup, then docs/test-report.md
+    node scripts/smoke/permutations.mjs --only badid,resume   # some of them; no officer step, no report unless --report <path>
+    node scripts/smoke/permutations.mjs --sweep         # delete every zzdemo. record a broken run left behind
+
+Same needs as the smoke test. It uses made-up details and made-up generated images (a 16 MB file, a PDF and a text file renamed .jpg for the refusal checks).
+After each application it reads what landed in the org as the admin: Lead status, Application Form count, reference format, WhatsApp and tax fields, photos stored. Only the masked ID is read out, and
+all output and the report mask any 13-digit number. Text after the `notes` marker in `docs/test-report.md` is kept when the report is rewritten. It exits non-zero on any FAIL.
+If the page changes, fix the selectors in `permutations.mjs`: a failing run is a real finding until proven to be a selector change.
