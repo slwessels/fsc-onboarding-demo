@@ -3,6 +3,12 @@ import getView from '@salesforce/apex/CoinitIdCheckController.getView';
 
 const BADGES = { match: ['✓', 'ok'], mismatch: ['✗ Check', 'bad-badge'], info: ['', 'none'] };
 
+const ADDRESS = {
+    match: ['✓ Match', 'ok'],
+    mismatch: ['✗ Mismatch', 'bad-badge'],
+    none: ['Nothing to compare', 'muted']
+};
+
 export default class CoinitIdCheck extends LightningElement {
     @api recordId;
     view;
@@ -37,6 +43,21 @@ export default class CoinitIdCheck extends LightningElement {
             const [badge, badgeClass] = BADGES[r.result] ?? BADGES.info;
             return { ...r, badge, badgeClass, rowClass: r.result === 'mismatch' ? 'differs' : '' };
         });
+    }
+
+    get address() {
+        const v = this.view ?? {};
+        const [badge, badgeClass] = ADDRESS[v.addressResult] ?? ADDRESS.none;
+        return {
+            badge,
+            badgeClass,
+            differs: v.addressResult === 'mismatch',
+            rowClass: v.addressResult === 'mismatch' ? 'differs' : '',
+            typed: v.typedAddress ?? 'No address given',
+            read: v.readAddress ?? 'No proof of address read',
+            proofType: v.proofType ?? 'not given',
+            proofDate: v.proofDate ?? 'not given'
+        };
     }
 
     get verdictClass() {
