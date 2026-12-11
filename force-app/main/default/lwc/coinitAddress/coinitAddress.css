@@ -1,0 +1,54 @@
+@import 'c/coinitUi';
+
+.address {
+    display: grid;
+    gap: 1.25rem;
+}
+
+h2 {
+    font-size: 1.5rem;
+    letter-spacing: -0.025em;
+}
+
+.two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 1.25rem;
+}
+
+.start {
+    justify-self: start;
+}
+
+.panel {
+    display: grid;
+    gap: 0.85rem;
+    justify-items: start;
+    padding: 1.1rem 1.25rem;
+    border: 1.5px dashed #c7cdd8;
+    border-radius: var(--radius-sm);
+    background: #fafbfd;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.badge {
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    background: var(--mint);
+    color: var(--ink);
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.working {
+    padding: 0.85rem 1.1rem;
+    border-radius: var(--radius-sm);
+    background: #f5f4ff;
+    color: var(--ink);
+    font-weight: 600;
+}

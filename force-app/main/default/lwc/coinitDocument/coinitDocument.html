@@ -1,0 +1,46 @@
+<template>
+    <div class="document">
+        <h3>{title}</h3>
+        <p class="hint">{help} This is a demo: do not upload a real ID or real documents.</p>
+
+        <template lwc:if={isAddress}>
+            <fieldset class="question">
+                <legend class="legend">What is it?</legend>
+                <template for:each={proofOptions} for:item="option">
+                    <label key={option.value}><input type="radio" name="proofType" data-field="proofType" value={option.value} checked={option.checked} disabled={working} onchange={handleProof} /> {option.value}</label>
+                </template>
+            </fieldset>
+            <label class="field"><span>Date on the document</span>
+                <input type="date" data-field="proofDate" value={proofDate} min={minDate} max={maxDate} disabled={working} onchange={handleProof} />
+            </label>
+        </template>
+
+        <template lwc:if={photo}>
+            <img class="thumb" src={photo.url} alt={title} />
+        </template>
+        <p class={statusClass} role="status">{status}</p>
+        <template lwc:if={isHeld}><p class="hint">It is sent when you press Next.</p></template>
+
+        <div class="actions">
+            <label class="btn btn-dark file-btn">{takeLabel}
+                <input class="file-input" type="file" accept="image/jpeg,image/png" capture="environment" disabled={working} onchange={handleFile} />
+            </label>
+            <label class="btn btn-line file-btn">{fileLabel}
+                <input class="file-input" type="file" accept="image/jpeg,image/png" disabled={working} onchange={handleFile} />
+            </label>
+        </div>
+
+        <template lwc:if={working}><p class="working" role="status">Working…</p></template>
+        <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
+        <template lwc:if={canRetry}>
+            <div class="actions">
+                <button type="button" class="btn btn-line" onclick={handleRetry}>Try again</button>
+                <template lwc:if={canKeep}><button type="button" class="btn btn-line" onclick={handleKeep}>Keep the saved one</button></template>
+            </div>
+        </template>
+
+        <template lwc:if={showRead}>
+            <p class="read">Address read from your document (simulated): <strong>{readAddress}</strong></p>
+        </template>
+    </div>
+</template>

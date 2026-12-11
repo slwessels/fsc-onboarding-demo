@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>CoinIT_Applications</fullName>
+    <columns>Application_Ref__c</columns>
+    <columns>FULL_NAME</columns>
+    <columns>Application_Status__c</columns>
+    <columns>Home_Street__c</columns>
+    <columns>Home_Suburb__c</columns>
+    <columns>Home_City__c</columns>
+    <columns>Home_Province__c</columns>
+    <columns>Home_Postal_Code__c</columns>
+    <columns>Application_Saved_At__c</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>Application_Status__c</field>
+        <operation>notEqual</operation>
+        <value></value>
+    </filters>
+    <label>CoinIT applications</label>
+</ListView>
