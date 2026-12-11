@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <columns><field>COMPANY</field></columns>
+    <columns><field>Lead.Source_Channel__c</field></columns>
+    <columns><field>Lead.Started_On__c</field></columns>
+    <description>Applications not yet approved that started more than 3 days ago (the give-up line), by status. Source: application data (Leads) plus simulated seed rows. Seed filter is ON: remove it to see only real applications.</description>
+    <filter>
+        <criteriaItems><column>Lead.Is_Seed__c</column><isUnlocked>true</isUnlocked><operator>equals</operator><value>1</value></criteriaItems>
+        <criteriaItems><column>Lead.Application_Status__c</column><isUnlocked>true</isUnlocked><operator>notEqual</operator><value></value></criteriaItems>
+        <criteriaItems><column>Lead.Application_Status__c</column><isUnlocked>true</isUnlocked><operator>notEqual</operator><value>Approved</value></criteriaItems>
+        <criteriaItems><column>Lead.Started_On__c</column><isUnlocked>true</isUnlocked><operator>lessThan</operator><value>N_DAYS_AGO:3</value></criteriaItems>
+    </filter>
+    <format>Tabular</format>
+    <name>Simulated demo data: open over 3 days</name>
+    <reportType>LeadList</reportType>
+    <showDetails>true</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+</Report>

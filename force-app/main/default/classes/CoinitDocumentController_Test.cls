@@ -10,7 +10,7 @@ private class CoinitDocumentController_Test {
 
     // Call inside System.runAs(guest()).
     private static CoinitApplicationController.Started start() {
-        return CoinitApplicationController.start('Thandi', 'Demo', 'doc@example.com', '0825550101', '9004129999085', 'Everyday', false, false);
+        return CoinitApplicationController.start('Thandi', 'Demo', 'doc@example.com', '0825550101', '9004129999085', 'Everyday', false, false, null);
     }
 
     private static void uploadId(CoinitApplicationController.Started a) {

@@ -11,6 +11,6 @@ M=force-app/main/default
 args=()
 for t in $(grep -rl "@IsTest" "$M/classes" --include=*.cls | xargs -n1 basename | sed 's/\.cls$//' | sort -u); do args+=(-t "$t"); done
 dirs=()
-for d in classes objects permissionsets flows lwc flexipages applications digitalExperiences; do [ -d "$M/$d" ] && dirs+=(-d "$M/$d"); done
+for d in classes objects reportTypes permissionsets flows lwc flexipages applications reports dashboards tabs digitalExperiences; do [ -d "$M/$d" ] && dirs+=(-d "$M/$d"); done
 "$SF" project deploy start -o "$ORG" --dry-run --test-level RunSpecifiedTests "${args[@]}" "${dirs[@]}" --wait 30
 echo "check-only deploy and tests passed"

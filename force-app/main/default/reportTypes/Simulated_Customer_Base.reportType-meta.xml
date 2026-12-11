@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ReportType xmlns="http://soap.sforce.com/2006/04/metadata">
+    <baseObject>Seed_Customer_Base__c</baseObject>
+    <category>other</category>
+    <deployed>true</deployed>
+    <description>Simulated demo data. Made up for the CEO Monday dashboard.</description>
+    <label>Simulated customer base</label>
+    <sections>
+        <columns><field>Name</field><table>Seed_Customer_Base__c</table></columns>
+            <columns><field>Channel__c</field><table>Seed_Customer_Base__c</table></columns>
+            <columns><field>Customers__c</field><table>Seed_Customer_Base__c</table></columns>
+            <columns><field>Investment_Customers__c</field><table>Seed_Customer_Base__c</table></columns>
+        <masterLabel>Simulated customer base</masterLabel>
+    </sections>
+</ReportType>
