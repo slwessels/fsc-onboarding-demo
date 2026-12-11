@@ -23,6 +23,8 @@ public without sharing class CoinitDocumentController {
         @AuraEnabled public Boolean hasId = false;
         @AuraEnabled public Boolean hasAddress = false;
         @AuraEnabled public String readAddress;
+        @AuraEnabled public String proofType;
+        @AuraEnabled public Date proofDate;
     }
 
     @AuraEnabled
@@ -96,7 +98,10 @@ public without sharing class CoinitDocumentController {
         result.hasId = !photos(leadId, ID_DOCUMENT).isEmpty();
         result.hasAddress = !photos(leadId, PROOF).isEmpty();
         if (result.hasAddress) {
-            result.readAddress = [SELECT Proof_Address_Read__c FROM Lead WHERE Id = :leadId WITH SYSTEM_MODE].Proof_Address_Read__c;
+            Lead proof = [SELECT Proof_Type__c, Proof_Date__c, Proof_Address_Read__c FROM Lead WHERE Id = :leadId WITH SYSTEM_MODE];
+            result.readAddress = proof.Proof_Address_Read__c;
+            result.proofType = proof.Proof_Type__c;
+            result.proofDate = proof.Proof_Date__c;
         }
         return result;
     }

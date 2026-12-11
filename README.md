@@ -9,8 +9,9 @@ CoinIT is a **fictional** South African bank, built to show a modern digital onb
 | Invest | `/invest` | `coinitInvest` | Requires login | Case |
 
 ## Saving and resuming an application
-- Next on About you creates one Lead (status In progress) and shows its CI- reference. Where you live (screen 2), South African tax and submit update the same Lead.
-- "Use my current location" on screen 2 is simulated: after our own wording and the browser's prompt, the position is never read, kept or sent, and `CoinitAddressMock` returns a made-up address the customer can edit. Submit needs a saved address. Foreign tax answers are saved only at submit.
+- Next on About you creates one Lead (status In progress) and shows its CI- reference. Where you live (screen 2), South African tax, Foreign tax and submit update the same Lead.
+- "Use my current location" on screen 2 is simulated: after our own wording and the browser's prompt, the position is never read, kept or sent, and `CoinitAddressMock` returns a made-up address the customer can edit. Submit needs a saved address. Foreign tax answers are saved on "Next: review".
+- Screen 5, Review and declare, shows every answer with the ID and tax numbers masked, and the declaration and Submit. Edit opens one screen and "Save and back to review" returns. Thumbnails show only photos added in this visit; after reopening, the review says they are saved without a preview.
 - The page shows a link `.../open-account#resume=<reference>.<code>` and the browser remembers the same two values. Only a hash of the code is stored on the Lead. A signed-in customer also gets their own latest unfinished application. The ID number is shown again only masked.
 - Back office: Leads, list view "CoinIT applications" (field access is in the `CoinIT_Bank_Demo` permission set).
 - Unfinished applications are deleted 30 days after the last save, once the daily job is scheduled: `sf apex run -f scripts/7-schedule-cleanup.apex -o <org>`.
@@ -70,7 +71,7 @@ Check it with made-up details:
 
 1. On `/open-account`, answer Yes to the South African resident question. On About you, fill in the fields with the ID number `9004129999085`, add a photo of the ID document (any test picture) and press Next.
 2. On Where you live, fill in a made-up address, choose Bill, Bank statement or Lease, give a recent date on the document, add a test picture and press Next.
-3. Finish South African tax and Foreign tax, then press Open my account. Note the application reference. An unfinished application gives `NO_MATCH`.
+3. Finish South African tax and Foreign tax, press "Next: review", check the review, tick the declaration and press Submit. Note the application reference. An unfinished application gives `NO_MATCH`.
 4. In Developer Console, Execute Anonymous, run the block below with your reference and email. Expect `OK`; on file: name and contact, identity check, tax residency, proof of address; the six investment items needed. A different email gives `NO_MATCH`; `false` consent gives `CONSENT_NEEDED`.
 
 ```apex

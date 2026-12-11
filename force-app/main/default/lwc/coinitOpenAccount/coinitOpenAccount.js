@@ -4,6 +4,7 @@ import startApplication from '@salesforce/apex/CoinitApplicationController.start
 import saveAboutYou from '@salesforce/apex/CoinitApplicationController.saveAboutYou';
 import saveAddress from '@salesforce/apex/CoinitApplicationController.saveAddress';
 import saveSouthAfricanTax from '@salesforce/apex/CoinitApplicationController.saveSouthAfricanTax';
+import saveForeignTax from '@salesforce/apex/CoinitApplicationController.saveForeignTax';
 import resumeApplication from '@salesforce/apex/CoinitApplicationController.resume';
 import resumeMine from '@salesforce/apex/CoinitApplicationController.resumeMine';
 import submitApplication from '@salesforce/apex/CoinitApplicationController.submit';
@@ -17,6 +18,23 @@ const LINK = /^#resume=(CI-\d{4}-\d{6})\.([0-9a-f]{64})$/;
 const SA_ROW = { id: 'sa', country: 'South Africa' };
 const US_ROW = { id: 'us', country: 'United States' };
 const BLANK = { firstName: '', lastName: '', email: '', mobile: '', idNumber: '', accountType: 'Everyday' };
+const REVIEW = 5;
+const NOT_GIVEN = 'Not given';
+const NO_PREVIEW = 'Saved. No preview after you reopen, to protect your ID number.';
+const REASONS = {
+    A: 'The country does not issue tax numbers',
+    B: 'I cannot get one',
+    C: 'The country does not require it to be collected'
+};
+
+// Whatever is stored, only the last four digits of a tax number are ever put on the review.
+function maskTax(value) {
+    return '******' + String(value).split(' ')[0].replace(/\D/g, '').slice(-4);
+}
+
+function item(label, value) {
+    return { key: label, label, value: value || NOT_GIVEN };
+}
 
 // South African ID numbers carry a Luhn check digit.
 function idLooksRight(id) {
@@ -58,6 +76,13 @@ export default class CoinitOpenAccount extends LightningElement {
     nextId = 1;
     declared = false;
     step = 1;
+    // True while a screen is open from the review: saving it goes straight back.
+    editing = false;
+    // What the server says about the documents, asked each time the review opens.
+    documents = {};
+    statusRequest = 0;
+    // Data URLs of photos sent in this visit, by kind. Photos are never fetched back from the server.
+    photos = {};
     done = false;
     busy = false;
     error;
@@ -185,7 +210,8 @@ export default class CoinitOpenAccount extends LightningElement {
         };
         this.answers = { saResident: 'Yes', isWhatsApp: data.isWhatsApp ? 'Yes' : 'No' };
         this.waConsent = data.whatsAppConsent === true;
-        this.sa = { ...SA_ROW, ...this.savedTax(data.southAfricanTaxJson) };
+        this.sa = { ...SA_ROW, ...this.savedTax(this.parsed(data.southAfricanTaxJson, {})) };
+        this.restoreForeign(data);
         this.address = {
             street: data.street ?? '',
             suburb: data.suburb ?? '',
@@ -193,12 +219,31 @@ export default class CoinitOpenAccount extends LightningElement {
             province: data.province ?? '',
             postalCode: data.postalCode ?? ''
         };
-        this.step = Math.min(Math.max(data.step || 1, 1), 4);
+        this.step = Math.min(Math.max(data.step || 1, 1), REVIEW);
         this.restored = true;
         this.remember();
+        if (this.step === REVIEW) {
+            this.openReview();
+        }
         if (this.step > 1) {
             this.requireDocuments();
         }
+    }
+
+    // Screen 4 as it was saved: the US answer and the other countries.
+    restoreForeign(data) {
+        if (data.usPerson !== true && data.usPerson !== false) {
+            return;
+        }
+        const rows = this.parsed(data.otherTaxJson, []);
+        const us = rows.find((row) => row.country === US_ROW.country);
+        const others = rows
+            .filter((row) => row !== us)
+            .map((row, i) => ({ id: `other${i}`, country: row.country, ...this.savedTax(row) }));
+        this.us = { ...US_ROW, ...(us ? this.savedTax(us) : {}) };
+        this.others = others.length ? others : [{ id: 'other0' }];
+        this.nextId = this.others.length;
+        this.answers = { ...this.answers, usPerson: data.usPerson ? 'Yes' : 'No', elsewhere: others.length ? 'Yes' : 'No' };
     }
 
     // An application without a document goes back to the screen that asks for it.
@@ -209,27 +254,30 @@ export default class CoinitOpenAccount extends LightningElement {
             if (generation !== this.generation) {
                 return;
             }
-            if (!status.hasId) {
-                this.step = 1;
-            } else if (!status.hasAddress) {
-                this.step = Math.min(this.step, 2);
+            const wanted = !status.hasId ? 1 : !status.hasAddress ? Math.min(this.step, 2) : this.step;
+            if (wanted !== this.step) {
+                this.step = wanted;
+                this.editing = false;
             }
         } catch (e) {
             // Carry on where the application was.
         }
     }
 
-    // The saved South African answer: a confirmed masked number, or the reason there is none.
-    savedTax(json) {
+    parsed(json, fallback) {
         try {
-            const saved = JSON.parse(json || '{}');
-            if (saved.taxNumber) {
-                return { kept: saved.taxNumber };
-            }
-            return saved.noTinReason ? { skip: true, noTinReason: saved.noTinReason, explanation: saved.explanation } : {};
+            return JSON.parse(json) || fallback;
         } catch (e) {
-            return {};
+            return fallback;
         }
+    }
+
+    // A saved answer for one country: a confirmed masked number, or the reason there is none.
+    savedTax(saved) {
+        if (saved.taxNumber) {
+            return { kept: saved.taxNumber };
+        }
+        return saved.noTinReason ? { skip: true, noTinReason: saved.noTinReason, explanation: saved.explanation } : {};
     }
 
     // Storage can be blocked (private windows, site settings), so every use is guarded.
@@ -277,6 +325,9 @@ export default class CoinitOpenAccount extends LightningElement {
         this.others = [{ id: 'other0' }];
         this.declared = false;
         this.step = 1;
+        this.editing = false;
+        this.documents = {};
+        this.photos = {};
         this.done = false;
         this.busy = false;
         this.loading = false;
@@ -410,6 +461,14 @@ export default class CoinitOpenAccount extends LightningElement {
         return this.step === 4;
     }
 
+    get isReview() {
+        return this.step === REVIEW;
+    }
+
+    get showBack() {
+        return !this.editing;
+    }
+
     stepClass(n) {
         return this.step === n ? 'on' : this.step > n ? 'past' : '';
     }
@@ -428,6 +487,10 @@ export default class CoinitOpenAccount extends LightningElement {
 
     get step4Class() {
         return this.stepClass(4);
+    }
+
+    get step5Class() {
+        return this.stepClass(REVIEW);
     }
 
     formIsValid() {
@@ -449,7 +512,10 @@ export default class CoinitOpenAccount extends LightningElement {
         if (this.busy) {
             return 'Saving…';
         }
-        return ['Next: where you live', 'Next: South African tax', 'Next: foreign tax'][this.step - 1];
+        if (this.editing) {
+            return 'Save and back to review';
+        }
+        return ['Next: where you live', 'Next: South African tax', 'Next: foreign tax', 'Next: review'][this.step - 1];
     }
 
     // Each Next saves the screen. We only move on once the server has it.
@@ -478,8 +544,8 @@ export default class CoinitOpenAccount extends LightningElement {
             this.error = 'Please add your proof of address.';
             return;
         }
-        if (this.step === 3) {
-            const pending = this.rowsFor(this.selected.filter((row) => row.id === 'sa'));
+        if (this.step === 3 || this.step === 4) {
+            const pending = this.rowsFor(this.selected.filter((row) => (row.id === 'sa') === (this.step === 3)));
             if (pending) {
                 this.error = pending;
                 return;
@@ -492,16 +558,26 @@ export default class CoinitOpenAccount extends LightningElement {
                 await this.saveStepOne(generation);
             } else if (this.step === 2) {
                 await saveAddress({ reference: this.reference, code: this.resumeCode, ...this.address });
-                await this.sendDocument(generation, 'Your address is saved, but your proof of address is not. Please add it and press Next again.');
+                await this.sendDocument(generation, 'Your address is saved, but your proof of address is not. Please add it and try again.');
             } else if (this.step === 3) {
                 await saveSouthAfricanTax({
                     reference: this.reference,
                     code: this.resumeCode,
                     answerJson: JSON.stringify(this.taxAnswer(this.sa))
                 });
+            } else if (this.step === 4) {
+                await saveForeignTax({
+                    reference: this.reference,
+                    code: this.resumeCode,
+                    usPerson: this.usYes,
+                    residenciesJson: JSON.stringify(this.residencies.slice(1))
+                });
             }
             if (generation === this.generation) {
-                this.step += 1;
+                this.step = this.editing ? REVIEW : this.step + 1;
+                if (this.step === REVIEW) {
+                    this.openReview();
+                }
             }
         } catch (e) {
             if (generation === this.generation) {
@@ -540,7 +616,7 @@ export default class CoinitOpenAccount extends LightningElement {
             this.maskedId = '*********' + this.form.idNumber.slice(-4);
         }
         // The application exists now, so a retry updates it and does not make another.
-        await this.sendDocument(generation, 'Your details are saved, but your ID photo is not. Please add it and press Next again.');
+        await this.sendDocument(generation, 'Your details are saved, but your ID photo is not. Please add it and try again.');
     }
 
     // Sends the photo on this screen if the server does not have it yet. We only move on once it does.
@@ -574,6 +650,149 @@ export default class CoinitOpenAccount extends LightningElement {
     rowsFor(list) {
         const pending = list.find((row) => !row.kept && !(row.lookup?.status === 'Found' && row.confirmed === 'Yes') && !row.noTinReason);
         return pending ? `Please look up and confirm your ${pending.country || 'tax'} number, or choose a reason if you do not have one.` : undefined;
+    }
+
+    // Every country as it is saved and sent, South Africa first.
+    get residencies() {
+        return this.selected.map((row) => ({ country: row.country, ...this.taxAnswer(row) }));
+    }
+
+    // ----- review -----
+    openReview() {
+        this.editing = false;
+        this.error = undefined;
+        this.loadDocuments();
+    }
+
+    async loadDocuments() {
+        const generation = this.generation;
+        const request = ++this.statusRequest;
+        this.documents = { loading: true };
+        let documents;
+        try {
+            const status = await documentStatus({ reference: this.reference, code: this.resumeCode });
+            documents = { ...status, loaded: true };
+        } catch (e) {
+            documents = { failed: true };
+        }
+        if (generation === this.generation && request === this.statusRequest) {
+            this.documents = documents;
+        }
+    }
+
+    handleUploaded(event) {
+        const { reference, kind, url } = event.detail;
+        if (reference === this.reference) {
+            this.photos = { ...this.photos, [kind]: url };
+        }
+    }
+
+    handleEdit(event) {
+        if (this.busy) {
+            return;
+        }
+        this.declared = false;
+        this.error = undefined;
+        this.idError = undefined;
+        this.editing = true;
+        this.step = Number(event.target.dataset.step);
+    }
+
+    get documentsFailed() {
+        return Boolean(this.documents.failed);
+    }
+
+    get documentsReady() {
+        return Boolean(this.documents.loaded && this.documents.hasId && this.documents.hasAddress);
+    }
+
+    get documentMissing() {
+        return Boolean(this.documents.loaded && !this.documentsReady);
+    }
+
+    documentView(kind, label, has) {
+        const { loading, failed } = this.documents;
+        const saved = Boolean(this.documents[has]);
+        const url = saved ? this.photos[kind] : undefined;
+        let text = url ? 'Saved.' : NO_PREVIEW;
+        if (loading) {
+            text = 'Checking…';
+        } else if (failed) {
+            text = 'We could not check this document.';
+        } else if (!saved) {
+            text = 'Missing';
+        }
+        return { label, url, text, textClass: saved ? 'ok' : loading ? 'hint' : 'error' };
+    }
+
+    // A detail that comes from the document status, not from the page.
+    fromDocuments(label, value) {
+        if (this.documents.loading) {
+            return item(label, 'Checking…');
+        }
+        return item(label, this.documents.failed ? 'Not checked' : value);
+    }
+
+    taxItems(row, label) {
+        const answer = this.taxAnswer(row);
+        if (answer.taxNumber) {
+            return [item(label, `Tax number: ${maskTax(answer.taxNumber)}`)];
+        }
+        const items = [item(label, REASONS[answer.noTinReason] && `No tax number: ${REASONS[answer.noTinReason]}`)];
+        if (answer.noTinReason === 'B') {
+            items.push(item(`${label}: why`, answer.explanation));
+        }
+        return items;
+    }
+
+    get reviewSections() {
+        if (!this.isReview) {
+            return [];
+        }
+        const { form, address, documents } = this;
+        const foreign = this.selected.filter((row) => row.id !== 'sa');
+        return [
+            {
+                step: 1,
+                title: 'About you',
+                items: [
+                    item('First name', form.firstName),
+                    item('Last name', form.lastName),
+                    item('ID number', this.maskedId),
+                    item('Email', form.email),
+                    item('Mobile number', form.mobile),
+                    item('Account type', form.accountType),
+                    item('Number is on WhatsApp', this.answers.isWhatsApp),
+                    item('Permission to contact you on WhatsApp', this.waConsent ? 'Yes' : 'No')
+                ],
+                document: this.documentView('id', 'ID document', 'hasId')
+            },
+            {
+                step: 2,
+                title: 'Where you live',
+                items: [
+                    item('Street address', address.street),
+                    item('Suburb', address.suburb),
+                    item('City or town', address.city),
+                    item('Province', address.province),
+                    item('Postal code', address.postalCode),
+                    this.fromDocuments('Proof of address type', documents.proofType),
+                    this.fromDocuments('Date on the document', documents.proofDate),
+                    this.fromDocuments('Address read from your document (simulated)', documents.readAddress)
+                ],
+                document: this.documentView('address', 'Proof of address', 'hasAddress')
+            },
+            { step: 3, title: 'South African tax', items: this.taxItems(this.sa, 'South Africa') },
+            {
+                step: 4,
+                title: 'Foreign tax',
+                items: [
+                    item('US citizen or US tax resident', this.answers.usPerson),
+                    item('Tax resident in any other country', this.answers.elsewhere),
+                    ...foreign.flatMap((row) => this.taxItems(row, row.country))
+                ]
+            }
+        ].map((section) => ({ ...section, editLabel: `Edit ${section.title}` }));
     }
 
     // ----- tax rows -----
@@ -646,7 +865,9 @@ export default class CoinitOpenAccount extends LightningElement {
 
     handleRow(event) {
         const { id, field } = event.target.dataset;
-        this.updateRow(id, { [field]: event.target.value });
+        // A number belongs to one country: a new country needs a new lookup.
+        const stale = field === 'country' ? { kept: undefined, lookup: undefined, confirmed: undefined, consent: false } : {};
+        this.updateRow(id, { ...stale, [field]: event.target.value });
     }
 
     addCountry() {
@@ -703,12 +924,20 @@ export default class CoinitOpenAccount extends LightningElement {
 
     // ----- submit -----
     get buttonLabel() {
-        return this.busy ? 'Sending…' : 'Open my account';
+        return this.busy ? 'Sending…' : 'Submit';
+    }
+
+    get submitDisabled() {
+        return this.busy || !this.documentsReady;
     }
 
     async handleSubmit(event) {
         event.preventDefault();
-        if (this.busy || this.step !== 4) {
+        if (this.busy || this.step !== REVIEW) {
+            return;
+        }
+        if (!this.documentsReady) {
+            this.error = 'We need both your documents before you can submit.';
             return;
         }
         const message = this.rowsFor(this.selected);
@@ -724,7 +953,7 @@ export default class CoinitOpenAccount extends LightningElement {
                 reference: this.reference,
                 code: this.resumeCode,
                 usPerson: this.usYes,
-                residenciesJson: JSON.stringify(this.selected.map((row) => ({ country: row.country, ...this.taxAnswer(row) }))),
+                residenciesJson: JSON.stringify(this.residencies),
                 declared: this.declared
             });
             this.forget();
