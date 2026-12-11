@@ -124,13 +124,13 @@
     </assignments>
     <decisions>
         <name>Has_Account</name>
-        <label>Does the profile have an account</label>
+        <label>Does the profile have an account or a Lead</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
         <defaultConnector>
-            <targetReference>Get_Application_By_Lead</targetReference>
+            <targetReference>No_Application</targetReference>
         </defaultConnector>
-        <defaultConnectorLabel>No, use the Lead</defaultConnectorLabel>
+        <defaultConnectorLabel>Neither</defaultConnectorLabel>
         <rules>
             <name>Has_Account_Yes</name>
             <conditionLogic>and</conditionLogic>
@@ -145,6 +145,21 @@
                 <targetReference>Get_Application</targetReference>
             </connector>
             <label>Yes</label>
+        </rules>
+        <rules>
+            <name>Has_Lead_Yes</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Get_Profile.LeadId</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Get_Application_By_Lead</targetReference>
+            </connector>
+            <label>No account, has a Lead</label>
         </rules>
     </decisions>
     <decisions>

@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Browser, closeAll } from './browser.mjs';
-import { applicant, daysAgo, newRunId, parseArgs, sanitise } from './lib.mjs';
-import { application, cleanUp } from './org.mjs';
+import { applicant, birthDateFromId, daysAgo, newRunId, parseArgs, sanitise } from './lib.mjs';
+import { agentAnswer, application, cleanUp, decide, left, officerView, resetWithThandi, thandi } from './org.mjs';
 
 const BASE_URL = (process.env.BASE_URL || 'https://test9.my.site.com/coinit').replace(/\/$/, '');
 const PAGE = `${BASE_URL}/open-account`;
@@ -104,6 +104,27 @@ async function fullApplication(who, files, proof) {
     return { reference: shown, record };
 }
 
+// The officer's side, through the Apex the review page and flow call, as the signed-in admin: both photos, the masked ID, the verdict.
+async function officerReviews(who) {
+    const view = await officerView(who.email);
+    assert.equal(view.stage, 'Submitted', 'the form stage before review');
+    assert.ok(view.idPhotoBytes > 0 && view.proofPhotoBytes > 0, 'a photo is empty');
+    assert.ok(view.idPhotoLink && view.proofPhotoLink, 'the officer page has no link to open both photos');
+    assert.equal(view.maskedId, '*********' + who.idNumber.slice(-4), 'the masked ID number');
+    assert.equal(view.fullIdOnScreen, false, 'the full ID number is on the officer view');
+    return view;
+}
+
+async function agentSays(who) {
+    const dob = birthDateFromId(who.idNumber);
+    const right = await agentAnswer(who.email, dob);
+    assert.equal(right.verified, true, 'the agent did not verify email and date of birth');
+    assert.ok(!/\d{9,}/.test(right.message), 'the agent answer holds a long number');
+    const wrong = await agentAnswer(who.email, dob.replace(/-\d\d$/, '-28'));
+    assert.equal(wrong.verified, false, 'the agent verified a wrong date of birth');
+    return right.message;
+}
+
 const scenarios = {
     async happy(who, files) {
         const { reference, record } = await fullApplication(who, files, files.proof);
@@ -114,7 +135,69 @@ const scenarios = {
     async mismatch(who, files) {
         const { reference, record } = await fullApplication(who, files, files.mismatch);
         assert.equal(record.addressResult, 'mismatch', 'back-office address check');
-        return `submitted ${reference}, back office says Mismatch`;
+        const view = await officerReviews(who);
+        assert.equal(view.matches, false, 'the panel should not match');
+        const d = await decide(who.email, 'Approve');
+        assert.equal(d.outcome, 'NotAllowed', 'a mismatch must block approval');
+        assert.equal(d.hasAccount, false, 'an account was made despite the mismatch');
+        return `submitted ${reference}, back office says Mismatch, approval blocked`;
+    },
+
+    async approve(who, files) {
+        const { reference } = await fullApplication(who, files, files.proof);
+        const view = await officerReviews(who);
+        assert.equal(view.matches, true, 'the panel verdict: ' + view.verdict);
+        assert.match(await agentSays(who), /our team is checking it/, 'the agent before the decision');
+        const d = await decide(who.email, 'Approve');
+        assert.equal(d.outcome, 'Approved');
+        assert.equal(d.stage, 'Approved');
+        assert.equal(d.leadStatus, 'Approved');
+        assert.equal(d.lineStatus, 'Approved');
+        assert.equal(d.decisionStamped, true, 'who, when and why');
+        assert.equal(d.personAccount, true, 'a person account');
+        assert.equal(d.businessAccountsWithName, 0, 'a business account was made');
+        assert.equal(d.financialAccounts, 1);
+        assert.equal(d.financialType, 'Checking', 'Everyday is a Checking account');
+        assert.equal(d.balance, 0, 'an opening deposit was invented');
+        assert.equal(d.bankerTask, 1, 'the banker task');
+        assert.match(await agentSays(who), /is approved/, 'the agent after the decision');
+        return `submitted ${reference}, both photos open, approved: person account, Everyday account with zero balance, banker task`;
+    },
+
+    // R6: the demo customer can be approved and referred again after each reset. Her records are put back by reset-demo.apex.
+    async thandi(who) {
+        const before = await thandi();
+        assert.equal(before.stage, 'Submitted', 'Thandi starts Submitted (run scripts/apex/reset-demo.apex first)');
+        const approved = await thandi('Approve');
+        assert.equal(approved.outcome, 'Approved', 'Thandi approved');
+        assert.equal(approved.stage, 'Approved');
+        assert.ok(approved.financialAccounts > before.financialAccounts, 'her account was not opened');
+        await resetWithThandi(who.runId + 'thandi');
+        const reset = await thandi();
+        assert.deepEqual([reset.stage, reset.lineStatus, reset.financialAccounts, reset.decisionTasks],
+            ['Submitted', 'Submitted', before.financialAccounts, before.decisionTasks], 'the reset did not restore Thandi after an approval');
+        const referred = await thandi('Refer');
+        assert.equal(referred.outcome, 'Referred', 'Thandi referred');
+        assert.equal(referred.stage, 'On Hold');
+        await resetWithThandi(who.runId + 'thandi');
+        const again = await thandi();
+        assert.deepEqual([again.stage, again.lineStatus, again.financialAccounts, again.decisionTasks],
+            ['Submitted', 'Submitted', before.financialAccounts, before.decisionTasks], 'the reset did not restore Thandi after a referral');
+        return 'Thandi Mokoena approved, reset, referred, reset: back to Submitted each time';
+    },
+
+    async refer(who, files) {
+        const { reference } = await fullApplication(who, files, files.proof);
+        await officerReviews(who);
+        const d = await decide(who.email, 'Refer');
+        assert.equal(d.outcome, 'Referred');
+        assert.equal(d.stage, 'On Hold');
+        assert.equal(d.leadStatus, 'Under review');
+        assert.equal(d.lineStatus, 'Need More Info');
+        assert.equal(d.decisionStamped, true, 'who, when and why');
+        assert.equal(d.hasAccount, false, 'a referral made an account');
+        assert.match(await agentSays(who), /on hold/, 'the agent after the referral');
+        return `submitted ${reference}, referred: on hold, Under review, Need More Info, no account`;
     },
 
     async resume(who, files) {
@@ -161,8 +244,13 @@ async function makePhotos(dir) {
 async function reportCleanUp(runId) {
     try {
         const gone = await cleanUp(runId);
-        const ok = gone.leadsLeft === 0 && gone.formsLeft === 0;
-        say(`${ok ? 'PASS' : 'FAIL'} cleanup: deleted ${gone.leads} Leads and ${gone.forms} Application Forms; left ${gone.leadsLeft} and ${gone.formsLeft}`);
+        const rest = await left(runId);
+        const ok = Object.values(rest).every((n) => n === 0);
+        const r = gone.removed;
+        say(`${ok ? 'PASS' : 'FAIL'} cleanup: deleted ${r.leads} Leads, ${r.forms} Application Forms, ${r.personAccounts} person accounts, ${r.financialAccounts} financial accounts, ${r.tasks} tasks; left ${JSON.stringify(rest)}`);
+        if (runId === undefined) {
+            say(`Thandi Mokoena ${gone.thandi}. zzseed. records kept: ${gone.zzseedLeadsKept} Leads, ${gone.zzseedAccountsKept} Accounts.`);
+        }
         return ok;
     } catch (e) {
         say(`FAIL cleanup: ${sanitise(e.message)} Run: node scripts/smoke/smoke.mjs --sweep`);
