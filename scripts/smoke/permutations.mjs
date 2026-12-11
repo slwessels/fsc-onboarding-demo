@@ -219,7 +219,7 @@ const run = {
         const lead = await submitted(who, shown);
         assert.equal(lead.usPerson, true, 'US person');
         assert.equal(lead.taxReview, true, 'tax review required');
-        assert.match(lead.tax || '', /United States|USA|US\b/i, 'the US among the residencies');
+        assert.match(lead.tax || '', /United States/, 'the US among the residencies');
         return { actual: `${facts(shown, lead)}; US person, tax review required` };
     },
 
@@ -236,7 +236,7 @@ const run = {
         const shown = await journey(who, ctx, { taxAnswers: { sa: 'reason' } });
         const lead = await submitted(who, shown);
         assert.ok(lead.tax && !/\*{4,}/.test(lead.tax.split('\n')[0]), 'a tax number was recorded: ' + lead.tax);
-        assert.match(lead.tax, /reason|does not issue|no tax number|not issue/i, 'the reason is kept: ' + lead.tax);
+        assert.match(lead.tax, /reason A/, 'the reason is kept: ' + lead.tax);
         return { actual: `${facts(shown, lead)}; reason kept: ${lead.tax.replace(/\s+/g, ' ').slice(0, 120)}` };
     },
 
@@ -337,7 +337,10 @@ const run = {
         try {
             second = await journey(who, ctx);
         } catch (e) {
-            refusal = sanitise(e.message).slice(0, 200);
+            // Only a message the site shows to the customer counts as a refusal. A timeout or a broken selector is a failure.
+            const alert = await ctx.browser.run(`return all('[role=alert]').map(clean).join(' | ');`).catch(() => '');
+            assert.ok(alert, `the second submission failed without a message on the page: ${sanitise(e.message).slice(0, 150)}`);
+            refusal = sanitise(alert).slice(0, 200);
         }
         const leads = await theLeads(who.email, second ? 2 : 1);
         assert.ok(leads.every((l) => l.forms <= 1), 'two Application Forms on one Lead');
