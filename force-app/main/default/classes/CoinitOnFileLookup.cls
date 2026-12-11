@@ -41,7 +41,7 @@ public without sharing class CoinitOnFileLookup {
     public static List<Result> lookup(List<Request> requests) {
         Set<String> references = new Set<String>();
         for (Request r : requests) {
-            if (r.consentToReuse == true && String.isNotBlank(r.applicationReference) && String.isNotBlank(r.email)) {
+            if (r.consentToReuse == true && isComplete(r.applicationReference, r.email)) {
                 references.add(r.applicationReference.trim());
             }
         }
@@ -51,7 +51,9 @@ public without sharing class CoinitOnFileLookup {
                                   Tax_Declared_At__c, Tax_Residencies__c, Proof_Date__c
                            FROM Lead WHERE Application_Ref__c IN :references AND IsConverted = false
                                AND Application_Status__c NOT IN ('In progress', 'Declined') WITH SYSTEM_MODE]) {
-                leads.put(key(l.Application_Ref__c, l.Email), l);
+                if (isComplete(l.Application_Ref__c, l.Email)) {
+                    leads.put(key(l.Application_Ref__c, l.Email), l);
+                }
             }
         }
 
@@ -65,7 +67,7 @@ public without sharing class CoinitOnFileLookup {
             if (r.consentToReuse != true) {
                 result.status = 'CONSENT_NEEDED';
             } else {
-                l = leads.get(key(r.applicationReference, r.email));
+                l = isComplete(r.applicationReference, r.email) ? leads.get(key(r.applicationReference, r.email)) : null;
                 result.status = l == null ? 'NO_MATCH' : 'OK';
             }
             matched.add(l);
@@ -169,7 +171,12 @@ public without sharing class CoinitOnFileLookup {
         return String.isNotBlank(given) && String.isNotBlank(official) && given.trim().equalsIgnoreCase(official.trim());
     }
 
+    // A blank reference or email never matches anything.
+    private static Boolean isComplete(String reference, String email) {
+        return String.isNotBlank(reference) && String.isNotBlank(email);
+    }
+
     private static String key(String reference, String email) {
-        return (reference + '').trim().toLowerCase() + '|' + (email + '').trim().toLowerCase();
+        return reference.trim().toLowerCase() + '|' + email.trim().toLowerCase();
     }
 }

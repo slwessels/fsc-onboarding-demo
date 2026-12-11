@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change add-on-file-lookup. Update Purpose after archive.
+Tells an agent which items the bank already has for one application, by name and state only, so a customer who agreed to re-use is not asked for them again.
 
 ## Requirements
 
