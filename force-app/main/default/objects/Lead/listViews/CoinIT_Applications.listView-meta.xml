@@ -4,6 +4,11 @@
     <columns>Application_Ref__c</columns>
     <columns>FULL_NAME</columns>
     <columns>Application_Status__c</columns>
+    <columns>Home_Street__c</columns>
+    <columns>Home_Suburb__c</columns>
+    <columns>Home_City__c</columns>
+    <columns>Home_Province__c</columns>
+    <columns>Home_Postal_Code__c</columns>
     <columns>Application_Saved_At__c</columns>
     <filterScope>Everything</filterScope>
     <filters>

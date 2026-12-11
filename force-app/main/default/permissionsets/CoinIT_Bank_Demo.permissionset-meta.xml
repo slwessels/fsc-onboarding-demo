@@ -2,6 +2,10 @@
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
     <label>CoinIT Bank Demo</label>
     <classAccesses>
+        <apexClass>CoinitAddressMock</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>CoinitApplicationController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
@@ -14,6 +18,11 @@
     <fieldPermissions><field>Lead.Application_Step__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Application_Answers__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Application_Saved_At__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Home_Street__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Home_Suburb__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Home_City__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Home_Province__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Home_Postal_Code__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Document_Uploads__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Proof_Type__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Proof_Date__c</field><editable>true</editable><readable>true</readable></fieldPermissions>

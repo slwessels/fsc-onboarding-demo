@@ -35,6 +35,7 @@ export default class CoinitDocument extends LightningElement {
     error;
     checking;
     sending;
+    sentAddress; // the typed address the simulated read was given
 
     connectedCallback() {
         if (this.reference && this.code) {
@@ -64,7 +65,7 @@ export default class CoinitDocument extends LightningElement {
     async upload(reference, code) {
         await this.checking;
         await this.sending;
-        if (!this.photo || this.sent) {
+        if (!this.photo || (this.sent && this.sentAddress === this.addressJson)) {
             return this.saved;
         }
         return this.send(reference, code);
@@ -80,9 +81,14 @@ export default class CoinitDocument extends LightningElement {
         return this.sending;
     }
 
+    get addressJson() {
+        return this.isAddress && this.address ? JSON.stringify(this.address) : null;
+    }
+
     async sendPhoto(reference, code) {
         this.working = true;
         this.error = undefined;
+        const addressJson = this.addressJson;
         try {
             const result = await uploadDocument({
                 reference,
@@ -92,8 +98,9 @@ export default class CoinitDocument extends LightningElement {
                 base64: this.photo.url.split(',')[1],
                 proofType: this.isAddress ? this.proofType : null,
                 documentDate: this.isAddress ? this.proofDate : null,
-                addressJson: this.isAddress && this.address ? JSON.stringify(this.address) : null
+                addressJson
             });
+            this.sentAddress = addressJson;
             this.sent = true;
             this.saved = true;
             this.readAddress = result.readAddress;
