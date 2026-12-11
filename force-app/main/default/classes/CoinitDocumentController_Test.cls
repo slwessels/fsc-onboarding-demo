@@ -108,6 +108,8 @@ private class CoinitDocumentController_Test {
             Assert.isTrue(status.hasAddress);
             Assert.isFalse(status.hasId);
             Assert.areEqual(CoinitAddressMock.NOT_TYPED, status.readAddress);
+            Assert.areEqual('Bill', status.proofType);
+            Assert.areEqual(CoinitDocumentController.today(), status.proofDate);
         }
         Assert.areEqual(1, filesOn(a.reference).size());
     }

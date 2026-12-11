@@ -89,13 +89,14 @@ export default class CoinitDocument extends LightningElement {
         this.working = true;
         this.error = undefined;
         const addressJson = this.addressJson;
+        const { url, fileName } = this.photo;
         try {
             const result = await uploadDocument({
                 reference,
                 code,
                 docType: this.isAddress ? 'Proof of address' : 'ID document',
-                fileName: this.photo.fileName,
-                base64: this.photo.url.split(',')[1],
+                fileName,
+                base64: url.split(',')[1],
                 proofType: this.isAddress ? this.proofType : null,
                 documentDate: this.isAddress ? this.proofDate : null,
                 addressJson
@@ -104,6 +105,8 @@ export default class CoinitDocument extends LightningElement {
             this.sent = true;
             this.saved = true;
             this.readAddress = result.readAddress;
+            // The page keeps this copy to show on the review: photos are never fetched back.
+            this.dispatchEvent(new CustomEvent('uploaded', { detail: { reference, kind: this.isAddress ? 'address' : 'id', url } }));
             return true;
         } catch (e) {
             // The photo is kept so that it can be tried again.

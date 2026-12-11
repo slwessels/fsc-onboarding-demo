@@ -350,4 +350,176 @@ private class CoinitApplicationController_Test {
         }
         Assert.areEqual(0, applications());
     }
+
+    private static final String US_ROW = '{"country":"usa","taxNumber":"******5678 (looked up, ref L-US0001)"}';
+    private static final String UK_ROW = '{"country":" United Kingdom ","noTinReason":"B","explanation":"Not issued yet"}';
+
+    private static CoinitApplicationController.Started beginToForeign(String email) {
+        CoinitApplicationController.Started started = begin(email);
+        giveAddress(started);
+        CoinitApplicationController.saveSouthAfricanTax(started.reference, started.resumeCode, SA_ROW);
+        return started;
+    }
+
+    private static String refusal(CoinitApplicationController.Started a, String code, Boolean usPerson, String rows) {
+        try {
+            CoinitApplicationController.saveForeignTax(a.reference, code, usPerson, rows);
+            return null;
+        } catch (AuraHandledException e) {
+            return e.getMessage();
+        }
+    }
+
+    private static Map<String, Object> answersOn(String reference) {
+        return (Map<String, Object>) JSON.deserializeUntyped(leadFor(reference).Application_Answers__c);
+    }
+
+    @IsTest
+    static void foreignTaxIsSavedAndComesBackOnResume() {
+        CoinitApplicationController.Started a;
+        CoinitApplicationController.Saved resumed;
+        System.runAs(guestUser()) {
+            a = beginToForeign('foreign@example.com');
+            CoinitApplicationController.saveForeignTax(a.reference, a.resumeCode, true, '[' + US_ROW + ',' + UK_ROW + ']');
+            resumed = CoinitApplicationController.resume(a.reference, a.resumeCode);
+        }
+        Assert.areEqual(5, resumed.step);
+        Assert.areEqual(true, resumed.usPerson);
+        List<Object> others = (List<Object>) JSON.deserializeUntyped(resumed.otherTaxJson);
+        Assert.areEqual(2, others.size());
+        Map<String, Object> us = (Map<String, Object>) others[0];
+        Map<String, Object> uk = (Map<String, Object>) others[1];
+        Assert.areEqual('United States', us.get('country'));
+        Assert.areEqual('******5678 (looked up, ref L-US0001)', us.get('taxNumber'));
+        Assert.areEqual('United Kingdom', uk.get('country'));
+        Assert.areEqual('B', uk.get('noTinReason'));
+        Assert.areEqual('Not issued yet', uk.get('explanation'));
+        Assert.isTrue(resumed.southAfricanTaxJson.contains('L-ABC123'));
+        Assert.areEqual(5, leadFor(a.reference).Application_Step__c);
+        Assert.isNull(leadFor(a.reference).Tax_Declared_At__c, 'nothing is declared yet');
+    }
+
+    @IsTest
+    static void noForeignTaxIsAnEmptyList() {
+        CoinitApplicationController.Started a;
+        CoinitApplicationController.Saved before;
+        CoinitApplicationController.Saved resumed;
+        System.runAs(guestUser()) {
+            a = beginToForeign('local@example.com');
+            before = CoinitApplicationController.resume(a.reference, a.resumeCode);
+            CoinitApplicationController.saveForeignTax(a.reference, a.resumeCode, false, '[]');
+            resumed = CoinitApplicationController.resume(a.reference, a.resumeCode);
+        }
+        Assert.isNull(before.usPerson);
+        Assert.areEqual(5, resumed.step);
+        Assert.areEqual(false, resumed.usPerson);
+        Assert.areEqual('[]', resumed.otherTaxJson);
+    }
+
+    @IsTest
+    static void savingEarlierScreensAgainKeepsTheStepAndTheForeignRows() {
+        CoinitApplicationController.Started a;
+        CoinitApplicationController.Saved resumed;
+        System.runAs(guestUser()) {
+            a = beginToForeign('again@example.com');
+            CoinitApplicationController.saveForeignTax(a.reference, a.resumeCode, false, '[' + UK_ROW + ']');
+            CoinitApplicationController.saveAboutYou(a.reference, a.resumeCode, 'Thandi', 'Example', 'again@example.com', '0825550101', '', 'Everyday', false, false);
+            giveAddress(a);
+            CoinitApplicationController.saveSouthAfricanTax(a.reference, a.resumeCode, '{"noTinReason":"A"}');
+            resumed = CoinitApplicationController.resume(a.reference, a.resumeCode);
+        }
+        Assert.areEqual(5, resumed.step);
+        Assert.areEqual(false, resumed.usPerson);
+        Assert.isTrue(resumed.otherTaxJson.contains('United Kingdom'));
+        Map<String, Object> answers = answersOn(a.reference);
+        Assert.areEqual('A', answers.get('noTinReason'));
+        Assert.isFalse(answers.containsKey('taxNumber'), 'the earlier South African number is gone');
+    }
+
+    @IsTest
+    static void refusesBadForeignTax() {
+        CoinitApplicationController.Started a;
+        CoinitApplicationController.Started early;
+        List<String> messages = new List<String>();
+        String row = '{"country":"C{0}","noTinReason":"A"}';
+        List<String> many = new List<String>();
+        for (Integer i = 0; i < 5; i++) {
+            many.add(row.replace('{0}', String.valueOf(i)));
+        }
+        System.runAs(guestUser()) {
+            early = begin('early@example.com');
+            messages.add(refusal(early, early.resumeCode, false, '[]'));
+            a = beginToForeign('refused@example.com');
+            messages.add(refusal(a, 'f'.repeat(64), false, '[]'));
+            messages.add(refusal(a, a.resumeCode, null, '[]'));
+            for (String bad : new List<String>{ null, '', 'null', 'not json', '[null]',
+                '[{"country":"south africa","noTinReason":"A"}]',
+                '[{"country":"","noTinReason":"A"}]',
+                '[{"country":"Kenya"}]',
+                '[{"country":"Kenya","noTinReason":"B"}]',
+                '[{"country":"Kenya","taxNumber":"1234567890"}]',
+                '[{"country":"Kenya","noTinReason":"A"},{"country":"KENYA","noTinReason":"A"}]',
+                '[' + US_ROW + ']',
+                '[' + String.join(many, ',') + ']' }) {
+                messages.add(refusal(a, a.resumeCode, false, bad));
+            }
+            messages.add(refusal(a, a.resumeCode, true, '[]'));
+            messages.add(refusal(a, a.resumeCode, true, '[{"country":"US","noTinReason":"A"}]'));
+        }
+        for (Integer i = 0; i < messages.size(); i++) {
+            Assert.isNotNull(messages[i], 'case ' + i + ' should be refused');
+        }
+        Assert.areEqual(18, messages.size());
+        Assert.areEqual(4, leadFor(a.reference).Application_Step__c);
+        Assert.isFalse(answersOn(a.reference).containsKey('usPerson'));
+        Assert.areEqual(2, leadFor(early.reference).Application_Step__c);
+        // Four other countries and South Africa are the most.
+        many.remove(4);
+        System.runAs(guestUser()) {
+            Assert.isNull(refusal(a, a.resumeCode, false, '[' + String.join(many, ',') + ']'));
+        }
+    }
+
+    @IsTest
+    static void aReviewWithoutForeignAnswersOpensAtScreenFour() {
+        CoinitApplicationController.Started a;
+        CoinitApplicationController.Saved resumed;
+        System.runAs(guestUser()) {
+            a = beginToForeign('unsaved@example.com');
+        }
+        update as system new Lead(Id = leadFor(a.reference).Id, Application_Step__c = 5);
+        System.runAs(guestUser()) {
+            resumed = CoinitApplicationController.resume(a.reference, a.resumeCode);
+        }
+        Assert.areEqual(4, resumed.step);
+        Assert.isNull(resumed.usPerson);
+    }
+
+    @IsTest
+    static void submitFromTheReviewKeepsOneLead() {
+        CoinitApplicationController.Started a;
+        String submitted;
+        Boolean refused = false;
+        System.runAs(guestUser()) {
+            a = beginToForeign('single@example.com');
+            CoinitApplicationController.saveForeignTax(a.reference, a.resumeCode, false, '[]');
+            submitted = CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
+        }
+        Lead first = leadFor(a.reference);
+        System.runAs(guestUser()) {
+            try {
+                CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
+            } catch (AuraHandledException e) {
+                refused = true;
+            }
+        }
+        Assert.areEqual(a.reference, submitted);
+        Assert.isTrue(refused);
+        Assert.areEqual(1, [SELECT COUNT() FROM Lead WHERE Application_Ref__c = :a.reference WITH SYSTEM_MODE]);
+        Assert.areEqual(1, [SELECT COUNT() FROM Lead WHERE Email = 'single@example.com' WITH SYSTEM_MODE]);
+        Lead second = leadFor(a.reference);
+        Assert.areEqual('Submitted', second.Application_Status__c);
+        Assert.areEqual(first.Tax_Declared_At__c, second.Tax_Declared_At__c);
+        Assert.areEqual(first.Application_Saved_At__c, second.Application_Saved_At__c);
+    }
 }
