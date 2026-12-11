@@ -1,7 +1,8 @@
 // Run: node --test scripts/smoke/*.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applicant, emailPrefix, markerFrom, newRunId, sanitise, daysAgo, parseArgs } from './lib.mjs';
+import { applicant, birthDateFromId, emailPrefix, markerFrom, newRunId, sanitise, daysAgo, parseArgs } from './lib.mjs';
+import { resetSource } from './org.mjs';
 
 test('applicant details are made up and carry the run id', () => {
     const a = applicant('abc123', 'happy');
@@ -42,7 +43,7 @@ test('daysAgo gives a date input value', () => {
 });
 
 test('arguments', () => {
-    assert.deepEqual(parseArgs([]), { sweep: false, only: ['happy', 'resume', 'mismatch'] });
+    assert.deepEqual(parseArgs([]), { sweep: false, only: ['happy', 'resume', 'mismatch', 'approve', 'refer', 'thandi'] });
     assert.deepEqual(parseArgs(['--only', 'resume']).only, ['resume']);
     assert.equal(parseArgs(['--sweep']).sweep, true);
     assert.throws(() => parseArgs(['--only', 'nope']));
@@ -55,4 +56,49 @@ test('resume codes and look-alike example.com addresses are stripped too', () =>
     assert.ok(!out.includes(code));
     assert.ok(!out.includes('x@example.com.sandbox'));
     assert.ok(out.includes('a.b@example.com'));
+});
+
+test('an ID number is masked in anything printed', () => {
+    assert.equal(sanitise('failed for 9004129999085 here'), 'failed for *********9085 here');
+    assert.ok(!sanitise('x 9004129999085 y 8001015009087').match(/\d{13}/));
+});
+
+test('date of birth comes from the ID number, or is null', () => {
+    assert.equal(birthDateFromId('9004129999085'), '1990-04-12');
+    assert.equal(birthDateFromId('0503159999086', new Date('2026-12-11')), '2005-03-15');
+    assert.equal(birthDateFromId('9013129999085'), null);
+    assert.equal(birthDateFromId('9002309999085'), null);
+    assert.equal(birthDateFromId('12345'), null);
+});
+
+test('smoke runs are every scenario', () => {
+    assert.deepEqual(parseArgs([]).only, ['happy', 'resume', 'mismatch', 'approve', 'refer', 'thandi']);
+    assert.deepEqual(parseArgs(['--only', 'refer']).only, ['refer']);
+});
+
+// The reset script must stay safe: these read the file, not the org.
+test('reset script is scoped to zzdemo. and never selects or deletes zzseed.', () => {
+    const run = resetSource('abc123');
+    assert.ok(run.includes("String prefix = 'zzdemo.abc123.';"));
+    assert.ok(run.includes('Boolean restoreThandi = false;'), 'a run clean-up must not touch Thandi');
+    const all = resetSource();
+    assert.ok(all.includes("String prefix = 'zzdemo.';") && all.includes('Boolean restoreThandi = true;'));
+    assert.ok(resetSource('abc123', { thandi: true }).includes('Boolean restoreThandi = true;'));
+    assert.throws(() => resetSource("x' OR Id != null"));
+    // zzseed. appears only as a guard: excluded from every query, counted before and after, and rolled back on any change.
+    const code = all.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
+    assert.ok(code.includes("startsWith('zzseed.')"));
+    assert.ok(code.includes('touched zzseed. records'));
+    for (const line of code.split('\n').filter((l) => /LIKE :demoLike/.test(l))) {
+        assert.ok(/NOT (Person)?Email LIKE :seedLike/.test(line) || /seedLike/.test(line), `unguarded: ${line}`);
+    }
+    assert.ok(!/delete\s+\[?\s*SELECT[^;]*zzseed/i.test(code));
+    assert.ok(!/'zzseed\.[^']*'\s*\)?\s*;\s*delete/i.test(code));
+});
+
+test('reset script prints counts only', () => {
+    const code = resetSource().split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
+    const debugs = code.split('\n').filter((l) => l.includes('System.debug'));
+    assert.equal(debugs.length, 1);
+    assert.ok(!/ID_Number__c|Email\b[^L]/.test(code.slice(code.indexOf('System.debug'))), 'the output names no personal field');
 });
