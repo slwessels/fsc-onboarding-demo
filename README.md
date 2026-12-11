@@ -5,7 +5,7 @@ CoinIT is a **fictional** South African bank, built to show a modern digital onb
 | Page | URL | Component | Access | Saves |
 | --- | --- | --- | --- | --- |
 | Home | `/` | `coinitHome` | Public | nothing |
-| Open account | `/open-account` | `coinitOpenAccount` | Public | Lead |
+| Open account | `/open-account` | `coinitOpenAccount` | Public | Lead and its document photos |
 | Invest | `/invest` | `coinitInvest` | Requires login | Case |
 
 ## Saving and resuming an application
@@ -16,12 +16,17 @@ CoinIT is a **fictional** South African bank, built to show a modern digital onb
 - Emailing the link is off. To turn it on, set the organisation default of the custom setting CoinIT Switch: tick Email Resume Link, set Site URL (the site's https address, without the page) and Sender Address (a verified organisation-wide address).
 - `Application_Draft__c` is no longer used by the page.
 
+## Documents
+- About you asks for a photo of the ID document before Next. `coinitDocument` shrinks it in the browser; the upload needs the application's reference and resume code. JPG or PNG only; a re-take replaces the earlier photo.
+- Photos are classic Attachments on the Lead, not Files: a guest cannot see a File again after creating it, so it could never replace one. Back office sees them in the ID check panel. The 30-day cleanup removes them with the Lead.
+- Proof of address (`kind="address"`: bill, bank statement or lease, dated within 3 months) is ready but not on a page until the address screen exists. Its address "read" is simulated (`CoinitAddressMock`); a file name containing `mismatch` gives a different made-up address.
+
 ## Working on it (dev factory)
 Jobs branch from `dev`. Check a change with `scripts/validate.sh` (does not change the org). After merge to `dev` the owner runs `factory deploy coinit`, which deploys from `dev` and publishes the site. `main` is only updated by the owner's release PR. See CLAUDE.md.
 
 ## Release
     sf project deploy start -o fsc-demo --dry-run
-    sf project deploy start -o fsc-demo --test-level RunSpecifiedTests --tests CoinitBankController_Test --tests CoinitApplicationController_Test --tests CoinitResumeEmail_Test --tests CoinitApplicationCleanup_Test
+    sf project deploy start -o fsc-demo --test-level RunSpecifiedTests --tests CoinitBankController_Test --tests CoinitApplicationController_Test --tests CoinitResumeEmail_Test --tests CoinitApplicationCleanup_Test --tests CoinitDocumentController_Test --tests CoinitIdCheck_Test
     sf community publish --name "CoinIT Bank" -o fsc-demo
 
 ## New org

@@ -1,0 +1,73 @@
+@import 'c/coinitUi';
+
+.document {
+    display: grid;
+    gap: 0.85rem;
+    padding: 1.1rem;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-sm);
+}
+
+.question {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.question .legend {
+    padding: 0;
+    margin-bottom: 0.4rem;
+}
+
+.thumb {
+    max-width: min(100%, 16rem);
+    max-height: 12rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.file-btn {
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+/* the site theme colours buttons; these are labels, so say it again for them */
+label.btn-dark { background-color: var(--ink) !important; color: #fff !important; }
+label.btn-line { background-color: transparent !important; border-color: #c7cdd8 !important; color: var(--ink) !important; }
+
+.file-btn:focus-within {
+    outline: 3px solid var(--indigo);
+    outline-offset: 2px;
+}
+
+.file-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.ok {
+    color: var(--ok);
+    font-weight: 600;
+}
+
+.working,
+.read {
+    padding: 0.85rem 1.1rem;
+    border-radius: var(--radius-sm);
+    background: #f5f4ff;
+    color: var(--ink);
+}
