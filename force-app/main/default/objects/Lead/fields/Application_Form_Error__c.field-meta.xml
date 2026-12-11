@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Application_Form_Error__c</fullName>
+    <label>Application Form Error</label>
+    <description>Set by the flow CoinIT Create Application Form when the form could not be made. Blank when all is well. Back office only.</description>
+    <type>Text</type>
+    <length>255</length>
+</CustomField>
