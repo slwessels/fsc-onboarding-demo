@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Simulated customer base</label>
+    <pluralLabel>Simulated customer base</pluralLabel>
+    <description>Made-up customer counts per channel, used to compute the investment-ready share. Simulated demo data.</description>
+    <nameField><label>Customer Base Number</label><type>AutoNumber</type><displayFormat>BASE-{00000}</displayFormat><startingNumber>1</startingNumber></nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ReadWrite</sharingModel>
+    <enableActivities>false</enableActivities>
+    <enableHistory>false</enableHistory>
+    <enableReports>true</enableReports>
+    <enableSearch>false</enableSearch>
+</CustomObject>

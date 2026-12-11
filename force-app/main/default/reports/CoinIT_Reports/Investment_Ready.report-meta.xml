@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <aggregates><calculatedFormula>Seed_Customer_Base__c.Investment_Customers__c:SUM/Seed_Customer_Base__c.Customers__c:SUM</calculatedFormula><datatype>percent</datatype><downGroupingContext>Seed_Customer_Base__c$Channel__c</downGroupingContext><developerName>FORMULA1</developerName><isActive>true</isActive><masterLabel>Investment-ready share</masterLabel><scale>1</scale></aggregates>
+        <columns><aggregateTypes>Sum</aggregateTypes><field>Seed_Customer_Base__c$Customers__c</field></columns>
+    <columns><aggregateTypes>Sum</aggregateTypes><field>Seed_Customer_Base__c$Investment_Customers__c</field></columns>
+    <description>Customers with an investment product divided by all customers. Source: simulated customer base. Simulated demo data.</description>
+    <format>Summary</format>
+    <groupingsDown><dateGranularity>Day</dateGranularity><field>Seed_Customer_Base__c$Channel__c</field><sortOrder>Asc</sortOrder></groupingsDown>
+    <name>Simulated demo data: investment-ready</name>
+    <reportType>Simulated_Customer_Base__c</reportType>
+    <showDetails>false</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+</Report>

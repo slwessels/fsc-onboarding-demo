@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ReportType xmlns="http://soap.sforce.com/2006/04/metadata">
+    <baseObject>Campaign_Result__c</baseObject>
+    <category>other</category>
+    <deployed>true</deployed>
+    <description>Simulated demo data. Made up for the CEO Monday dashboard.</description>
+    <label>Simulated marketing campaign data</label>
+    <sections>
+        <columns><field>Name</field><table>Campaign_Result__c</table></columns>
+            <columns><field>Channel__c</field><table>Campaign_Result__c</table></columns>
+            <columns><field>Week_Start__c</field><table>Campaign_Result__c</table></columns>
+            <columns><field>Impressions__c</field><table>Campaign_Result__c</table></columns>
+            <columns><field>Clicks__c</field><table>Campaign_Result__c</table></columns>
+            <columns><field>Signups_Started__c</field><table>Campaign_Result__c</table></columns>
+            <columns><field>Spend_ZAR__c</field><table>Campaign_Result__c</table></columns>
+        <masterLabel>Simulated marketing campaign data</masterLabel>
+    </sections>
+</ReportType>

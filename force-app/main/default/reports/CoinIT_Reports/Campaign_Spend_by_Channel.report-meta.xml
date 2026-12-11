@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+        <columns><aggregateTypes>Sum</aggregateTypes><field>Campaign_Result__c$Spend_ZAR__c</field></columns>
+    <columns><aggregateTypes>Sum</aggregateTypes><field>Campaign_Result__c$Clicks__c</field></columns>
+    <columns><aggregateTypes>Sum</aggregateTypes><field>Campaign_Result__c$Signups_Started__c</field></columns>
+    <columns><aggregateTypes>Sum</aggregateTypes><field>Campaign_Result__c$Impressions__c</field></columns>
+    <description>Made-up weekly campaign results. Source: simulated campaign data (Campaign Result). Simulated demo data.</description>
+    <format>Summary</format>
+    <groupingsDown><dateGranularity>Day</dateGranularity><field>Campaign_Result__c$Channel__c</field><sortOrder>Asc</sortOrder></groupingsDown>
+    <name>Simulated demo data: campaign spend</name>
+    <reportType>Simulated_Campaign_Data__c</reportType>
+    <showDetails>false</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+</Report>

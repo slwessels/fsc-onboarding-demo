@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Simulated marketing campaign data</label>
+    <pluralLabel>Simulated marketing campaign data</pluralLabel>
+    <description>Made-up weekly campaign results per channel. Simulated demo data, not a real marketing platform.</description>
+    <nameField><label>Campaign Result Number</label><type>AutoNumber</type><displayFormat>CAMP-{00000}</displayFormat><startingNumber>1</startingNumber></nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ReadWrite</sharingModel>
+    <enableActivities>false</enableActivities>
+    <enableHistory>false</enableHistory>
+    <enableReports>true</enableReports>
+    <enableSearch>false</enableSearch>
+</CustomObject>

@@ -10,6 +10,8 @@ public without sharing class CoinitApplicationController {
     private static final Set<String> PROVINCES = new Set<String>{ 'Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo',
         'Mpumalanga', 'North West', 'Northern Cape', 'Western Cape' };
 
+    private static final List<String> CHANNELS = new List<String>{ 'Email', 'SMS', 'App', 'Web', 'Influencer', 'Agent network' };
+
     public class Started {
         @AuraEnabled public String reference;
         @AuraEnabled public String resumeCode;
@@ -40,11 +42,24 @@ public without sharing class CoinitApplicationController {
         @AuraEnabled public String postalCode;
     }
 
+    /** The marketing channel from the link: only the six known names are kept (any letter case), anything else is Web. */
+    public static String channelOf(String channel) {
+        if (String.isNotBlank(channel)) {
+            for (String known : CHANNELS) {
+                if (known.equalsIgnoreCase(channel.trim())) {
+                    return known;
+                }
+            }
+        }
+        return 'Web';
+    }
+
     /** Screen 1 for a new applicant. The reference and code are made here, never read back. */
     @AuraEnabled
     public static Started start(String firstName, String lastName, String email, String mobile, String idNumber,
-            String accountType, Boolean isWhatsApp, Boolean whatsAppConsent) {
-        Lead applicant = new Lead(Application_Status__c = OPEN, Application_Step__c = 2);
+            String accountType, Boolean isWhatsApp, Boolean whatsAppConsent, String channel) {
+        Lead applicant = new Lead(Application_Status__c = OPEN, Application_Step__c = 2, Started_On__c = Date.today(),
+            Source_Channel__c = channelOf(channel));
         aboutYou(applicant, firstName, lastName, email, mobile, idNumber, accountType, isWhatsApp, whatsAppConsent);
         Started result = new Started();
         result.resumeCode = newCode();

@@ -1,0 +1,16 @@
+<template>
+    <lightning-card title="CEO Monday (simulated demo data)" icon-name="standard:dashboard">
+        <div class="slds-var-p-around_medium">
+            <template lwc:if={hasId}>
+                <p>Opening the dashboard. It shows real application data next to simulated campaign data.</p>
+                <lightning-button label="Open the CEO Monday dashboard" onclick={open}></lightning-button>
+            </template>
+            <template lwc:elseif={missing}>
+                <p>The dashboard CoinIT_CEO_Monday was not found or you cannot see it. Open Dashboards, folder CoinIT Reports.</p>
+            </template>
+            <template lwc:else>
+                <p>Looking for the dashboard.</p>
+            </template>
+        </div>
+    </lightning-card>
+</template>
