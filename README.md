@@ -33,6 +33,7 @@ Jobs branch from `dev`. Check a change with `scripts/validate.sh` (does not chan
 
 ## Smoke test and demo
 - `node scripts/smoke/smoke.mjs` runs the happy, resume, mismatch, approve, refer and Thandi journeys on the live site with made-up data, then removes its records.
+- `node scripts/smoke/layout-audit.mjs` checks the live home, invest login gate and every open-account screen at 390, 768 and 1440 px for overflow, tap targets under 44px, labels, alt text, contrast and focus order. Results: [docs/test-report-mobile.md](docs/test-report-mobile.md).
 - `sf apex run -f scripts/apex/reset-demo.apex -o fsc-demo` puts the demo back: removes every `zzdemo.` test application (Lead, form, profile, person account, financial account, tasks), never a `zzseed.` record, and restores Thandi Mokoena. See [scripts/smoke/README.md](scripts/smoke/README.md).
 - [docs/demo-script.md](docs/demo-script.md) is a 10 minute walkthrough for presenting the demo.
 
