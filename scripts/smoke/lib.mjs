@@ -1,6 +1,6 @@
 // Pure helpers for the smoke test: made-up data, argument and log parsing.
 
-export const SCENARIOS = ['happy', 'resume', 'mismatch'];
+export const SCENARIOS = ['happy', 'resume', 'mismatch', 'approve', 'refer', 'thandi'];
 
 export function newRunId() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -19,6 +19,7 @@ export function emailPrefix(runId) {
 
 export function applicant(runId, scenario) {
     return {
+        runId,
         firstName: 'Zzdemo',
         lastName: 'Madeup',
         idNumber: '9004129999085',
@@ -48,6 +49,7 @@ export function sanitise(text) {
         .replace(/[\w.+-]+@(?!example\.com(?![\w-]|\.\w))[\w.-]+/g, '<user>')
         .replace(/[0-9a-f]{64}/gi, '<resume code>')
         .replace(/00D[\w!.]{12,}/g, '<token>')
+        .replace(/(?<!\d)\d{9}(\d{4})(?!\d)/g, '*********$1')
         .slice(0, 600);
 }
 
@@ -67,4 +69,20 @@ export function parseArgs(argv) {
         }
     }
     return options;
+}
+
+/** The date of birth in a 13-digit ID number (YYMMDD, the latest century not in the future), or null. Same rule as the R1 flow. */
+export function birthDateFromId(id, now = new Date()) {
+    if (!/^\d{13}$/.test(id)) {
+        return null;
+    }
+    const yy = Number(id.slice(0, 2));
+    const month = Number(id.slice(2, 4));
+    const day = Number(id.slice(4, 6));
+    const year = (yy > now.getUTCFullYear() % 100 ? 1900 : 2000) + yy;
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+        return null;
+    }
+    return date.toISOString().slice(0, 10);
 }
