@@ -18,7 +18,7 @@
             <assignToReference>statusMessage</assignToReference>
             <operator>Assign</operator>
             <value>
-                <stringValue>Application {!Get_Application.Name} is approved. Your savings account is open.</stringValue>
+                <stringValue>Application {!application.Name} is approved. Your account is open.</stringValue>
             </value>
         </assignmentItems>
     </assignments>
@@ -38,7 +38,7 @@
             <assignToReference>statusMessage</assignToReference>
             <operator>Assign</operator>
             <value>
-                <stringValue>Application {!Get_Application.Name} was received on {!Get_Application.SubmissionDate} and our team is checking it.</stringValue>
+                <stringValue>Application {!application.Name} was received on {!application.SubmissionDate} and our team is checking it.</stringValue>
             </value>
         </assignmentItems>
     </assignments>
@@ -58,7 +58,7 @@
             <assignToReference>statusMessage</assignToReference>
             <operator>Assign</operator>
             <value>
-                <stringValue>Application {!Get_Application.Name} is on hold. We need more information from you, and a banker will contact you.</stringValue>
+                <stringValue>Application {!application.Name} is on hold. We need more information from you, and a banker will contact you.</stringValue>
             </value>
         </assignmentItems>
     </assignments>
@@ -78,7 +78,7 @@
             <assignToReference>statusMessage</assignToReference>
             <operator>Assign</operator>
             <value>
-                <stringValue>Application {!Get_Application.Name} was not approved. A banker can explain the next steps.</stringValue>
+                <stringValue>Application {!application.Name} was not approved. A banker can explain the next steps.</stringValue>
             </value>
         </assignmentItems>
     </assignments>
@@ -123,6 +123,31 @@
         </assignmentItems>
     </assignments>
     <decisions>
+        <name>Has_Account</name>
+        <label>Does the profile have an account</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Get_Application_By_Lead</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No, use the Lead</defaultConnectorLabel>
+        <rules>
+            <name>Has_Account_Yes</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Get_Profile.AccountId</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Get_Application</targetReference>
+            </connector>
+            <label>Yes</label>
+        </rules>
+    </decisions>
+    <decisions>
         <name>Has_Application</name>
         <label>Is there an application</label>
         <locationX>0</locationX>
@@ -135,7 +160,7 @@
             <name>Has_Application_Yes</name>
             <conditionLogic>and</conditionLogic>
             <conditions>
-                <leftValueReference>Get_Application.Id</leftValueReference>
+                <leftValueReference>application.Id</leftValueReference>
                 <operator>IsNull</operator>
                 <rightValue>
                     <booleanValue>false</booleanValue>
@@ -160,14 +185,14 @@
             <name>Identity_Matches_Yes</name>
             <conditionLogic>and</conditionLogic>
             <conditions>
-                <leftValueReference>Get_Profile.AccountId</leftValueReference>
+                <leftValueReference>Get_Profile.Id</leftValueReference>
                 <operator>IsNull</operator>
                 <rightValue>
                     <booleanValue>false</booleanValue>
                 </rightValue>
             </conditions>
             <connector>
-                <targetReference>Get_Application</targetReference>
+                <targetReference>Has_Account</targetReference>
             </connector>
             <label>Yes</label>
         </rules>
@@ -185,7 +210,7 @@
             <name>Stage_Approved</name>
             <conditionLogic>and</conditionLogic>
             <conditions>
-                <leftValueReference>Get_Application.Stage</leftValueReference>
+                <leftValueReference>application.Stage</leftValueReference>
                 <operator>EqualTo</operator>
                 <rightValue>
                     <stringValue>Approved</stringValue>
@@ -200,7 +225,7 @@
             <name>Stage_Hold</name>
             <conditionLogic>and</conditionLogic>
             <conditions>
-                <leftValueReference>Get_Application.Stage</leftValueReference>
+                <leftValueReference>application.Stage</leftValueReference>
                 <operator>EqualTo</operator>
                 <rightValue>
                     <stringValue>On Hold</stringValue>
@@ -215,7 +240,7 @@
             <name>Stage_Rejected</name>
             <conditionLogic>and</conditionLogic>
             <conditions>
-                <leftValueReference>Get_Application.Stage</leftValueReference>
+                <leftValueReference>application.Stage</leftValueReference>
                 <operator>EqualTo</operator>
                 <rightValue>
                     <stringValue>Rejected</stringValue>
@@ -227,7 +252,7 @@
             <label>Rejected</label>
         </rules>
     </decisions>
-    <description>Returns account application status only when email AND date of birth match one customer. Used by the Agentforce agent.</description>
+    <description>Returns account application status only when email AND date of birth match one customer. Works for a site applicant who has no account yet (found by Lead) and for a customer with an account. Used by the Agentforce agent.</description>
     <environments>Default</environments>
     <interviewLabel>CoinIT Application Status {!$Flow.CurrentDateTime}</interviewLabel>
     <label>CoinIT Application Status</label>
@@ -258,9 +283,47 @@
         </filters>
         <getFirstRecordOnly>true</getFirstRecordOnly>
         <object>ApplicationForm</object>
+        <outputReference>application</outputReference>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>Name</queriedFields>
+        <queriedFields>Stage</queriedFields>
+        <queriedFields>SubmissionDate</queriedFields>
         <sortField>CreatedDate</sortField>
         <sortOrder>Desc</sortOrder>
-        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <recordLookups>
+        <name>Get_Application_By_Lead</name>
+        <label>Get Application By Lead</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Has_Application</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>LeadId</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>Get_Profile.LeadId</elementReference>
+            </value>
+        </filters>
+        <filters>
+            <field>UsageType</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>DepositOrigination</stringValue>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>ApplicationForm</object>
+        <outputReference>application</outputReference>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>Name</queriedFields>
+        <queriedFields>Stage</queriedFields>
+        <queriedFields>SubmissionDate</queriedFields>
+        <sortField>CreatedDate</sortField>
+        <sortOrder>Desc</sortOrder>
     </recordLookups>
     <recordLookups>
         <name>Get_Profile</name>
@@ -301,6 +364,14 @@
         </connector>
     </start>
     <status>Active</status>
+    <variables>
+        <name>application</name>
+        <dataType>SObject</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+        <objectType>ApplicationForm</objectType>
+    </variables>
     <variables>
         <name>dateOfBirth</name>
         <dataType>Date</dataType>
