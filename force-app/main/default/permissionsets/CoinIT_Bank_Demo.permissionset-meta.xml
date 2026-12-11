@@ -10,6 +10,10 @@
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
+        <apexClass>CoinitDecision</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>CoinitBankController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
@@ -33,6 +37,9 @@
     <fieldPermissions><field>Lead.Tax_Review_Required__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Tax_Declared_At__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Tax_Declaration_Version__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Decision_Date__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Decision_By__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Decision_Reason__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Case.Source_of_Funds__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Case.Source_of_Funds_Detail__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Case.SARS_Consent__c</field><editable>true</editable><readable>true</readable></fieldPermissions>

@@ -2,15 +2,18 @@
 <Flow xmlns="http://soap.sforce.com/2006/04/metadata">
     <apiVersion>68.0</apiVersion>
     <actionCalls>
-        <name>Recheck_Identity</name>
-        <label>Recheck Identity</label>
+        <name>Run_Decision</name>
+        <label>Run Decision</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
-        <actionName>CoinitIdentityGate</actionName>
+        <actionName>CoinitDecision</actionName>
         <actionType>apex</actionType>
         <connector>
-            <targetReference>Which_Decision</targetReference>
+            <targetReference>Which_Outcome</targetReference>
         </connector>
+        <faultConnector>
+            <targetReference>Error_Screen</targetReference>
+        </faultConnector>
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
             <name>applicationFormId</name>
@@ -18,7 +21,19 @@
                 <elementReference>recordId</elementReference>
             </value>
         </inputParameters>
-        <nameSegment>CoinitIdentityGate</nameSegment>
+        <inputParameters>
+            <name>decision</name>
+            <value>
+                <elementReference>Decision</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>reason</name>
+            <value>
+                <elementReference>Reason</elementReference>
+            </value>
+        </inputParameters>
+        <nameSegment>CoinitDecision</nameSegment>
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </actionCalls>
     <actionCalls>
@@ -87,6 +102,91 @@
         </rules>
     </decisions>
     <decisions>
+        <name>Which_Outcome</name>
+        <label>Which outcome</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Error_Screen</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>Error</defaultConnectorLabel>
+        <rules>
+            <name>Was_Approved</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Run_Decision.outcome</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>Approved</stringValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Approved_Screen</targetReference>
+            </connector>
+            <label>Approved</label>
+        </rules>
+        <rules>
+            <name>Was_Referred</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Run_Decision.outcome</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>Referred</stringValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Referred_Screen</targetReference>
+            </connector>
+            <label>Referred</label>
+        </rules>
+        <rules>
+            <name>Was_Not_Allowed</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Run_Decision.outcome</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>NotAllowed</stringValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Blocked_Screen</targetReference>
+            </connector>
+            <label>Not allowed</label>
+        </rules>
+        <rules>
+            <name>Was_Existing</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Run_Decision.outcome</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>ExistingAccount</stringValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Existing_Screen</targetReference>
+            </connector>
+            <label>Existing account</label>
+        </rules>
+        <rules>
+            <name>Was_Closed</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Run_Decision.outcome</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>Closed</stringValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Closed_Screen</targetReference>
+            </connector>
+            <label>Already decided</label>
+        </rules>
+    </decisions>
+    <decisions>
         <name>Which_Profile</name>
         <label>Which profile</label>
         <locationX>0</locationX>
@@ -150,74 +250,6 @@
             <label>Open</label>
         </rules>
     </decisions>
-    <decisions>
-        <name>Which_Decision</name>
-        <label>Which decision</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <defaultConnector>
-            <targetReference>Blocked_Screen</targetReference>
-        </defaultConnector>
-        <defaultConnectorLabel>Approval not allowed</defaultConnectorLabel>
-        <rules>
-            <name>Do_Refer</name>
-            <conditionLogic>and</conditionLogic>
-            <conditions>
-                <leftValueReference>Decision</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <elementReference>Refer</elementReference>
-                </rightValue>
-            </conditions>
-            <connector>
-                <targetReference>Refer_Application</targetReference>
-            </connector>
-            <label>Refer</label>
-        </rules>
-        <rules>
-            <name>Do_Approve</name>
-            <conditionLogic>and</conditionLogic>
-            <conditions>
-                <leftValueReference>Decision</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <elementReference>Approve</elementReference>
-                </rightValue>
-            </conditions>
-            <conditions>
-                <leftValueReference>Get_Identity.Result</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <stringValue>Accepted</stringValue>
-                </rightValue>
-            </conditions>
-            <conditions>
-                <leftValueReference>Recheck_Identity.approvalAllowed</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <booleanValue>true</booleanValue>
-                </rightValue>
-            </conditions>
-            <conditions>
-                <leftValueReference>Get_Screening.ScreeningDecision</leftValueReference>
-                <operator>EqualTo</operator>
-                <rightValue>
-                    <stringValue>Clear</stringValue>
-                </rightValue>
-            </conditions>
-            <conditions>
-                <leftValueReference>Get_Risk.RiskCategory</leftValueReference>
-                <operator>NotEqualTo</operator>
-                <rightValue>
-                    <stringValue>High</stringValue>
-                </rightValue>
-            </conditions>
-            <connector>
-                <targetReference>Approve_Application</targetReference>
-            </connector>
-            <label>Approve</label>
-        </rules>
-    </decisions>
     <description>KYC officer review: shows identity, screening and risk, then approves or refers. Demo data only.</description>
     <environments>Default</environments>
     <formulas>
@@ -226,281 +258,13 @@
         <expression>BLANKVALUE({!Get_Customer.Name}, {!ProfileRec.FullName})</expression>
     </formulas>
     <formulas>
-        <name>Account_Number</name>
+        <name>Deposit_Text</name>
         <dataType>String</dataType>
-        <expression>&quot;SAV-&quot; &amp; {!Get_Application.Name}</expression>
-    </formulas>
-    <formulas>
-        <name>Due_Date</name>
-        <dataType>Date</dataType>
-        <expression>TODAY() + 2</expression>
-    </formulas>
-    <formulas>
-        <name>Today</name>
-        <dataType>Date</dataType>
-        <expression>TODAY()</expression>
+        <expression>TEXT(BLANKVALUE({!Get_Line.InitialDepositAmount}, 0))</expression>
     </formulas>
     <interviewLabel>CoinIT KYC Review {!$Flow.CurrentDateTime}</interviewLabel>
     <label>CoinIT KYC Review</label>
     <processType>Flow</processType>
-    <recordCreates>
-        <name>Create_Account</name>
-        <label>Create Account</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <connector>
-            <targetReference>Create_Owner</targetReference>
-        </connector>
-        <inputAssignments>
-            <field>FinancialAccountNumber</field>
-            <value>
-                <elementReference>Account_Number</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Name</field>
-            <value>
-                <stringValue>Savings - {!Get_Customer.Name}</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>OpeningDate</field>
-            <value>
-                <elementReference>Today</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>ProductId</field>
-            <value>
-                <elementReference>Get_Line.ProductId</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Status</field>
-            <value>
-                <stringValue>Active</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Type</field>
-            <value>
-                <stringValue>Savings</stringValue>
-            </value>
-        </inputAssignments>
-        <object>FinancialAccount</object>
-        <storeOutputAutomatically>true</storeOutputAutomatically>
-    </recordCreates>
-    <recordCreates>
-        <name>Create_Balance</name>
-        <label>Create Balance</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <connector>
-            <targetReference>Create_Banker_Task</targetReference>
-        </connector>
-        <inputAssignments>
-            <field>Amount</field>
-            <value>
-                <elementReference>Get_Line.InitialDepositAmount</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>BalanceAsOfDate</field>
-            <value>
-                <elementReference>$Flow.CurrentDateTime</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>FinancialAccountId</field>
-            <value>
-                <elementReference>Create_Account</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Type</field>
-            <value>
-                <stringValue>Available Balance</stringValue>
-            </value>
-        </inputAssignments>
-        <object>FinancialAccountBalance</object>
-        <storeOutputAutomatically>true</storeOutputAutomatically>
-    </recordCreates>
-    <recordCreates>
-        <name>Create_Banker_Task</name>
-        <label>Create Banker Task</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <connector>
-            <targetReference>Log_Approval</targetReference>
-        </connector>
-        <inputAssignments>
-            <field>ActivityDate</field>
-            <value>
-                <elementReference>Due_Date</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Description</field>
-            <value>
-                <stringValue>KYC is approved and the savings account is open. Discuss an investment product.</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>OwnerId</field>
-            <value>
-                <elementReference>$User.Id</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Priority</field>
-            <value>
-                <stringValue>High</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Status</field>
-            <value>
-                <stringValue>Not Started</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Subject</field>
-            <value>
-                <stringValue>Offer an investment product to {!Get_Customer.Name}</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>WhatId</field>
-            <value>
-                <elementReference>Get_Application.AccountId</elementReference>
-            </value>
-        </inputAssignments>
-        <object>Task</object>
-        <storeOutputAutomatically>true</storeOutputAutomatically>
-    </recordCreates>
-    <recordCreates>
-        <name>Create_Owner</name>
-        <label>Create Owner</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <connector>
-            <targetReference>Create_Balance</targetReference>
-        </connector>
-        <inputAssignments>
-            <field>AccountId</field>
-            <value>
-                <elementReference>Get_Application.AccountId</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>FinancialAccountId</field>
-            <value>
-                <elementReference>Create_Account</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Role</field>
-            <value>
-                <stringValue>Owner</stringValue>
-            </value>
-        </inputAssignments>
-        <object>FinancialAccountParty</object>
-        <storeOutputAutomatically>true</storeOutputAutomatically>
-    </recordCreates>
-    <recordCreates>
-        <name>Log_Approval</name>
-        <label>Log Approval</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <connector>
-            <targetReference>Approved_Screen</targetReference>
-        </connector>
-        <inputAssignments>
-            <field>ActivityDate</field>
-            <value>
-                <elementReference>Today</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Description</field>
-            <value>
-                <stringValue>Application {!Get_Application.Name} approved by {!$User.FirstName} {!$User.LastName} on {!$Flow.CurrentDateTime}. Note: {!Reason}</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>OwnerId</field>
-            <value>
-                <elementReference>$User.Id</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Status</field>
-            <value>
-                <stringValue>Completed</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Subject</field>
-            <value>
-                <stringValue>KYC decision: Approved</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>WhatId</field>
-            <value>
-                <elementReference>recordId</elementReference>
-            </value>
-        </inputAssignments>
-        <object>Task</object>
-        <storeOutputAutomatically>true</storeOutputAutomatically>
-    </recordCreates>
-    <recordCreates>
-        <name>Log_Referral</name>
-        <label>Log Referral</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <connector>
-            <targetReference>Referred_Screen</targetReference>
-        </connector>
-        <inputAssignments>
-            <field>ActivityDate</field>
-            <value>
-                <elementReference>Today</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Description</field>
-            <value>
-                <stringValue>Application {!Get_Application.Name} referred by {!$User.FirstName} {!$User.LastName} on {!$Flow.CurrentDateTime}. Reason: {!Reason}</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>OwnerId</field>
-            <value>
-                <elementReference>$User.Id</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Status</field>
-            <value>
-                <stringValue>Completed</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Subject</field>
-            <value>
-                <stringValue>KYC decision: Referred</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>WhatId</field>
-            <value>
-                <elementReference>recordId</elementReference>
-            </value>
-        </inputAssignments>
-        <object>Task</object>
-        <storeOutputAutomatically>true</storeOutputAutomatically>
-    </recordCreates>
     <recordLookups>
         <name>Get_Application</name>
         <label>Get Application</label>
@@ -706,138 +470,6 @@
         <sortOrder>Desc</sortOrder>
         <storeOutputAutomatically>true</storeOutputAutomatically>
     </recordLookups>
-    <recordUpdates>
-        <name>Approve_Application</name>
-        <label>Approve Application</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <connector>
-            <targetReference>Approve_Line</targetReference>
-        </connector>
-        <filterLogic>and</filterLogic>
-        <filters>
-            <field>Id</field>
-            <operator>EqualTo</operator>
-            <value>
-                <elementReference>recordId</elementReference>
-            </value>
-        </filters>
-        <inputAssignments>
-            <field>CompletionDate</field>
-            <value>
-                <elementReference>Today</elementReference>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Stage</field>
-            <value>
-                <stringValue>Approved</stringValue>
-            </value>
-        </inputAssignments>
-        <object>ApplicationForm</object>
-    </recordUpdates>
-    <recordUpdates>
-        <name>Approve_Line</name>
-        <label>Approve Line</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <connector>
-            <targetReference>Approve_Profile</targetReference>
-        </connector>
-        <filterLogic>and</filterLogic>
-        <filters>
-            <field>Id</field>
-            <operator>EqualTo</operator>
-            <value>
-                <elementReference>Get_Line.Id</elementReference>
-            </value>
-        </filters>
-        <inputAssignments>
-            <field>ApplicantVisibleStatus</field>
-            <value>
-                <stringValue>Approved</stringValue>
-            </value>
-        </inputAssignments>
-        <object>ApplicationFormProduct</object>
-    </recordUpdates>
-    <recordUpdates>
-        <name>Approve_Profile</name>
-        <label>Approve Profile</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <connector>
-            <targetReference>Create_Account</targetReference>
-        </connector>
-        <filterLogic>and</filterLogic>
-        <filters>
-            <field>Id</field>
-            <operator>EqualTo</operator>
-            <value>
-                <elementReference>ProfileRec.Id</elementReference>
-            </value>
-        </filters>
-        <inputAssignments>
-            <field>ReviewDecision</field>
-            <value>
-                <stringValue>Accepted</stringValue>
-            </value>
-        </inputAssignments>
-        <inputAssignments>
-            <field>Stage</field>
-            <value>
-                <stringValue>Approved</stringValue>
-            </value>
-        </inputAssignments>
-        <object>PartyProfile</object>
-    </recordUpdates>
-    <recordUpdates>
-        <name>Refer_Application</name>
-        <label>Refer Application</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <connector>
-            <targetReference>Refer_Line</targetReference>
-        </connector>
-        <filterLogic>and</filterLogic>
-        <filters>
-            <field>Id</field>
-            <operator>EqualTo</operator>
-            <value>
-                <elementReference>recordId</elementReference>
-            </value>
-        </filters>
-        <inputAssignments>
-            <field>Stage</field>
-            <value>
-                <stringValue>On Hold</stringValue>
-            </value>
-        </inputAssignments>
-        <object>ApplicationForm</object>
-    </recordUpdates>
-    <recordUpdates>
-        <name>Refer_Line</name>
-        <label>Refer Line</label>
-        <locationX>0</locationX>
-        <locationY>0</locationY>
-        <connector>
-            <targetReference>Log_Referral</targetReference>
-        </connector>
-        <filterLogic>and</filterLogic>
-        <filters>
-            <field>Id</field>
-            <operator>EqualTo</operator>
-            <value>
-                <elementReference>Get_Line.Id</elementReference>
-            </value>
-        </filters>
-        <inputAssignments>
-            <field>ApplicantVisibleStatus</field>
-            <value>
-                <stringValue>Need More Info</stringValue>
-            </value>
-        </inputAssignments>
-        <object>ApplicationFormProduct</object>
-    </recordUpdates>
     <screens>
         <name>Approved_Screen</name>
         <label>Approved</label>
@@ -848,7 +480,7 @@
         <allowPause>false</allowPause>
         <fields>
             <name>Approved_Text</name>
-            <fieldText>&lt;p&gt;&lt;b&gt;Approved.&lt;/b&gt; Savings account {!Account_Number} is open. The banker has a task to offer an investment product.&lt;/p&gt;</fieldText>
+            <fieldText>&lt;p&gt;&lt;b&gt;Approved.&lt;/b&gt; {!Run_Decision.message}&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
                 <verticalAlignment>
@@ -872,7 +504,7 @@
         <allowPause>false</allowPause>
         <fields>
             <name>Blocked_Text</name>
-            <fieldText>&lt;p&gt;&lt;b&gt;Approval is not allowed.&lt;/b&gt; Identity must be Accepted, screening must be Clear and risk must not be High. Refresh the page and refer the application.&lt;/p&gt;</fieldText>
+            <fieldText>&lt;p&gt;&lt;b&gt;Approval is not allowed.&lt;/b&gt; {!Run_Decision.message} Refresh the page and refer the application.&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
                 <verticalAlignment>
@@ -897,6 +529,54 @@
         <fields>
             <name>Closed_Text</name>
             <fieldText>&lt;p&gt;This application is already decided. Stage: &lt;b&gt;{!Get_Application.Stage}&lt;/b&gt;&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+            <styleProperties>
+                <verticalAlignment>
+                    <stringValue>top</stringValue>
+                </verticalAlignment>
+                <width>
+                    <stringValue>12</stringValue>
+                </width>
+            </styleProperties>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>false</showHeader>
+    </screens>
+    <screens>
+        <name>Existing_Screen</name>
+        <label>Existing person account</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>Existing_Screen_Text</name>
+            <fieldText>&lt;p&gt;&lt;b&gt;Stopped: this person may already be a customer.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;{!Run_Decision.message}&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+            <styleProperties>
+                <verticalAlignment>
+                    <stringValue>top</stringValue>
+                </verticalAlignment>
+                <width>
+                    <stringValue>12</stringValue>
+                </width>
+            </styleProperties>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>false</showHeader>
+    </screens>
+    <screens>
+        <name>Error_Screen</name>
+        <label>Error</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>Error_Screen_Text</name>
+            <fieldText>&lt;p&gt;&lt;b&gt;The decision could not be saved.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;{!Run_Decision.message}&lt;/p&gt;&lt;p&gt;Nothing was changed. Try again, or ask for help.&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
                 <verticalAlignment>
@@ -943,11 +623,11 @@
         <allowFinish>true</allowFinish>
         <allowPause>false</allowPause>
         <connector>
-            <targetReference>Recheck_Identity</targetReference>
+            <targetReference>Run_Decision</targetReference>
         </connector>
         <fields>
             <name>Customer_Text</name>
-            <fieldText>&lt;p&gt;&lt;b&gt;{!Applicant_Name}&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Product: {!Get_Product.Name}&lt;/p&gt;&lt;p&gt;Opening deposit: R {!Get_Line.InitialDepositAmount}&lt;/p&gt;&lt;p&gt;Submitted: {!Get_Application.SubmissionDate} | Stage: {!Get_Application.Stage}&lt;/p&gt;</fieldText>
+            <fieldText>&lt;p&gt;&lt;b&gt;{!Applicant_Name}&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Product: {!Get_Product.Name}&lt;/p&gt;&lt;p&gt;Opening deposit: R {!Deposit_Text}&lt;/p&gt;&lt;p&gt;Submitted: {!Get_Application.SubmissionDate} | Stage: {!Get_Application.Stage}&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
                 <verticalAlignment>
