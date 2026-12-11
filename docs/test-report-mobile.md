@@ -4,7 +4,9 @@ Run 2026-12-11 on the live site (https://test9.my.site.com/coinit) with `node sc
 
 Checks (script, not by eye): sideways scroll and anything past the right edge, controls under 44px, controls with no accessible name, images and SVGs with no alt or aria-hidden, text contrast against its background (4.5 to 1, 3 to 1 for large text; the worst gradient stop is used), Tab order (focus jumping up the page) and a visible focus ring. Heuristics, so [LOW] confidence on contrast and focus: a person should still look at the page.
 
-Before: 539 findings. After the fixes below: 57, all in parts this repo does not own (see "Not fixed").
+Before: 539 findings (one per control per screen per width, so one cause repeats many times). After the fixes below: 57. All 57 are in parts this repo does not own: 45 are the theme's "Skip to Main" link (item 8) and 12 are the platform login form on the invest page (item 7).
+
+How the "after" number was obtained: this job's task allowed deploying only the changed components (`coinitUi`, `coinitNav`, `coinitFooter`, `coinitHome`, `coinitOpenAccount`) to the demo org with `sf project deploy start -d <component>` and publishing the site, then re-running the audit on the live site. Nothing else was deployed. The supervisor still deploys `dev` after merge.
 
 ## Found and fixed (LWC and CSS only)
 

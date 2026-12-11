@@ -5,7 +5,7 @@ The public site has not been checked at phone and tablet widths. Overflow, small
 - Audit the live home, open-account (every screen) and invest login gate in headless Chrome at 390, 768 and 1440 px wide.
 - Fix real layout, contrast, tap-target (44px), label, focus-order and alt-text bugs in the LWC and CSS only. The look stays.
 - Add `scripts/smoke/layout-audit.mjs` (read-only, no records written) and a text report `docs/test-report-mobile.md` listing each issue, fixed or not.
-- Changed components are deployed alone to the demo org and the site published, to check the fix. No Apex, permissions, `sites/` or `networks/`.
+- To check the fix, this job's task allows deploying only the changed LWC components to the demo org and publishing the site (the factory still deploys `dev` after merge). No Apex, permissions, `sites/` or `networks/`.
 
 ## Capabilities
 ### New Capabilities
