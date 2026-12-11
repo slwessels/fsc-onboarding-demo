@@ -102,3 +102,44 @@ test('reset script prints counts only', () => {
     assert.equal(debugs.length, 1);
     assert.ok(!/ID_Number__c|Email\b[^L]/.test(code.slice(code.indexOf('System.debug'))), 'the output names no personal field');
 });
+
+// ----- permutations -----
+import { PERMUTATIONS, NOTES_MARK, maskIds, padTo, parsePermutationArgs, renderReport } from './lib.mjs';
+
+test('there are at least 12 permutations, numbered and keyed once each', () => {
+    assert.ok(PERMUTATIONS.length >= 12);
+    assert.deepEqual(PERMUTATIONS.map((p) => p.n), PERMUTATIONS.map((_, i) => i + 1));
+    assert.equal(new Set(PERMUTATIONS.map((p) => p.key)).size, PERMUTATIONS.length);
+    assert.ok(PERMUTATIONS.every((p) => p.name && p.expected));
+});
+
+test('permutation arguments', () => {
+    assert.equal(parsePermutationArgs([]).only.length, PERMUTATIONS.length);
+    assert.equal(parsePermutationArgs([]).officer, true);
+    const one = parsePermutationArgs(['--only', 'resume,badid']);
+    assert.deepEqual(one.only, ['resume', 'badid']);
+    assert.equal(one.officer, false);
+    assert.throws(() => parsePermutationArgs(['--only', 'nope']));
+    assert.throws(() => parsePermutationArgs(['--bogus']));
+});
+
+test('padTo gives an exact length', () => {
+    assert.equal(padTo('Zoë Ñandi ', 40).length, 40);
+    assert.equal(padTo('ab', 5), 'ababa');
+});
+
+test('the report masks IDs, escapes table cells and keeps notes', () => {
+    const text = renderReport({
+        date: '2026-12-11', site: 'https://x.test/open', runId: 'abc',
+        results: [{ n: 1, name: 'A | B', expected: 'ok', actual: 'ID 9004129999085 seen', pass: false, bug: 'bad 8001015009087' }],
+        extras: [{ n: 17, name: 'Approve', expected: 'x', actual: 'y', pass: true }],
+        notes: 'Fixed in PR 1.'
+    });
+    assert.ok(!/\d{13}/.test(text));
+    assert.ok(text.includes('*********9085'));
+    assert.ok(text.includes('A / B'));
+    assert.ok(text.includes('| FAIL |') && text.includes('| PASS |'));
+    assert.ok(text.includes('Result: 0 of 1 permutations passed'));
+    assert.ok(text.includes(NOTES_MARK + '\n\nFixed in PR 1.'));
+    assert.equal(maskIds('12345'), '12345');
+});
