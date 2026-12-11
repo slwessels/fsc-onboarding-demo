@@ -1,0 +1,3 @@
+- [x] 1. Smoke script in scripts/smoke/
+- [x] 2. Run it against the live site; fix real bugs
+- [x] 3. docs/demo-script.md and README pointer
