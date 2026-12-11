@@ -128,7 +128,8 @@ public with sharing class CoinitBankController {
     /** The ID number without spaces, or an error. */
     public static String checkIdNumber(String raw) {
         String idNumber = String.isBlank(raw) ? '' : raw.replaceAll('\\s', '');
-        if (!CoinitIdNumber.parse(idNumber).valid) {
+        // Only the length and digits are checked. The date and check digit are left to the Home Affairs check.
+        if (!Pattern.matches('\\d{13}', idNumber)) {
             throw fail('Please check your ID number. It should be 13 digits. For this demo, use a made-up number.');
         }
         return idNumber;

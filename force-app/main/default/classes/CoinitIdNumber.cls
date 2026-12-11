@@ -1,4 +1,7 @@
-/** Checks and reads a South African ID number: YYMMDD SSSS C A Z (Z is a Luhn check digit). Demo numbers only. */
+/**
+ * Reads a South African ID number: YYMMDD SSSS C A Z (Z is a Luhn check digit). Demo numbers only.
+ * `valid` is the stricter check used by the simulated Home Affairs record. It never stops an application.
+ */
 public with sharing class CoinitIdNumber {
     public Boolean valid = false;
     public Date birthDate;

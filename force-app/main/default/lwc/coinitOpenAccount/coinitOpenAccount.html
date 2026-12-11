@@ -124,9 +124,9 @@
                                         <label class="field"><span>Last name</span><input name="lastName" value={form.lastName} required maxlength="80" autocomplete="family-name" onchange={handleChange} /></label>
                                     </div>
                                     <label class="field"><span>South African ID number</span>
-                                        <input name="idNumber" value={form.idNumber} required={idRequired} inputmode="numeric" maxlength="13" autocomplete="off" onchange={handleChange} />
+                                        <input name="idNumber" value={form.idNumber} required={idRequired} inputmode="numeric" maxlength="20" autocomplete="off" onchange={handleChange} />
                                         <template lwc:if={maskedId}><span class="hint">Saved: {maskedId}. Leave blank to keep it, or type all 13 digits to change it.</span></template>
-                                        <template lwc:else><span class="hint">13 digits. For this demo, use a made-up number such as 9004129999085.</span></template>
+                                        <template lwc:else><span class="hint">Any 13 digits. For this demo, use a made-up number such as 9004129999085.</span></template>
                                     </label>
                                     <template lwc:if={idError}><p class="error" role="alert">{idError}</p></template>
                                     <div class="two">
