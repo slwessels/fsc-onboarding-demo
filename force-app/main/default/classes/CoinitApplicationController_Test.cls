@@ -522,4 +522,88 @@ private class CoinitApplicationController_Test {
         Assert.areEqual(first.Tax_Declared_At__c, second.Tax_Declared_At__c);
         Assert.areEqual(first.Application_Saved_At__c, second.Application_Saved_At__c);
     }
+
+    private static List<ApplicationForm> formsFor(Id leadId) {
+        return [SELECT Id, OwnerId, Owner.Type, Stage, UsageType, SubmissionDate, Title FROM ApplicationForm WHERE LeadId = :leadId WITH SYSTEM_MODE];
+    }
+
+    @IsTest
+    static void guestSubmitCreatesExactlyOneApplicationForm() {
+        CoinitApplicationController.Started a;
+        Boolean refused = false;
+        System.runAs(guestUser()) {
+            a = begin('form@example.com');
+            giveAddress(a);
+        }
+        Lead before = leadFor(a.reference);
+        Assert.areEqual(0, formsFor(before.Id).size(), 'no form before submit');
+        System.runAs(guestUser()) {
+            CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
+            try {
+                CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
+            } catch (AuraHandledException e) {
+                refused = true;
+            }
+        }
+        Assert.isTrue(refused);
+        List<ApplicationForm> forms = formsFor(before.Id);
+        Assert.areEqual(1, forms.size());
+        Assert.areEqual('Submitted', forms[0].Stage);
+        Assert.areEqual('Onboarding', forms[0].UsageType);
+        Assert.areEqual(Date.valueOf(System.now().format('yyyy-MM-dd', 'Africa/Johannesburg')), forms[0].SubmissionDate);
+        Assert.isTrue(forms[0].Title.contains(a.reference), forms[0].Title);
+        Assert.areNotEqual(guestUser().Id, forms[0].OwnerId, 'a guest never owns the form');
+        Lead done = [SELECT Status, Application_Status__c FROM Lead WHERE Id = :before.Id WITH SYSTEM_MODE];
+        Assert.areEqual('Submitted', done.Status);
+        Assert.areEqual('Submitted', done.Application_Status__c);
+    }
+
+    @IsTest
+    static void signedInCustomerSubmitCreatesOneApplicationForm() {
+        CoinitApplicationController.Started a;
+        System.runAs(demoCustomer()) {
+            a = begin('customerform@example.com');
+            giveAddress(a);
+            CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
+        }
+        Assert.areEqual(1, formsFor(leadFor(a.reference).Id).size());
+    }
+
+    @IsTest
+    static void anExistingFormIsNotDuplicated() {
+        CoinitApplicationController.Started a;
+        System.runAs(guestUser()) {
+            a = begin('already@example.com');
+            giveAddress(a);
+        }
+        Id leadId = leadFor(a.reference).Id;
+        insert as system new ApplicationForm(LeadId = leadId, UsageType = 'Onboarding');
+        System.runAs(guestUser()) {
+            CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
+        }
+        Assert.areEqual(1, formsFor(leadId).size());
+        Assert.areEqual('Submitted', leadFor(a.reference).Application_Status__c);
+    }
+
+    @IsTest
+    static void submitFailsAsAWholeWhenTheFormCannotBeSaved() {
+        CoinitApplicationController.Started a;
+        String refused;
+        CoinitApplicationController.formTitle = 'x'.repeat(300);
+        System.runAs(guestUser()) {
+            a = begin('whole@example.com');
+            giveAddress(a);
+            try {
+                CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
+            } catch (AuraHandledException e) {
+                refused = e.getMessage();
+            }
+        }
+        Assert.isNotNull(refused);
+        Lead untouched = [SELECT Id, Status, Application_Status__c, Tax_Declared_At__c FROM Lead WHERE Application_Ref__c = :a.reference WITH SYSTEM_MODE];
+        Assert.areEqual('In progress', untouched.Application_Status__c);
+        Assert.areNotEqual('Submitted', untouched.Status);
+        Assert.isNull(untouched.Tax_Declared_At__c);
+        Assert.areEqual(0, formsFor(untouched.Id).size());
+    }
 }
