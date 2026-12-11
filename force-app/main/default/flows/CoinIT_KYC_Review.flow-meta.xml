@@ -1,6 +1,49 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Flow xmlns="http://soap.sforce.com/2006/04/metadata">
     <apiVersion>68.0</apiVersion>
+    <actionCalls>
+        <name>Recheck_Identity</name>
+        <label>Recheck Identity</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <actionName>CoinitIdentityGate</actionName>
+        <actionType>apex</actionType>
+        <connector>
+            <targetReference>Which_Decision</targetReference>
+        </connector>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>applicationFormId</name>
+            <value>
+                <elementReference>recordId</elementReference>
+            </value>
+        </inputParameters>
+        <nameSegment>CoinitIdentityGate</nameSegment>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </actionCalls>
+    <actionCalls>
+        <name>Sync_Identity</name>
+        <label>Sync Identity</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <actionName>CoinitIdentityGate</actionName>
+        <actionType>apex</actionType>
+        <connector>
+            <targetReference>Get_Identity</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Get_Identity</targetReference>
+        </faultConnector>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>applicationFormId</name>
+            <value>
+                <elementReference>recordId</elementReference>
+            </value>
+        </inputParameters>
+        <nameSegment>CoinitIdentityGate</nameSegment>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </actionCalls>
     <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
     <choices>
         <name>Approve</name>
@@ -18,6 +61,56 @@
             <stringValue>Refer</stringValue>
         </value>
     </choices>
+    <decisions>
+        <name>Has_Account</name>
+        <label>Has an account</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Which_Profile</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>No account yet</defaultConnectorLabel>
+        <rules>
+            <name>Account_Set</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Get_Application.AccountId</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Get_Customer</targetReference>
+            </connector>
+            <label>Account set</label>
+        </rules>
+    </decisions>
+    <decisions>
+        <name>Which_Profile</name>
+        <label>Which profile</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnector>
+            <targetReference>Get_Profile</targetReference>
+        </defaultConnector>
+        <defaultConnectorLabel>By account</defaultConnectorLabel>
+        <rules>
+            <name>Lead_Set</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Get_Application.LeadId</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Get_Profile_By_Lead</targetReference>
+            </connector>
+            <label>Has a Lead</label>
+        </rules>
+    </decisions>
     <decisions>
         <name>Is_Open</name>
         <label>Is the application open</label>
@@ -99,6 +192,13 @@
                 </rightValue>
             </conditions>
             <conditions>
+                <leftValueReference>Recheck_Identity.approvalAllowed</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>true</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
                 <leftValueReference>Get_Screening.ScreeningDecision</leftValueReference>
                 <operator>EqualTo</operator>
                 <rightValue>
@@ -120,6 +220,11 @@
     </decisions>
     <description>KYC officer review: shows identity, screening and risk, then approves or refers. Demo data only.</description>
     <environments>Default</environments>
+    <formulas>
+        <name>Applicant_Name</name>
+        <dataType>String</dataType>
+        <expression>BLANKVALUE({!Get_Customer.Name}, {!ProfileRec.FullName})</expression>
+    </formulas>
     <formulas>
         <name>Account_Number</name>
         <dataType>String</dataType>
@@ -424,7 +529,7 @@
         <locationY>0</locationY>
         <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
         <connector>
-            <targetReference>Get_Profile</targetReference>
+            <targetReference>Which_Profile</targetReference>
         </connector>
         <filterLogic>and</filterLogic>
         <filters>
@@ -452,7 +557,7 @@
             <field>PartyProfileId</field>
             <operator>EqualTo</operator>
             <value>
-                <elementReference>Get_Profile.Id</elementReference>
+                <elementReference>ProfileRec.Id</elementReference>
             </value>
         </filters>
         <getFirstRecordOnly>true</getFirstRecordOnly>
@@ -491,7 +596,7 @@
         <locationY>0</locationY>
         <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
         <connector>
-            <targetReference>Get_Customer</targetReference>
+            <targetReference>Has_Account</targetReference>
         </connector>
         <filterLogic>and</filterLogic>
         <filters>
@@ -512,7 +617,7 @@
         <locationY>0</locationY>
         <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
         <connector>
-            <targetReference>Get_Identity</targetReference>
+            <targetReference>Sync_Identity</targetReference>
         </connector>
         <filterLogic>and</filterLogic>
         <filters>
@@ -526,7 +631,34 @@
         <object>PartyProfile</object>
         <sortField>CreatedDate</sortField>
         <sortOrder>Desc</sortOrder>
-        <storeOutputAutomatically>true</storeOutputAutomatically>
+        <outputReference>ProfileRec</outputReference>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>FullName</queriedFields>
+    </recordLookups>
+    <recordLookups>
+        <name>Get_Profile_By_Lead</name>
+        <label>Get Profile By Lead</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>false</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Sync_Identity</targetReference>
+        </connector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>LeadId</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>Get_Application.LeadId</elementReference>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>PartyProfile</object>
+        <sortField>CreatedDate</sortField>
+        <sortOrder>Desc</sortOrder>
+        <outputReference>ProfileRec</outputReference>
+        <queriedFields>Id</queriedFields>
+        <queriedFields>FullName</queriedFields>
     </recordLookups>
     <recordLookups>
         <name>Get_Risk</name>
@@ -542,7 +674,7 @@
             <field>PartyProfileId</field>
             <operator>EqualTo</operator>
             <value>
-                <elementReference>Get_Profile.Id</elementReference>
+                <elementReference>ProfileRec.Id</elementReference>
             </value>
         </filters>
         <getFirstRecordOnly>true</getFirstRecordOnly>
@@ -565,7 +697,7 @@
             <field>PartyProfileId</field>
             <operator>EqualTo</operator>
             <value>
-                <elementReference>Get_Profile.Id</elementReference>
+                <elementReference>ProfileRec.Id</elementReference>
             </value>
         </filters>
         <getFirstRecordOnly>true</getFirstRecordOnly>
@@ -641,7 +773,7 @@
             <field>Id</field>
             <operator>EqualTo</operator>
             <value>
-                <elementReference>Get_Profile.Id</elementReference>
+                <elementReference>ProfileRec.Id</elementReference>
             </value>
         </filters>
         <inputAssignments>
@@ -811,11 +943,11 @@
         <allowFinish>true</allowFinish>
         <allowPause>false</allowPause>
         <connector>
-            <targetReference>Which_Decision</targetReference>
+            <targetReference>Recheck_Identity</targetReference>
         </connector>
         <fields>
             <name>Customer_Text</name>
-            <fieldText>&lt;p&gt;&lt;b&gt;{!Get_Customer.Name}&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Product: {!Get_Product.Name}&lt;/p&gt;&lt;p&gt;Opening deposit: R {!Get_Line.InitialDepositAmount}&lt;/p&gt;&lt;p&gt;Submitted: {!Get_Application.SubmissionDate} | Stage: {!Get_Application.Stage}&lt;/p&gt;</fieldText>
+            <fieldText>&lt;p&gt;&lt;b&gt;{!Applicant_Name}&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Product: {!Get_Product.Name}&lt;/p&gt;&lt;p&gt;Opening deposit: R {!Get_Line.InitialDepositAmount}&lt;/p&gt;&lt;p&gt;Submitted: {!Get_Application.SubmissionDate} | Stage: {!Get_Application.Stage}&lt;/p&gt;</fieldText>
             <fieldType>DisplayText</fieldType>
             <styleProperties>
                 <verticalAlignment>
@@ -881,6 +1013,14 @@
         </connector>
     </start>
     <status>Active</status>
+    <variables>
+        <name>ProfileRec</name>
+        <dataType>SObject</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+        <objectType>PartyProfile</objectType>
+    </variables>
     <variables>
         <name>recordId</name>
         <dataType>String</dataType>
