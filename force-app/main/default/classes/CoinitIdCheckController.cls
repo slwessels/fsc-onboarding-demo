@@ -25,6 +25,8 @@ public with sharing class CoinitIdCheckController {
         @AuraEnabled public List<Row> rows = new List<Row>();
         @AuraEnabled public CoinitHomeAffairsMock.Record official;
         @AuraEnabled public String verdict;
+        /** True only when a Home Affairs record was found and nothing differs (address included). */
+        @AuraEnabled public Boolean matches = false;
         @AuraEnabled public String mobile;
         @AuraEnabled public String whatsapp;
         @AuraEnabled public List<String> documents = new List<String>();
@@ -65,6 +67,10 @@ public with sharing class CoinitIdCheckController {
                 v.photoUrl = '/sfc/servlet.shepherd/version/download/' + cv.Id;
                 v.photoTitle = cv.Title;
             }
+            if (v.proofUrl == null && cv.Description == 'Proof of address') {
+                v.proofUrl = '/sfc/servlet.shepherd/version/download/' + cv.Id;
+                v.proofTitle = cv.Title;
+            }
         }
 
         // Photos added by the applicant are Attachments (see CoinitDocumentController).
@@ -101,6 +107,7 @@ public with sharing class CoinitIdCheckController {
         Boolean addressDiffers = v.addressResult == 'mismatch';
         misses += addressDiffers ? 1 : 0;
         v.verdict = o.status != 'Found' ? 'No record found for this ID number' + (addressDiffers ? '. Proof of address does not match' : '') : (misses == 0 ? 'Details match the Home Affairs record' : 'Check needed: ' + misses + ' difference' + (misses == 1 ? '' : 's'));
+        v.matches = o.status == 'Found' && misses == 0;
         return v;
     }
 
