@@ -9,7 +9,8 @@ CoinIT is a **fictional** South African bank, built to show a modern digital onb
 | Invest | `/invest` | `coinitInvest` | Requires login | Case |
 
 ## Saving and resuming an application
-- Next on About you creates one Lead (status In progress) and shows its CI- reference. South African tax and submit update the same Lead. Foreign tax answers are saved only at submit.
+- Next on About you creates one Lead (status In progress) and shows its CI- reference. Where you live (screen 2), South African tax and submit update the same Lead.
+- "Use my current location" on screen 2 is simulated: after our own wording and the browser's prompt, the position is never read, kept or sent, and `CoinitAddressMock` returns a made-up address the customer can edit. Submit needs a saved address. Foreign tax answers are saved only at submit.
 - The page shows a link `.../open-account#resume=<reference>.<code>` and the browser remembers the same two values. Only a hash of the code is stored on the Lead. A signed-in customer also gets their own latest unfinished application. The ID number is shown again only masked.
 - Back office: Leads, list view "CoinIT applications" (field access is in the `CoinIT_Bank_Demo` permission set).
 - Unfinished applications are deleted 30 days after the last save, once the daily job is scheduled: `sf apex run -f scripts/7-schedule-cleanup.apex -o <org>`.
@@ -21,7 +22,7 @@ Jobs branch from `dev`. Check a change with `scripts/validate.sh` (does not chan
 
 ## Release
     sf project deploy start -o fsc-demo --dry-run
-    sf project deploy start -o fsc-demo --test-level RunSpecifiedTests --tests CoinitBankController_Test --tests CoinitApplicationController_Test --tests CoinitResumeEmail_Test --tests CoinitApplicationCleanup_Test
+    sf project deploy start -o fsc-demo --test-level RunSpecifiedTests --tests CoinitBankController_Test --tests CoinitApplicationController_Test --tests CoinitAddressMock_Test --tests CoinitResumeEmail_Test --tests CoinitApplicationCleanup_Test
     sf community publish --name "CoinIT Bank" -o fsc-demo
 
 ## New org
