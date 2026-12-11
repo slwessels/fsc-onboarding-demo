@@ -141,8 +141,9 @@
                         <template lwc:if={saYes}>
                             <ol class="steps-bar" aria-label="Progress">
                                 <li class={step1Class}><span class="dot">1</span>About you</li>
-                                <li class={step2Class}><span class="dot">2</span>South African tax</li>
-                                <li class={step3Class}><span class="dot">3</span>Foreign tax</li>
+                                <li class={step2Class}><span class="dot">2</span>Where you live</li>
+                                <li class={step3Class}><span class="dot">3</span>South African tax</li>
+                                <li class={step4Class}><span class="dot">4</span>Foreign tax</li>
                             </ol>
 
                             <form onsubmit={handleSubmit}>
@@ -190,10 +191,13 @@
                                 </template>
 
                                 <template lwc:if={isStep2}>
+                                    <c-coinit-address address={address} onchange={handleAddress}></c-coinit-address>
+                                </template>
+                                <template lwc:if={isStep3}>
                                     <h2>South African tax</h2>
                                     <p class="hint">Banks must ask this under the Common Reporting Standard (CRS). In this demo the tax lookup is simulated: no real service is called and no real tax number exists.</p>
                                 </template>
-                                <template lwc:if={isStep3}>
+                                <template lwc:if={isStep4}>
                                     <h2>Foreign tax obligations</h2>
                                     <p class="hint">Banks must ask this under FATCA (United States) and CRS. Tell us if you pay tax anywhere else. In this demo the lookup is simulated.</p>
                                     <fieldset class="question">
@@ -282,7 +286,7 @@
                                     </template>
                                 </div>
                             </template>
-                                <template lwc:if={isStep3}>
+                                <template lwc:if={isStep4}>
                                     <template lwc:if={canAddCountry}><button type="button" class="btn btn-line add" onclick={addCountry}>Add another country</button></template>
                                     <label class="confirm">
                                         <input type="checkbox" required checked={declared} onchange={handleDeclared} />
@@ -295,6 +299,13 @@
                                     </div>
                                 </template>
                                 <template lwc:if={isStep2}>
+                                    <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
+                                    <div class="nav-row">
+                                        <button type="button" class="btn btn-line" onclick={goBack}>Back</button>
+                                        <button type="button" class="btn btn-dark" disabled={busy} onclick={goNext}>{nextLabel}</button>
+                                    </div>
+                                </template>
+                                <template lwc:if={isStep3}>
                                     <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
                                     <div class="nav-row">
                                         <button type="button" class="btn btn-line" onclick={goBack}>Back</button>
