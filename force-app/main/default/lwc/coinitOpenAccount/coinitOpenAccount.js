@@ -19,6 +19,7 @@ const SA_ROW = { id: 'sa', country: 'South Africa' };
 const US_ROW = { id: 'us', country: 'United States' };
 const BLANK = { firstName: '', lastName: '', email: '', mobile: '', idNumber: '', accountType: 'Everyday' };
 const REVIEW = 5;
+const LINK_PROBLEM = 'We could not open that link. It may be wrong, or the application may have expired. You can start a new application below.';
 const NOT_GIVEN = 'Not given';
 const NO_PREVIEW = 'Saved. No preview after you reopen, to protect your ID number.';
 const REASONS = {
@@ -30,6 +31,14 @@ const REASONS = {
 // Whatever is stored, only the last four digits of a tax number are ever put on the review.
 function maskTax(value) {
     return '******' + String(value).split(' ')[0].replace(/\D/g, '').slice(-4);
+}
+
+// A random key for one start. If the reply is lost and the customer presses Next again, the same key makes the server
+// give back the same application instead of a second one.
+function newStartKey() {
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 function item(label, value) {
@@ -66,6 +75,10 @@ export default class CoinitOpenAccount extends LightningElement {
     photos = {};
     done = false;
     busy = false;
+    photoBusy = false; // a photo is being shrunk or sent
+    startKey = '';
+    linkText = LINK_PROBLEM;
+    linkFallback = false;
     error;
     idError;
     reference = '';
@@ -91,6 +104,23 @@ export default class CoinitOpenAccount extends LightningElement {
         window.removeEventListener('hashchange', this.hashListener);
     }
 
+    // The server answers a bad try with a plain message instead of an error, so that it can count wrong codes.
+    async openApplication(reference, code) {
+        const data = await resumeApplication({ reference, code });
+        if (data.problem) {
+            throw { problemText: data.problem };
+        }
+        return data;
+    }
+
+    get locked() {
+        return this.busy || this.photoBusy;
+    }
+
+    handleDocumentBusy(event) {
+        this.photoBusy = event.detail.busy;
+    }
+
     // ----- save and resume -----
     // On load: the link first, then what this browser remembers, then a signed-in customer's own application.
     async restore() {
@@ -107,7 +137,7 @@ export default class CoinitOpenAccount extends LightningElement {
         let found = false;
         if (stored) {
             try {
-                const data = await resumeApplication(stored);
+                const data = await this.openApplication(stored.reference, stored.code);
                 if (generation !== this.generation) {
                     return;
                 }
@@ -144,29 +174,50 @@ export default class CoinitOpenAccount extends LightningElement {
         }
         this.reset();
         const generation = this.generation;
-        if (!match) {
-            this.linkProblem = true;
-            this.clearHash();
-            return;
-        }
         this.loading = true;
-        try {
-            const data = await resumeApplication({ reference: match[1], code: match[2] });
-            if (generation !== this.generation) {
+        let problem = LINK_PROBLEM;
+        if (match) {
+            try {
+                const data = await this.openApplication(match[1], match[2]);
+                if (generation !== this.generation) {
+                    return;
+                }
+                this.apply(data, match[2]);
+                // Take the secret out of the address bar, but only once this browser has its own copy.
+                if (this.alreadySubmitted || this.readStore()?.code === match[2]) {
+                    this.clearHash();
+                }
+                this.loading = false;
                 return;
+            } catch (e) {
+                if (generation !== this.generation) {
+                    return;
+                }
+                problem = e?.problemText ?? LINK_PROBLEM;
             }
-            this.apply(data, match[2]);
-            // Take the secret out of the address bar, but only once this browser has its own copy.
-            if (this.alreadySubmitted || this.readStore()?.code === match[2]) {
-                this.clearHash();
-            }
-        } catch (e) {
-            if (generation !== this.generation) {
-                return;
-            }
-            this.linkProblem = true;
-            this.clearHash();
         }
+        // A bad link falls back to the application this browser already has, and says so.
+        const stored = this.readStore();
+        if (stored && !(match && stored.reference === match[1] && stored.code === match[2])) {
+            try {
+                const data = await this.openApplication(stored.reference, stored.code);
+                if (generation !== this.generation) {
+                    return;
+                }
+                this.apply(data, stored.code);
+                this.linkFallback = true;
+                this.clearHash();
+                this.loading = false;
+                return;
+            } catch (e) {
+                if (generation !== this.generation) {
+                    return;
+                }
+            }
+        }
+        this.linkText = problem;
+        this.linkProblem = true;
+        this.clearHash();
         this.loading = false;
     }
 
@@ -319,6 +370,10 @@ export default class CoinitOpenAccount extends LightningElement {
         this.maskedId = '';
         this.restored = false;
         this.linkProblem = false;
+        this.linkText = LINK_PROBLEM;
+        this.linkFallback = false;
+        this.photoBusy = false;
+        this.startKey = '';
         this.alreadySubmitted = false;
         this.copyMessage = '';
     }
@@ -504,7 +559,7 @@ export default class CoinitOpenAccount extends LightningElement {
     async goNext() {
         this.error = undefined;
         this.idError = undefined;
-        if (this.busy || !this.formIsValid()) {
+        if (this.busy || this.photoBusy || !this.formIsValid()) {
             return;
         }
         if (this.step === 1) {
@@ -556,6 +611,7 @@ export default class CoinitOpenAccount extends LightningElement {
                 });
             }
             if (generation === this.generation) {
+                this.photoBusy = false;
                 this.step = this.editing ? REVIEW : this.step + 1;
                 if (this.step === REVIEW) {
                     this.openReview();
@@ -588,12 +644,14 @@ export default class CoinitOpenAccount extends LightningElement {
         } else {
             // The marketing link may carry ?channel=Email; Apex keeps it only if it is one of the six known names.
             const channel = new URLSearchParams(window.location.search).get('channel');
-            const started = await startApplication({ ...fields, channel });
+            this.startKey = this.startKey || newStartKey();
+            const started = await startApplication({ ...fields, channel, startKey: this.startKey });
             if (generation !== this.generation) {
                 return;
             }
             this.reference = started.reference;
             this.resumeCode = started.resumeCode;
+            this.startKey = '';
             this.remember();
         }
         if (this.form.idNumber) {
@@ -615,7 +673,11 @@ export default class CoinitOpenAccount extends LightningElement {
     }
 
     goBack() {
+        if (this.locked) {
+            return;
+        }
         this.error = undefined;
+        this.photoBusy = false;
         this.step = Math.max(1, this.step - 1);
     }
 
@@ -672,7 +734,7 @@ export default class CoinitOpenAccount extends LightningElement {
     }
 
     handleEdit(event) {
-        if (this.busy) {
+        if (this.locked) {
             return;
         }
         this.declared = false;

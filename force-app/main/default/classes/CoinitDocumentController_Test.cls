@@ -10,7 +10,7 @@ private class CoinitDocumentController_Test {
 
     // Call inside System.runAs(guest()).
     private static CoinitApplicationController.Started start() {
-        return CoinitApplicationController.start('Thandi', 'Demo', 'doc@example.com', '0825550101', '9004129999085', 'Everyday', false, false, null);
+        return CoinitApplicationController.start('Thandi', 'Demo', 'doc@example.com', '0825550101', '9004129999085', 'Everyday', false, false, null, null);
     }
 
     private static void uploadId(CoinitApplicationController.Started a) {
@@ -102,12 +102,12 @@ private class CoinitDocumentController_Test {
         Assert.areEqual('4 Sample Lane, Demo Park, Sampleton, 0001', saved.Proof_Address_Read__c);
         System.runAs(guest()) {
             Assert.areEqual(CoinitAddressMock.MISMATCH, uploadProof(a, 'my-MisMatch.jpg', CoinitDocumentController.today(), TYPED).readAddress);
-            Assert.areEqual(CoinitAddressMock.NOT_TYPED, uploadProof(a, 'bill.png', CoinitDocumentController.today(), null).readAddress);
-            Assert.areEqual(CoinitAddressMock.NOT_TYPED, uploadProof(a, 'bill.png', CoinitDocumentController.today(), 'not json').readAddress);
+            Assert.isNull(uploadProof(a, 'bill.png', CoinitDocumentController.today(), null).readAddress);
+            Assert.isNull(uploadProof(a, 'bill.png', CoinitDocumentController.today(), 'not json').readAddress);
             CoinitDocumentController.Status status = CoinitDocumentController.status(a.reference, a.resumeCode);
             Assert.isTrue(status.hasAddress);
             Assert.isFalse(status.hasId);
-            Assert.areEqual(CoinitAddressMock.NOT_TYPED, status.readAddress);
+            Assert.isNull(status.readAddress);
             Assert.areEqual('Bill', status.proofType);
             Assert.areEqual(CoinitDocumentController.today(), status.proofDate);
         }
@@ -196,5 +196,66 @@ private class CoinitDocumentController_Test {
         Test.stopTest();
 
         Assert.areEqual(0, [SELECT COUNT() FROM Attachment WHERE ParentId = :applicant WITH SYSTEM_MODE]);
+    }
+
+    @IsTest
+    static void aProofAddedBeforeTheAddressGetsNoPlaceholderAndNoFalseMismatch() {
+        CoinitApplicationController.Started a;
+        System.runAs(guest()) {
+            a = start();
+            uploadId(a);
+            uploadProof(a, 'bill.png', CoinitDocumentController.today(), null);
+        }
+        Assert.isNull(lead(a.reference).Proof_Address_Read__c);
+        System.runAs(guest()) {
+            CoinitApplicationController.saveAddress(a.reference, a.resumeCode, '4 Sample Lane', 'Demo Park', 'Sampleton', 'Gauteng', '0001');
+        }
+        Assert.areEqual('4 Sample Lane, Demo Park, Sampleton, Gauteng, 0001', lead(a.reference).Proof_Address_Read__c);
+        Assert.areEqual('match', CoinitIdCheckController.getView(lead(a.reference).Id).addressResult);
+    }
+
+    @IsTest
+    static void anOldPlaceholderReadIsReplacedWhenTheAddressIsSaved() {
+        CoinitApplicationController.Started a;
+        System.runAs(guest()) {
+            a = start();
+            uploadProof(a, 'bill.png', CoinitDocumentController.today(), TYPED);
+        }
+        Lead l = lead(a.reference);
+        l.Proof_Address_Read__c = CoinitAddressMock.NOT_TYPED;
+        update as system l;
+        System.runAs(guest()) {
+            CoinitApplicationController.saveAddress(a.reference, a.resumeCode, '4 Sample Lane', 'Demo Park', 'Sampleton', 'Gauteng', '0001');
+        }
+        Assert.areEqual('4 Sample Lane, Demo Park, Sampleton, Gauteng, 0001', lead(a.reference).Proof_Address_Read__c);
+    }
+
+    @IsTest
+    static void aMismatchReadIsKeptWhenTheAddressIsSaved() {
+        CoinitApplicationController.Started a;
+        System.runAs(guest()) {
+            a = start();
+            uploadProof(a, 'mismatch.png', CoinitDocumentController.today(), null);
+            CoinitApplicationController.saveAddress(a.reference, a.resumeCode, '4 Sample Lane', 'Demo Park', 'Sampleton', 'Gauteng', '0001');
+        }
+        Assert.areEqual(CoinitAddressMock.MISMATCH, lead(a.reference).Proof_Address_Read__c);
+    }
+
+    @IsTest
+    static void missingPhotosAreNamed() {
+        CoinitApplicationController.Started a;
+        System.runAs(guest()) {
+            a = start();
+        }
+        Id leadId = lead(a.reference).Id;
+        Assert.areEqual('Please add your ID photo and your proof of address before you submit.', CoinitDocumentController.missingPhotos(leadId));
+        System.runAs(guest()) {
+            uploadId(a);
+        }
+        Assert.areEqual('Please add your proof of address before you submit.', CoinitDocumentController.missingPhotos(leadId));
+        System.runAs(guest()) {
+            uploadProof(a, 'bill.png', CoinitDocumentController.today(), TYPED);
+        }
+        Assert.isNull(CoinitDocumentController.missingPhotos(leadId));
     }
 }

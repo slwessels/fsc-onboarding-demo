@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Resume_Fail_Count__c</fullName>
+    <label>Resume Fail Count</label>
+    <description>Wrong resume codes tried for this application since the last good open or pause. Limits guessing without using an IP address.</description>
+    <type>Number</type>
+    <precision>3</precision>
+    <scale>0</scale>
+    <defaultValue>0</defaultValue>
+</CustomField>

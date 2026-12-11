@@ -13,11 +13,39 @@ private class CoinitApplicationController_Test {
     }
 
     private static CoinitApplicationController.Started begin(String email) {
-        return CoinitApplicationController.start('Thandi', 'Example', email, '082 555 0101', ID, 'Savings', true, true, null);
+        return CoinitApplicationController.start('Thandi', 'Example', email, '082 555 0101', ID, 'Savings', true, true, null, null);
     }
 
     private static void giveAddress(CoinitApplicationController.Started started) {
         CoinitApplicationController.saveAddress(started.reference, started.resumeCode, '12 Example Street', 'Sampleville', 'Cape Town', 'Western Cape', '8001');
+    }
+
+    // Runs without sharing, so it also works inside a guest run, where a Lead cannot be seen.
+    private without sharing class Sys {
+        // The two photos a submit needs, put straight on the Lead.
+        void addPhotos(String reference) {
+            Id leadId = [SELECT Id FROM Lead WHERE Application_Ref__c = :reference WITH SYSTEM_MODE].Id;
+            if ([SELECT COUNT() FROM Attachment WHERE ParentId = :leadId WITH SYSTEM_MODE] == 0) {
+                insert as system new List<Attachment>{
+                    new Attachment(ParentId = leadId, Name = 'id.png', Description = 'ID document', Body = Blob.valueOf('x')),
+                    new Attachment(ParentId = leadId, Name = 'proof.png', Description = 'Proof of address', Body = Blob.valueOf('x'))
+                };
+            }
+        }
+
+        void setPhotos(String reference, List<String> descriptions) {
+            Id leadId = [SELECT Id FROM Lead WHERE Application_Ref__c = :reference WITH SYSTEM_MODE].Id;
+            delete as system [SELECT Id FROM Attachment WHERE ParentId = :leadId WITH SYSTEM_MODE];
+            List<Attachment> added = new List<Attachment>();
+            for (String description : descriptions) {
+                added.add(new Attachment(ParentId = leadId, Name = 'p.png', Description = description, Body = Blob.valueOf('x')));
+            }
+            insert as system added;
+        }
+    }
+
+    private static void addPhotos(String reference) {
+        new Sys().addPhotos(reference);
     }
 
     private static Lead leadFor(String reference) {
@@ -35,7 +63,10 @@ private class CoinitApplicationController_Test {
     private static List<String> refusals(String reference, String code) {
         List<String> messages = new List<String>();
         try {
-            CoinitApplicationController.resume(reference, code);
+            CoinitApplicationController.Saved opened = CoinitApplicationController.resume(reference, code);
+            if (opened.problem != null) {
+                messages.add(opened.problem);
+            }
         } catch (AuraHandledException e) {
             messages.add(e.getMessage());
         }
@@ -76,6 +107,7 @@ private class CoinitApplicationController_Test {
             giveAddress(started);
             CoinitApplicationController.saveSouthAfricanTax(started.reference, started.resumeCode, SA_ROW);
             resumed = CoinitApplicationController.resume(started.reference, started.resumeCode);
+            addPhotos(started.reference);
             submitted = CoinitApplicationController.submit(started.reference, started.resumeCode, false, ROWS, true);
         }
 
@@ -122,13 +154,14 @@ private class CoinitApplicationController_Test {
         CoinitApplicationController.Started started;
         System.runAs(guestUser()) {
             // Impossible date.
-            started = CoinitApplicationController.start('Thandi', 'Example', 'loose@example.com', '0825550101', '901332 9999 087', 'Savings', false, false, null);
+            started = CoinitApplicationController.start('Thandi', 'Example', 'loose@example.com', '0825550101', '901332 9999 087', 'Savings', false, false, null, null);
         }
         Assert.areEqual('9013329999087', leadFor(started.reference).ID_Number__c);
         System.runAs(guestUser()) {
             // Wrong check digit.
             CoinitApplicationController.saveAboutYou(started.reference, started.resumeCode, 'Thandi', 'Example', 'loose@example.com', '0825550101', '9004129999086', 'Savings', false, false);
             giveAddress(started);
+            addPhotos(started.reference);
             CoinitApplicationController.submit(started.reference, started.resumeCode, false, ROWS, true);
         }
         Lead done = leadFor(started.reference);
@@ -168,6 +201,7 @@ private class CoinitApplicationController_Test {
         System.runAs(guestUser()) {
             started = begin('done@example.com');
             giveAddress(started);
+            addPhotos(started.reference);
             CoinitApplicationController.submit(started.reference, started.resumeCode, false, ROWS, true);
             resumed = CoinitApplicationController.resume(started.reference, started.resumeCode);
             messages = refusals(started.reference, started.resumeCode);
@@ -222,7 +256,7 @@ private class CoinitApplicationController_Test {
                 new List<String>{ 'T', 'bad@example.com', '0825550101', '', 'Savings' },
                 new List<String>{ 'T', 'bad@example.com', '0825550101', ID, 'Gold' } }) {
                 try {
-                    CoinitApplicationController.start(bad[0], 'E', bad[1], bad[2], bad[3], bad[4], false, false, null);
+                    CoinitApplicationController.start(bad[0], 'E', bad[1], bad[2], bad[3], bad[4], false, false, null, null);
                 } catch (AuraHandledException e) {
                     rejected++;
                 }
@@ -240,6 +274,7 @@ private class CoinitApplicationController_Test {
                 new List<Object>{ null, ROWS, true }, new List<Object>{ false, '[]', true }, new List<Object>{ false, 'x', true },
                 new List<Object>{ false, ROWS, false }, new List<Object>{ true, ROWS, true } }) {
                 try {
+                    addPhotos(started.reference);
                     CoinitApplicationController.submit(started.reference, started.resumeCode, (Boolean) bad[0], (String) bad[1], (Boolean) bad[2]);
                 } catch (AuraHandledException e) {
                     rejected++;
@@ -280,6 +315,7 @@ private class CoinitApplicationController_Test {
             Assert.areEqual('3 Example Lane', withAddress.street);
             Assert.areEqual('4001', withAddress.postalCode);
             Assert.areEqual(3, withAddress.step);
+            addPhotos(withAddress.reference);
             CoinitApplicationController.submit(withAddress.reference, withAddress.resumeCode, false, ROWS, true);
             Assert.isNull(CoinitApplicationController.resumeMine(), 'submitted applications are not resumed');
         }
@@ -340,6 +376,7 @@ private class CoinitApplicationController_Test {
         System.runAs(guestUser()) {
             started = begin('noaddress@example.com');
             try {
+                addPhotos(started.reference);
                 CoinitApplicationController.submit(started.reference, started.resumeCode, false, ROWS, true);
             } catch (AuraHandledException e) {
                 refused = e.getMessage();
@@ -523,11 +560,13 @@ private class CoinitApplicationController_Test {
         System.runAs(guestUser()) {
             a = beginToForeign('single@example.com');
             CoinitApplicationController.saveForeignTax(a.reference, a.resumeCode, false, '[]');
+            addPhotos(a.reference);
             submitted = CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
         }
         Lead first = leadFor(a.reference);
         System.runAs(guestUser()) {
             try {
+                addPhotos(a.reference);
                 CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
             } catch (AuraHandledException e) {
                 refused = true;
@@ -557,8 +596,9 @@ private class CoinitApplicationController_Test {
     private static CoinitApplicationController.Started submitAsGuest(String email, String accountType, String idNumber) {
         CoinitApplicationController.Started a;
         System.runAs(guestUser()) {
-            a = CoinitApplicationController.start('Thandi', 'Example', email, '082 555 0101', idNumber, accountType, true, true, null);
+            a = CoinitApplicationController.start('Thandi', 'Example', email, '082 555 0101', idNumber, accountType, true, true, null, null);
             giveAddress(a);
+            addPhotos(a.reference);
             CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
         }
         return a;
@@ -567,7 +607,7 @@ private class CoinitApplicationController_Test {
     private static String channelStored(String channel, String email) {
         CoinitApplicationController.Started a;
         System.runAs(guestUser()) {
-            a = CoinitApplicationController.start('Thandi', 'Example', email, '082 555 0101', ID, 'Savings', false, false, channel);
+            a = CoinitApplicationController.start('Thandi', 'Example', email, '082 555 0101', ID, 'Savings', false, false, channel, null);
         }
         return [SELECT Source_Channel__c FROM Lead WHERE Application_Ref__c = :a.reference WITH SYSTEM_MODE].Source_Channel__c;
     }
@@ -649,6 +689,7 @@ private class CoinitApplicationController_Test {
         System.runAs(demoCustomer()) {
             a = begin('customerform@example.com');
             giveAddress(a);
+            addPhotos(a.reference);
             CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
         }
         Assert.areEqual(1, formsFor(leadFor(a.reference).Id).size());
@@ -675,6 +716,7 @@ private class CoinitApplicationController_Test {
         Boolean refused = false;
         System.runAs(guestUser()) {
             try {
+                addPhotos(a.reference);
                 CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
             } catch (AuraHandledException e) {
                 refused = true;
@@ -700,6 +742,7 @@ private class CoinitApplicationController_Test {
         Id leadId = leadFor(a.reference).Id;
         insert as system new ApplicationForm(LeadId = leadId, UsageType = 'DepositOrigination');
         System.runAs(guestUser()) {
+            addPhotos(a.reference);
             CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
         }
         Assert.areEqual(1, formsFor(leadId).size());
@@ -741,6 +784,7 @@ private class CoinitApplicationController_Test {
             update owner;
         }
         System.runAs(guestUser()) {
+            addPhotos(a.reference);
             CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
         }
         Lead done = [SELECT Status, Application_Status__c, Application_Form_Error__c FROM Lead WHERE Id = :leadId WITH SYSTEM_MODE];
@@ -750,5 +794,140 @@ private class CoinitApplicationController_Test {
         Assert.isTrue(done.Application_Form_Error__c.startsWith('Application form not made'), done.Application_Form_Error__c);
         Assert.isFalse(done.Application_Form_Error__c.contains(ID), 'no ID number in the log');
         Assert.areEqual(0, formsFor(leadId).size());
+    }
+
+    private static void completeAllScreens(CoinitApplicationController.Started a) {
+        giveAddress(a);
+        CoinitApplicationController.saveSouthAfricanTax(a.reference, a.resumeCode, SA_ROW);
+        CoinitApplicationController.saveForeignTax(a.reference, a.resumeCode, false, '[]');
+    }
+
+    @IsTest
+    static void submitIsRefusedOnTheServerWithoutBothPhotos() {
+        CoinitApplicationController.Started a;
+        List<String> messages = new List<String>();
+        System.runAs(guestUser()) {
+            a = begin('nophoto@example.com');
+            completeAllScreens(a);
+            List<List<String>> have = new List<List<String>>{ new List<String>(), new List<String>{ 'ID document' }, new List<String>{ 'Proof of address' } };
+            for (List<String> photos : have) {
+                new Sys().setPhotos(a.reference, photos);
+                try {
+                    CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
+                    Assert.fail('should be refused');
+                } catch (AuraHandledException e) {
+                    messages.add(e.getMessage());
+                }
+            }
+        }
+        Assert.areEqual('Please add your ID photo and your proof of address before you submit.', messages[0]);
+        Assert.areEqual('Please add your proof of address before you submit.', messages[1]);
+        Assert.areEqual('Please add your ID photo before you submit.', messages[2]);
+        Assert.areEqual('In progress', leadFor(a.reference).Application_Status__c);
+        System.runAs(guestUser()) {
+            new Sys().setPhotos(a.reference, new List<String>{ 'ID document', 'Proof of address' });
+            Assert.areEqual(a.reference, CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true));
+        }
+    }
+
+    @IsTest
+    static void aRepeatedStartWithTheSameKeyMakesOneApplication() {
+        String key = 'abcdef0123456789abcdef0123456789';
+        Integer before = applications();
+        CoinitApplicationController.Started first;
+        CoinitApplicationController.Started second;
+        System.runAs(guestUser()) {
+            first = CoinitApplicationController.start('Thandi', 'Example', 'key@example.com', '082 555 0101', ID, 'Savings', false, false, null, key);
+            // The reply was lost; the page sends it again, with a changed name.
+            second = CoinitApplicationController.start('Thandi', 'Changed', 'key@example.com', '082 555 0101', '', 'Savings', false, false, null, key);
+            Assert.areEqual(first.reference, second.reference);
+            Assert.areEqual(first.resumeCode, second.resumeCode);
+            // The code still opens it.
+            Assert.areEqual('Changed', CoinitApplicationController.resume(first.reference, first.resumeCode).lastName);
+        }
+        Assert.areEqual(before + 1, applications());
+        Lead l = leadFor(first.reference);
+        Assert.areNotEqual(key, l.Resume_Code_Hash__c);
+        Assert.areEqual(1, [SELECT COUNT() FROM Lead WHERE Start_Key_Hash__c != null AND Start_Key_Hash__c != :key WITH SYSTEM_MODE]);
+        // A different key, or none or a bad one, is a new application.
+        System.runAs(guestUser()) {
+            CoinitApplicationController.start('Thandi', 'Example', 'key@example.com', '082 555 0101', ID, 'Savings', false, false, null, 'fedcba9876543210fedcba9876543210');
+            CoinitApplicationController.start('Thandi', 'Example', 'key@example.com', '082 555 0101', ID, 'Savings', false, false, null, 'not a key');
+            CoinitApplicationController.start('Thandi', 'Example', 'key@example.com', '082 555 0101', ID, 'Savings', false, false, null, null);
+        }
+        Assert.areEqual(before + 4, applications());
+    }
+
+    @IsTest
+    static void aRepeatedStartIsRefusedOnceTheApplicationIsSubmitted() {
+        String key = '00112233445566778899aabbccddeeff';
+        CoinitApplicationController.Started first;
+        System.runAs(guestUser()) {
+            first = CoinitApplicationController.start('Thandi', 'Example', 'key2@example.com', '082 555 0101', ID, 'Savings', false, false, null, key);
+            completeAllScreens(first);
+            addPhotos(first.reference);
+            CoinitApplicationController.submit(first.reference, first.resumeCode, false, ROWS, true);
+            try {
+                CoinitApplicationController.start('Thandi', 'Example', 'key2@example.com', '082 555 0101', ID, 'Savings', false, false, null, key);
+                Assert.fail('should be refused');
+            } catch (AuraHandledException e) {
+                Assert.isNotNull(e.getMessage());
+            }
+        }
+    }
+
+    @IsTest
+    static void resumeIsPausedAfterFiveWrongCodesForOneApplication() {
+        CoinitApplicationController.Started a;
+        CoinitApplicationController.Started other;
+        System.runAs(guestUser()) {
+            a = begin('limit@example.com');
+            other = begin('other@example.com');
+            for (Integer i = 1; i <= CoinitApplicationController.MAX_FAILS; i++) {
+                CoinitApplicationController.Saved bad = CoinitApplicationController.resume(a.reference, 'wrong' + i);
+                Assert.isNotNull(bad.problem);
+                Assert.isNull(bad.reference);
+            }
+            // The right code is refused too while the pause lasts, with a different plain message.
+            CoinitApplicationController.Saved paused = CoinitApplicationController.resume(a.reference, a.resumeCode);
+            Assert.isTrue(paused.problem.contains('15 minutes'));
+            Assert.isNull(paused.reference);
+            // Another application is not affected.
+            Assert.areEqual(other.reference, CoinitApplicationController.resume(other.reference, other.resumeCode).reference);
+        }
+        // The pause ends 15 minutes after the last wrong code.
+        Lead l = leadFor(a.reference);
+        update as system new Lead(Id = l.Id, Resume_Fail_At__c = System.now().addMinutes(-CoinitApplicationController.PAUSE_MINUTES - 1));
+        System.runAs(guestUser()) {
+            Assert.areEqual(a.reference, CoinitApplicationController.resume(a.reference, a.resumeCode).reference);
+            // A good open starts the count again.
+            for (Integer i = 1; i < CoinitApplicationController.MAX_FAILS; i++) {
+                CoinitApplicationController.resume(a.reference, 'wrong' + i);
+            }
+            Assert.areEqual(a.reference, CoinitApplicationController.resume(a.reference, a.resumeCode).reference);
+        }
+        Assert.areEqual(0, [SELECT Resume_Fail_Count__c FROM Lead WHERE Application_Ref__c = :a.reference WITH SYSTEM_MODE].Resume_Fail_Count__c);
+    }
+
+    @IsTest
+    static void oldWrongCodesDoNotCountAfterThePause() {
+        CoinitApplicationController.Started a;
+        System.runAs(guestUser()) {
+            a = begin('old@example.com');
+            CoinitApplicationController.resume(a.reference, 'wrong');
+        }
+        update as system new Lead(Id = leadFor(a.reference).Id, Resume_Fail_Count__c = 4, Resume_Fail_At__c = System.now().addMinutes(-60));
+        System.runAs(guestUser()) {
+            CoinitApplicationController.resume(a.reference, 'wrong');
+            Assert.areEqual(a.reference, CoinitApplicationController.resume(a.reference, a.resumeCode).reference);
+        }
+    }
+
+    @IsTest
+    static void aBadReferenceGivesAPlainProblemAndNoError() {
+        System.runAs(guestUser()) {
+            Assert.isNotNull(CoinitApplicationController.resume('CI-2000-000000', 'x').problem);
+            Assert.isNotNull(CoinitApplicationController.resume(null, null).problem);
+        }
     }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Resume_Fail_At__c</fullName>
+    <label>Resume Last Fail At</label>
+    <description>When the last wrong resume code was tried for this application.</description>
+    <type>DateTime</type>
+</CustomField>
