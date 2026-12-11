@@ -9,17 +9,13 @@ import resumeMine from '@salesforce/apex/CoinitApplicationController.resumeMine'
 import submitApplication from '@salesforce/apex/CoinitApplicationController.submit';
 import joinWaitingList from '@salesforce/apex/CoinitBankController.joinWaitingList';
 import lookupTax from '@salesforce/apex/CoinitTaxLookupService.lookup';
-import uploadDocument from '@salesforce/apex/CoinitDocumentController.upload';
+import documentStatus from '@salesforce/apex/CoinitDocumentController.status';
 
 // Where this browser remembers an unfinished application: only its reference and resume code.
 const STORE_KEY = 'coinitApplication';
 const LINK = /^#resume=(CI-\d{4}-\d{6})\.([0-9a-f]{64})$/;
 const SA_ROW = { id: 'sa', country: 'South Africa' };
 const US_ROW = { id: 'us', country: 'United States' };
-const DOC_TYPES = [
-    { value: 'ID document', text: 'ID card, smart card or passport photo page' },
-    { value: 'Proof of address', text: 'A recent bill or bank statement' }
-];
 const BLANK = { firstName: '', lastName: '', email: '', mobile: '', idNumber: '', accountType: 'Everyday' };
 
 // South African ID numbers carry a Luhn check digit.
@@ -78,10 +74,6 @@ export default class CoinitOpenAccount extends LightningElement {
     generation = 0;
     waitlisted = false;
     waitError;
-    docType = 'ID document';
-    uploading = false;
-    uploadError;
-    uploads = [];
 
     connectedCallback() {
         this.hashListener = () => this.openFromHash();
@@ -204,6 +196,27 @@ export default class CoinitOpenAccount extends LightningElement {
         this.step = Math.min(Math.max(data.step || 1, 1), 4);
         this.restored = true;
         this.remember();
+        if (this.step > 1) {
+            this.requireDocuments();
+        }
+    }
+
+    // An application without a document goes back to the screen that asks for it.
+    async requireDocuments() {
+        const generation = this.generation;
+        try {
+            const status = await documentStatus({ reference: this.reference, code: this.resumeCode });
+            if (generation !== this.generation) {
+                return;
+            }
+            if (!status.hasId) {
+                this.step = 1;
+            } else if (!status.hasAddress) {
+                this.step = Math.min(this.step, 2);
+            }
+        } catch (e) {
+            // Carry on where the application was.
+        }
     }
 
     // The saved South African answer: a confirmed masked number, or the reason there is none.
@@ -276,8 +289,6 @@ export default class CoinitOpenAccount extends LightningElement {
         this.linkProblem = false;
         this.alreadySubmitted = false;
         this.copyMessage = '';
-        this.uploads = [];
-        this.uploadError = undefined;
     }
 
     // The old application stays on the server until it expires.
@@ -458,6 +469,14 @@ export default class CoinitOpenAccount extends LightningElement {
                 this.idError = 'Please enter a South African mobile number, for example 082 555 0101.';
                 return;
             }
+            if (!this.template.querySelector('c-coinit-document').hasDocument) {
+                this.error = 'Please add a photo of your ID document.';
+                return;
+            }
+        }
+        if (this.step === 2 && !this.template.querySelector('c-coinit-document').hasDocument) {
+            this.error = 'Please add your proof of address.';
+            return;
         }
         if (this.step === 3) {
             const pending = this.rowsFor(this.selected.filter((row) => row.id === 'sa'));
@@ -473,6 +492,7 @@ export default class CoinitOpenAccount extends LightningElement {
                 await this.saveStepOne(generation);
             } else if (this.step === 2) {
                 await saveAddress({ reference: this.reference, code: this.resumeCode, ...this.address });
+                await this.sendDocument(generation, 'Your address is saved, but your proof of address is not. Please add it and press Next again.');
             } else if (this.step === 3) {
                 await saveSouthAfricanTax({
                     reference: this.reference,
@@ -518,6 +538,19 @@ export default class CoinitOpenAccount extends LightningElement {
         }
         if (this.form.idNumber) {
             this.maskedId = '*********' + this.form.idNumber.slice(-4);
+        }
+        // The application exists now, so a retry updates it and does not make another.
+        await this.sendDocument(generation, 'Your details are saved, but your ID photo is not. Please add it and press Next again.');
+    }
+
+    // Sends the photo on this screen if the server does not have it yet. We only move on once it does.
+    async sendDocument(generation, message) {
+        if (generation !== this.generation) {
+            return;
+        }
+        const photo = this.template.querySelector('c-coinit-document');
+        if (!(await photo.upload(this.reference, this.resumeCode))) {
+            throw { body: { message } };
         }
     }
 
@@ -725,56 +758,5 @@ export default class CoinitOpenAccount extends LightningElement {
         } finally {
             this.busy = false;
         }
-    }
-
-    // ----- documents: phone camera or file, shrunk before upload -----
-    get docTypes() {
-        return DOC_TYPES.map((t) => ({ ...t, checked: t.value === this.docType }));
-    }
-
-    get hasUploads() {
-        return this.uploads.length > 0;
-    }
-
-    handleDocType(event) {
-        this.docType = event.target.value;
-    }
-
-    async handleFile(event) {
-        const input = event.target;
-        const file = input.files && input.files[0];
-        if (!file) {
-            return;
-        }
-        this.uploading = true;
-        this.uploadError = undefined;
-        try {
-            const base64 = await this.shrink(file);
-            await uploadDocument({
-                reference: this.reference,
-                email: this.form.email,
-                docType: this.docType,
-                fileName: file.name,
-                base64
-            });
-            this.uploads = [...this.uploads, { key: `u${this.uploads.length}`, label: `${this.docType} added` }];
-        } catch (e) {
-            this.uploadError = e.body?.message ?? e.message ?? 'The upload did not work. Please try again.';
-        } finally {
-            this.uploading = false;
-            input.value = '';
-        }
-    }
-
-    // Resize to at most 1600 pixels and save as a JPEG so a phone photo uploads quickly.
-    async shrink(file) {
-        const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-        const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(bitmap.width * scale);
-        canvas.height = Math.round(bitmap.height * scale);
-        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-        return dataUrl.split(',')[1];
     }
 }

@@ -76,37 +76,6 @@
                             </template>
                             <p class="hint">This is a demo: nothing was sent and no account was created.</p>
                         </div>
-
-                        <div class="docs">
-                            <h2>Add your documents</h2>
-                            <p class="hint">Take a photo of your ID document, or choose a file. Use a clear, flat photo in good light. Demo: please do not upload a real ID.</p>
-                            <fieldset class="tiles">
-                                <legend class="legend">What are you adding?</legend>
-                                <template for:each={docTypes} for:item="type">
-                                    <label key={type.value} class="tile">
-                                        <input type="radio" name="docType" value={type.value} checked={type.checked} onchange={handleDocType} />
-                                        <span class="tile-body"><span class="tile-title">{type.value}</span><span class="tile-text">{type.text}</span></span>
-                                    </label>
-                                </template>
-                            </fieldset>
-                            <div class="lookup-actions">
-                                <label class="btn btn-dark file-btn">Take a photo
-                                    <input class="file-input" type="file" accept="image/*" capture="environment" onchange={handleFile} />
-                                </label>
-                                <label class="btn btn-line file-btn">Choose a file
-                                    <input class="file-input" type="file" accept="image/jpeg,image/png" onchange={handleFile} />
-                                </label>
-                            </div>
-                            <template lwc:if={uploading}><p class="working" role="status">Uploading…</p></template>
-                            <template lwc:if={uploadError}><p class="error" role="alert">{uploadError}</p></template>
-                            <template lwc:if={hasUploads}>
-                                <ul class="uploaded">
-                                    <template for:each={uploads} for:item="item">
-                                        <li key={item.key}><span class="tick" aria-hidden="true">&#10003;</span> {item.label}</li>
-                                    </template>
-                                </ul>
-                            </template>
-                        </div>
                     </template>
 
                     <template lwc:else>
@@ -185,13 +154,15 @@
                                             <span class="tile-body"><span class="tile-title">Savings</span><span class="tile-text">Put money aside for a goal</span></span>
                                         </label>
                                     </fieldset>
-                                    <p class="hint">When you press Next we save these details, including your ID number, and give you a reference. An unfinished application is deleted 30 days after it was last saved. This is a demo: use made-up details only.</p>
+                                    <c-coinit-document kind="id" reference={reference} code={resumeCode}></c-coinit-document>
+                                    <p class="hint">When you press Next we save these details, including your ID number and ID photo, and give you a reference. An unfinished application is deleted 30 days after it was last saved. This is a demo: use made-up details only.</p>
                                     <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
                                     <div class="nav-row"><button type="button" class="btn btn-dark" disabled={busy} onclick={goNext}>{nextLabel}</button></div>
                                 </template>
 
                                 <template lwc:if={isStep2}>
                                     <c-coinit-address address={address} onchange={handleAddress}></c-coinit-address>
+                                    <c-coinit-document kind="address" reference={reference} code={resumeCode} address={address}></c-coinit-document>
                                 </template>
                                 <template lwc:if={isStep3}>
                                     <h2>South African tax</h2>
