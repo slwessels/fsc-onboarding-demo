@@ -231,6 +231,20 @@ private class CoinitOnFileLookup_Test {
     }
 
     @IsTest
+    static void aBlankEmailNeverMatches() {
+        Lead l = applicant(REF, null);
+        save(l);
+        // The second request makes the reference be queried while the others carry no email.
+        List<CoinitOnFileLookup.Result> results = run(new List<CoinitOnFileLookup.Request>{
+            request(REF, 'null', true), request(REF, 'someone@example.com', true), request(REF, null, true),
+            request(REF, ' ', true), request(null, null, true) });
+        for (CoinitOnFileLookup.Result r : results) {
+            assertEmpty('NO_MATCH', r);
+        }
+        Assert.isNull(consentOn(l.Id).Reuse_Consent_At__c);
+    }
+
+    @IsTest
     static void noConsentMeansNoQueryAndNoWrite() {
         Lead l = save(applicant(REF, EMAIL));
         User u = otherUser();
