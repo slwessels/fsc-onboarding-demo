@@ -17,6 +17,7 @@
         <apexClass>CoinitBankController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses><apexClass>CoinitCeoMondayTab</apexClass><enabled>true</enabled></classAccesses>
     <fieldPermissions><field>Lead.Application_Form_Error__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Application_Status__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Application_Account_Type__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
@@ -48,4 +49,20 @@
     <fieldPermissions><field>Case.PEP_Associate__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Case.PEP_Details__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Case.Enhanced_Review_Required__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Source_Channel__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Is_Seed__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Started_On__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Days_To_Decision__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Campaign_Result__c.Channel__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Campaign_Result__c.Week_Start__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Campaign_Result__c.Impressions__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Campaign_Result__c.Clicks__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Campaign_Result__c.Signups_Started__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Campaign_Result__c.Spend_ZAR__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Seed_Customer_Base__c.Channel__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Seed_Customer_Base__c.Customers__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Seed_Customer_Base__c.Investment_Customers__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Campaign_Result__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
+    <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Seed_Customer_Base__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
+    <tabSettings><tab>CEO_Monday</tab><visibility>Visible</visibility></tabSettings>
 </PermissionSet>

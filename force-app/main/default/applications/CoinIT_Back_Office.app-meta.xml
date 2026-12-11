@@ -28,5 +28,6 @@
     <navType>Standard</navType>
     <tabs>standard-Lead</tabs>
     <tabs>standard-ApplicationForm</tabs>
+    <tabs>CEO_Monday</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

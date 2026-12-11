@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Dashboard xmlns="http://soap.sforce.com/2006/04/metadata">
+    <backgroundEndColor>#FFFFFF</backgroundEndColor>
+    <backgroundFadeDirection>Diagonal</backgroundFadeDirection>
+    <backgroundStartColor>#FFFFFF</backgroundStartColor>
+    <dashboardGridLayout>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>0</columnIndex>
+            <dashboardComponent>
+                
+                <gaugeMax>15</gaugeMax><gaugeMin>0</gaugeMin><indicatorBreakpoint1>5</indicatorBreakpoint1><indicatorBreakpoint2>10</indicatorBreakpoint2><indicatorHighColor>#54C254</indicatorHighColor><indicatorLowColor>#C25454</indicatorLowColor><indicatorMiddleColor>#C2C254</indicatorMiddleColor>
+                <componentType>Gauge</componentType>
+                <displayUnits>Auto</displayUnits>
+                <footer>Target 15 a week. Sales view and finance view both read this one report. Source: application data (Leads). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Approved_This_Week</report>
+                <title>One number: approved this week</title>
+            </dashboardComponent>
+            <rowIndex>0</rowIndex>
+            <rowSpan>6</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>4</columnIndex>
+            <dashboardComponent>
+                <chartAxisRange>Auto</chartAxisRange>
+                <componentType>Funnel</componentType>
+                <displayUnits>Auto</displayUnits>
+                <footer>Share of all started is in the report; drop-off is 100 percent minus it. Source: application data (Leads). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Funnel_and_Drop_Off</report>
+                <sortBy>RowValueDescending</sortBy>
+                <title>Funnel with drop-off</title>
+            </dashboardComponent>
+            <rowIndex>0</rowIndex>
+            <rowSpan>6</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>8</columnIndex>
+            <dashboardComponent>
+                <chartAxisRange>Auto</chartAxisRange>
+                <componentType>Line</componentType>
+                <displayUnits>Auto</displayUnits>
+                <footer>Falling over the weeks. Source: application data (Leads). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Days_to_Approve_by_Week</report>
+                <sortBy>RowLabelAscending</sortBy>
+                <title>Avg days to approve, by week</title>
+            </dashboardComponent>
+            <rowIndex>0</rowIndex>
+            <rowSpan>6</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>0</columnIndex>
+            <dashboardComponent>
+                <metricLabel>open more than 3 days</metricLabel>
+                <indicatorBreakpoint1>5</indicatorBreakpoint1><indicatorBreakpoint2>10</indicatorBreakpoint2><indicatorHighColor>#54C254</indicatorHighColor><indicatorLowColor>#C25454</indicatorLowColor><indicatorMiddleColor>#C2C254</indicatorMiddleColor>
+                <componentType>Metric</componentType>
+                <displayUnits>Auto</displayUnits>
+                <footer>Applications not yet approved that started over 3 days ago (the give-up line). Source: application data (Leads). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Open_Over_3_Days</report>
+                <title>Open more than 3 days</title>
+            </dashboardComponent>
+            <rowIndex>6</rowIndex>
+            <rowSpan>4</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>4</columnIndex>
+            <dashboardComponent>
+                <chartAxisRange>Auto</chartAxisRange>
+                <componentType>Bar</componentType>
+                <displayUnits>Auto</displayUnits>
+                <footer>Cost per approved account = this spend divided by approved accounts per channel (bar to the right). This dashboard joins the two reports. Source: simulated campaign data. Simulated demo data.</footer>
+                <report>CoinIT_Reports/Campaign_Spend_by_Channel</report>
+                <sortBy>RowValueDescending</sortBy>
+                <title>Campaign spend by channel (ZAR)</title>
+            </dashboardComponent>
+            <rowIndex>6</rowIndex>
+            <rowSpan>6</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>8</columnIndex>
+            <dashboardComponent>
+                <chartAxisRange>Auto</chartAxisRange>
+                <componentType>Bar</componentType>
+                <displayUnits>Auto</displayUnits>
+                <footer>Approved count per channel, the divisor for cost per approved. Source: application data (Leads). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Applications_by_Channel_and_Status</report>
+                <sortBy>RowValueDescending</sortBy>
+                <title>Applications by channel</title>
+            </dashboardComponent>
+            <rowIndex>6</rowIndex>
+            <rowSpan>6</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>0</columnIndex>
+            <dashboardComponent>
+                <metricLabel>of customers hold an investment product</metricLabel>
+                <indicatorBreakpoint1>5</indicatorBreakpoint1><indicatorBreakpoint2>10</indicatorBreakpoint2><indicatorHighColor>#54C254</indicatorHighColor><indicatorLowColor>#C25454</indicatorLowColor><indicatorMiddleColor>#C2C254</indicatorMiddleColor>
+                <componentType>Metric</componentType>
+                <displayUnits>Auto</displayUnits>
+                <footer>Computation: 14,000 of 100,000 customers hold an investment product = 14.0 percent (holders divided by all customers). Source: simulated customer base. Simulated demo data.</footer>
+                <report>CoinIT_Reports/Investment_Ready</report>
+                <title>Investment-ready: 14,000 of 100,000</title>
+            </dashboardComponent>
+            <rowIndex>10</rowIndex>
+            <rowSpan>4</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>4</columnIndex>
+            <dashboardComponent>
+                <chartAxisRange>Auto</chartAxisRange>
+                <componentType>Donut</componentType>
+                <displayUnits>Auto</displayUnits>
+                <footer>Share of approved with consent. Source: application data (Leads). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Consent_Panel</report>
+                <sortBy>RowValueDescending</sortBy>
+                <title>Consent: approved with WhatsApp</title>
+            </dashboardComponent>
+            <rowIndex>12</rowIndex>
+            <rowSpan>6</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>8</columnIndex>
+            <dashboardComponent>
+                <dashboardTableColumn><column>COMPANY</column></dashboardTableColumn>
+                <dashboardTableColumn><column>Lead.WhatsApp_Consent_At__c</column><sortBy>RowValueDescending</sortBy></dashboardTableColumn>
+                <indicatorBreakpoint1>5</indicatorBreakpoint1><indicatorBreakpoint2>10</indicatorBreakpoint2><indicatorHighColor>#54C254</indicatorHighColor><indicatorLowColor>#C25454</indicatorLowColor><indicatorMiddleColor>#C2C254</indicatorMiddleColor>
+                <componentType>Table</componentType>
+                <displayUnits>Auto</displayUnits>
+                <footer>Latest consent time first. Source: application data (Leads). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Consent_Panel</report>
+                <title>Latest consent given</title>
+            </dashboardComponent>
+            <rowIndex>12</rowIndex>
+            <rowSpan>6</rowSpan>
+        </dashboardGridComponents>
+        <numberOfColumns>12</numberOfColumns>
+        <rowHeight>36</rowHeight>
+    </dashboardGridLayout>
+    <dashboardType>LoggedInUser</dashboardType>
+    <description>One dashboard for the CEO, CMO, COO, CRO and CTO. Real application data next to simulated campaign data. Simulated demo data.</description>
+    <isGridLayout>true</isGridLayout>
+    <textColor>#000000</textColor>
+    <title>CEO Monday (simulated demo data)</title>
+    <titleColor>#000000</titleColor>
+    <titleSize>12</titleSize>
+</Dashboard>

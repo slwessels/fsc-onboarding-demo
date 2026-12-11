@@ -14,7 +14,7 @@ private class CoinitResumeEmail_Test {
     private static void startAsGuest() {
         System.runAs(guestUser()) {
             Test.startTest();
-            CoinitApplicationController.start('Thandi', 'Example', 'mail@example.com', '0825550101', '9004129999085', 'Savings', false, false);
+            CoinitApplicationController.start('Thandi', 'Example', 'mail@example.com', '0825550101', '9004129999085', 'Savings', false, false, null);
             Assert.areEqual(0, Limits.getEmailInvocations(), 'no email may be sent');
             Test.stopTest();
         }

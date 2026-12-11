@@ -13,7 +13,7 @@ private class CoinitApplicationController_Test {
     }
 
     private static CoinitApplicationController.Started begin(String email) {
-        return CoinitApplicationController.start('Thandi', 'Example', email, '082 555 0101', ID, 'Savings', true, true);
+        return CoinitApplicationController.start('Thandi', 'Example', email, '082 555 0101', ID, 'Savings', true, true, null);
     }
 
     private static void giveAddress(CoinitApplicationController.Started started) {
@@ -122,7 +122,7 @@ private class CoinitApplicationController_Test {
         CoinitApplicationController.Started started;
         System.runAs(guestUser()) {
             // Impossible date.
-            started = CoinitApplicationController.start('Thandi', 'Example', 'loose@example.com', '0825550101', '901332 9999 087', 'Savings', false, false);
+            started = CoinitApplicationController.start('Thandi', 'Example', 'loose@example.com', '0825550101', '901332 9999 087', 'Savings', false, false, null);
         }
         Assert.areEqual('9013329999087', leadFor(started.reference).ID_Number__c);
         System.runAs(guestUser()) {
@@ -222,7 +222,7 @@ private class CoinitApplicationController_Test {
                 new List<String>{ 'T', 'bad@example.com', '0825550101', '', 'Savings' },
                 new List<String>{ 'T', 'bad@example.com', '0825550101', ID, 'Gold' } }) {
                 try {
-                    CoinitApplicationController.start(bad[0], 'E', bad[1], bad[2], bad[3], bad[4], false, false);
+                    CoinitApplicationController.start(bad[0], 'E', bad[1], bad[2], bad[3], bad[4], false, false, null);
                 } catch (AuraHandledException e) {
                     rejected++;
                 }
@@ -557,11 +557,42 @@ private class CoinitApplicationController_Test {
     private static CoinitApplicationController.Started submitAsGuest(String email, String accountType, String idNumber) {
         CoinitApplicationController.Started a;
         System.runAs(guestUser()) {
-            a = CoinitApplicationController.start('Thandi', 'Example', email, '082 555 0101', idNumber, accountType, true, true);
+            a = CoinitApplicationController.start('Thandi', 'Example', email, '082 555 0101', idNumber, accountType, true, true, null);
             giveAddress(a);
             CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
         }
         return a;
+    }
+
+    private static String channelStored(String channel, String email) {
+        CoinitApplicationController.Started a;
+        System.runAs(guestUser()) {
+            a = CoinitApplicationController.start('Thandi', 'Example', email, '082 555 0101', ID, 'Savings', false, false, channel);
+        }
+        return [SELECT Source_Channel__c FROM Lead WHERE Application_Ref__c = :a.reference WITH SYSTEM_MODE].Source_Channel__c;
+    }
+
+    // PRD 6: the channel link parameter, as a guest.
+    @IsTest
+    static void knownChannelIsStoredWhateverTheLetterCase() {
+        Assert.areEqual('Email', channelStored('email', 'ch1@example.com'));
+        Assert.areEqual('SMS', channelStored(' SMS ', 'ch2@example.com'));
+        Assert.areEqual('Agent network', channelStored('AGENT NETWORK', 'ch3@example.com'));
+        Assert.areEqual('Influencer', channelStored('Influencer', 'ch4@example.com'));
+    }
+
+    @IsTest
+    static void unknownOrMissingChannelBecomesWebWithoutError() {
+        Assert.areEqual('Web', channelStored(null, 'ch5@example.com'));
+        Assert.areEqual('Web', channelStored('', 'ch6@example.com'));
+        Assert.areEqual('Web', channelStored('<script>', 'ch7@example.com'));
+        Assert.areEqual('Web', channelStored('Billboard', 'ch8@example.com'));
+    }
+
+    @IsTest
+    static void startStampsTheStartDay() {
+        CoinitApplicationController.Started a = begin('ch9@example.com');
+        Assert.areEqual(Date.today(), [SELECT Started_On__c FROM Lead WHERE Application_Ref__c = :a.reference WITH SYSTEM_MODE].Started_On__c);
     }
 
     // R1: the record-triggered flow CoinIT Create Application Form makes the form and its records.
