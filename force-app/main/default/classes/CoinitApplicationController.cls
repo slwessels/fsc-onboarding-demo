@@ -7,6 +7,8 @@ public without sharing class CoinitApplicationController {
     private static final String OPEN = 'In progress';
     private static final String SUBMITTED = 'Submitted';
     private static final String NO_MATCH = 'We could not open that application. The link may be wrong or out of date. Please start again.';
+    private static final Set<String> PROVINCES = new Set<String>{ 'Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo',
+        'Mpumalanga', 'North West', 'Northern Cape', 'Western Cape' };
 
     public class Started {
         @AuraEnabled public String reference;
@@ -28,6 +30,11 @@ public without sharing class CoinitApplicationController {
         @AuraEnabled public String maskedId;
         @AuraEnabled public Integer step;
         @AuraEnabled public String southAfricanTaxJson;
+        @AuraEnabled public String street;
+        @AuraEnabled public String suburb;
+        @AuraEnabled public String city;
+        @AuraEnabled public String province;
+        @AuraEnabled public String postalCode;
     }
 
     /** Screen 1 for a new applicant. The reference and code are made here, never read back. */
@@ -63,7 +70,31 @@ public without sharing class CoinitApplicationController {
         save(applicant);
     }
 
-    /** Screen 2: the South African tax answer, as JSON text {taxNumber, noTinReason, explanation}. */
+    /** Screen 2: where the applicant lives. Every part is required. */
+    @AuraEnabled
+    public static void saveAddress(String reference, String code, String street, String suburb, String city, String province,
+            String postalCode) {
+        Lead applicant = requireOpen(reference, code);
+        if (String.isBlank(street) || String.isBlank(suburb) || String.isBlank(city) || String.isBlank(province)
+                || String.isBlank(postalCode)) {
+            throw fail('Please complete your address.');
+        }
+        if (!PROVINCES.contains(province.trim())) {
+            throw fail('Please choose your province.');
+        }
+        if (!Pattern.matches('[0-9]{4}', postalCode.trim())) {
+            throw fail('Your postal code should be 4 digits.');
+        }
+        applicant.Home_Street__c = street.trim().left(120);
+        applicant.Home_Suburb__c = suburb.trim().left(80);
+        applicant.Home_City__c = city.trim().left(80);
+        applicant.Home_Province__c = province.trim();
+        applicant.Home_Postal_Code__c = postalCode.trim();
+        applicant.Application_Step__c = 3;
+        save(applicant);
+    }
+
+    /** Screen 3: the South African tax answer, as JSON text {taxNumber, noTinReason, explanation}. */
     @AuraEnabled
     public static void saveSouthAfricanTax(String reference, String code, String answerJson) {
         Lead applicant = requireOpen(reference, code);
@@ -93,7 +124,7 @@ public without sharing class CoinitApplicationController {
             }
         }
         applicant.Application_Answers__c = JSON.serialize(answer);
-        applicant.Application_Step__c = 3;
+        applicant.Application_Step__c = 4;
         save(applicant);
     }
 
@@ -121,7 +152,8 @@ public without sharing class CoinitApplicationController {
         }
         List<Lead> mine = [
             SELECT Id, FirstName, LastName, Email, MobilePhone, ID_Number__c, Is_WhatsApp__c, WhatsApp_Consent__c,
-                Application_Ref__c, Application_Account_Type__c, Application_Step__c, Application_Answers__c
+                Application_Ref__c, Application_Account_Type__c, Application_Step__c, Application_Answers__c,
+                Home_Street__c, Home_Suburb__c, Home_City__c, Home_Province__c, Home_Postal_Code__c
             FROM Lead
             WHERE CreatedById = :UserInfo.getUserId() AND Application_Status__c = :OPEN AND IsConverted = false
             WITH SYSTEM_MODE
@@ -148,6 +180,10 @@ public without sharing class CoinitApplicationController {
         if (String.isBlank(applicant.FirstName) || String.isBlank(applicant.Email)
                 || !CoinitBankController.isAccountType(applicant.Application_Account_Type__c)) {
             throw fail('Please complete every field.');
+        }
+        if (String.isBlank(applicant.Home_Street__c) || String.isBlank(applicant.Home_Suburb__c) || String.isBlank(applicant.Home_City__c)
+                || String.isBlank(applicant.Home_Province__c) || String.isBlank(applicant.Home_Postal_Code__c)) {
+            throw fail('Please complete your address.');
         }
         CoinitBankController.checkIdNumber(applicant.ID_Number__c);
         CoinitBankController.checkMobile(applicant.MobilePhone);
@@ -202,7 +238,7 @@ public without sharing class CoinitApplicationController {
         List<Lead> found = [
             SELECT Id, IsConverted, FirstName, LastName, Email, MobilePhone, ID_Number__c, Is_WhatsApp__c, WhatsApp_Consent__c,
                 Application_Ref__c, Application_Status__c, Application_Account_Type__c, Application_Step__c, Application_Answers__c,
-                Resume_Code_Hash__c
+                Resume_Code_Hash__c, Home_Street__c, Home_Suburb__c, Home_City__c, Home_Province__c, Home_Postal_Code__c
             FROM Lead
             WHERE Application_Ref__c = :reference.trim() AND Application_Status__c != null
             WITH SYSTEM_MODE
@@ -233,6 +269,15 @@ public without sharing class CoinitApplicationController {
         v.maskedId = CoinitIdNumber.mask(applicant.ID_Number__c);
         v.step = applicant.Application_Step__c == null ? 1 : applicant.Application_Step__c.intValue();
         v.southAfricanTaxJson = applicant.Application_Answers__c;
+        v.street = applicant.Home_Street__c;
+        v.suburb = applicant.Home_Suburb__c;
+        v.city = applicant.Home_City__c;
+        v.province = applicant.Home_Province__c;
+        v.postalCode = applicant.Home_Postal_Code__c;
+        // An application saved before the address screen existed goes back to it.
+        if (String.isBlank(v.street)) {
+            v.step = Math.min(v.step, 2);
+        }
         return v;
     }
 

@@ -2,6 +2,7 @@ import { LightningElement } from 'lwc';
 import isGuest from '@salesforce/user/isGuest';
 import startApplication from '@salesforce/apex/CoinitApplicationController.start';
 import saveAboutYou from '@salesforce/apex/CoinitApplicationController.saveAboutYou';
+import saveAddress from '@salesforce/apex/CoinitApplicationController.saveAddress';
 import saveSouthAfricanTax from '@salesforce/apex/CoinitApplicationController.saveSouthAfricanTax';
 import resumeApplication from '@salesforce/apex/CoinitApplicationController.resume';
 import resumeMine from '@salesforce/apex/CoinitApplicationController.resumeMine';
@@ -48,6 +49,7 @@ function mobileLooksRight(raw) {
 
 export default class CoinitOpenAccount extends LightningElement {
     form = { ...BLANK };
+    address = {};
     answers = {};
     waConsent = false;
     sa = { ...SA_ROW };
@@ -184,21 +186,33 @@ export default class CoinitOpenAccount extends LightningElement {
         this.answers = { saResident: 'Yes', isWhatsApp: data.isWhatsApp ? 'Yes' : 'No' };
         this.waConsent = data.whatsAppConsent === true;
         this.sa = { ...SA_ROW, ...this.savedTax(data.southAfricanTaxJson) };
-        this.step = Math.min(Math.max(data.step || 1, 1), 3);
+        this.address = {
+            street: data.street ?? '',
+            suburb: data.suburb ?? '',
+            city: data.city ?? '',
+            province: data.province ?? '',
+            postalCode: data.postalCode ?? ''
+        };
+        this.step = Math.min(Math.max(data.step || 1, 1), 4);
         this.restored = true;
         this.remember();
         if (this.step > 1) {
-            this.requireIdPhoto();
+            this.requireDocuments();
         }
     }
 
-    // An application without its ID photo goes back to About you.
-    async requireIdPhoto() {
+    // An application without a document goes back to the screen that asks for it.
+    async requireDocuments() {
         const generation = this.generation;
         try {
             const status = await documentStatus({ reference: this.reference, code: this.resumeCode });
-            if (generation === this.generation && !status.hasId) {
+            if (generation !== this.generation) {
+                return;
+            }
+            if (!status.hasId) {
                 this.step = 1;
+            } else if (!status.hasAddress) {
+                this.step = Math.min(this.step, 2);
             }
         } catch (e) {
             // Carry on where the application was.
@@ -255,6 +269,7 @@ export default class CoinitOpenAccount extends LightningElement {
     reset() {
         this.generation += 1;
         this.form = { ...BLANK };
+        this.address = {};
         this.answers = {};
         this.waConsent = false;
         this.sa = { ...SA_ROW };
@@ -367,6 +382,13 @@ export default class CoinitOpenAccount extends LightningElement {
         this.idError = undefined;
     }
 
+    handleAddress(event) {
+        // A field's own change event has no detail: only take the component's whole address.
+        if (event.detail) {
+            this.address = event.detail;
+        }
+    }
+
     handleDeclared(event) {
         this.declared = event.target.checked;
     }
@@ -382,6 +404,10 @@ export default class CoinitOpenAccount extends LightningElement {
 
     get isStep3() {
         return this.step === 3;
+    }
+
+    get isStep4() {
+        return this.step === 4;
     }
 
     stepClass(n) {
@@ -400,6 +426,10 @@ export default class CoinitOpenAccount extends LightningElement {
         return this.stepClass(3);
     }
 
+    get step4Class() {
+        return this.stepClass(4);
+    }
+
     formIsValid() {
         let ok = true;
         this.template.querySelectorAll('form input, form select').forEach((el) => {
@@ -407,11 +437,19 @@ export default class CoinitOpenAccount extends LightningElement {
                 ok = false;
             }
         });
+        // The address fields live in the child component.
+        const address = this.template.querySelector('c-coinit-address');
+        if (address && !address.reportValidity()) {
+            ok = false;
+        }
         return ok;
     }
 
     get nextLabel() {
-        return this.busy ? 'Saving…' : this.step === 1 ? 'Next: South African tax' : 'Next: foreign tax';
+        if (this.busy) {
+            return 'Saving…';
+        }
+        return ['Next: where you live', 'Next: South African tax', 'Next: foreign tax'][this.step - 1];
     }
 
     // Each Next saves the screen. We only move on once the server has it.
@@ -436,7 +474,11 @@ export default class CoinitOpenAccount extends LightningElement {
                 return;
             }
         }
-        if (this.step === 2) {
+        if (this.step === 2 && !this.template.querySelector('c-coinit-document').hasDocument) {
+            this.error = 'Please add your proof of address.';
+            return;
+        }
+        if (this.step === 3) {
             const pending = this.rowsFor(this.selected.filter((row) => row.id === 'sa'));
             if (pending) {
                 this.error = pending;
@@ -449,6 +491,9 @@ export default class CoinitOpenAccount extends LightningElement {
             if (this.step === 1) {
                 await this.saveStepOne(generation);
             } else if (this.step === 2) {
+                await saveAddress({ reference: this.reference, code: this.resumeCode, ...this.address });
+                await this.sendDocument(generation, 'Your address is saved, but your proof of address is not. Please add it and press Next again.');
+            } else if (this.step === 3) {
                 await saveSouthAfricanTax({
                     reference: this.reference,
                     code: this.resumeCode,
@@ -495,9 +540,17 @@ export default class CoinitOpenAccount extends LightningElement {
             this.maskedId = '*********' + this.form.idNumber.slice(-4);
         }
         // The application exists now, so a retry updates it and does not make another.
-        const idPhoto = this.template.querySelector('c-coinit-document');
-        if (generation === this.generation && !(await idPhoto.upload(this.reference, this.resumeCode))) {
-            throw { body: { message: 'Your details are saved, but your ID photo is not. Please add it and press Next again.' } };
+        await this.sendDocument(generation, 'Your details are saved, but your ID photo is not. Please add it and press Next again.');
+    }
+
+    // Sends the photo on this screen if the server does not have it yet. We only move on once it does.
+    async sendDocument(generation, message) {
+        if (generation !== this.generation) {
+            return;
+        }
+        const photo = this.template.querySelector('c-coinit-document');
+        if (!(await photo.upload(this.reference, this.resumeCode))) {
+            throw { body: { message } };
         }
     }
 
@@ -559,10 +612,10 @@ export default class CoinitOpenAccount extends LightningElement {
     }
 
     get visibleRows() {
-        if (this.step === 2) {
+        if (this.step === 3) {
             return this.rows.filter((row) => row.id === 'sa');
         }
-        return this.step === 3 ? this.rows.filter((row) => row.id !== 'sa') : [];
+        return this.step === 4 ? this.rows.filter((row) => row.id !== 'sa') : [];
     }
 
     get canAddCountry() {
@@ -655,7 +708,7 @@ export default class CoinitOpenAccount extends LightningElement {
 
     async handleSubmit(event) {
         event.preventDefault();
-        if (this.busy || this.step !== 3) {
+        if (this.busy || this.step !== 4) {
             return;
         }
         const message = this.rowsFor(this.selected);

@@ -9,7 +9,8 @@ CoinIT is a **fictional** South African bank, built to show a modern digital onb
 | Invest | `/invest` | `coinitInvest` | Requires login | Case |
 
 ## Saving and resuming an application
-- Next on About you creates one Lead (status In progress) and shows its CI- reference. South African tax and submit update the same Lead. Foreign tax answers are saved only at submit.
+- Next on About you creates one Lead (status In progress) and shows its CI- reference. Where you live (screen 2), South African tax and submit update the same Lead.
+- "Use my current location" on screen 2 is simulated: after our own wording and the browser's prompt, the position is never read, kept or sent, and `CoinitAddressMock` returns a made-up address the customer can edit. Submit needs a saved address. Foreign tax answers are saved only at submit.
 - The page shows a link `.../open-account#resume=<reference>.<code>` and the browser remembers the same two values. Only a hash of the code is stored on the Lead. A signed-in customer also gets their own latest unfinished application. The ID number is shown again only masked.
 - Back office: Leads, list view "CoinIT applications" (field access is in the `CoinIT_Bank_Demo` permission set).
 - Unfinished applications are deleted 30 days after the last save, once the daily job is scheduled: `sf apex run -f scripts/7-schedule-cleanup.apex -o <org>`.
@@ -19,14 +20,14 @@ CoinIT is a **fictional** South African bank, built to show a modern digital onb
 ## Documents
 - About you asks for a photo of the ID document before Next. `coinitDocument` shrinks it in the browser; the upload needs the application's reference and resume code. JPG or PNG only; a re-take replaces the earlier photo.
 - Photos are classic Attachments on the Lead, not Files: a guest cannot see a File again after creating it, so it could never replace one. Back office sees them in the ID check panel. The 30-day cleanup removes them with the Lead.
-- Proof of address (`kind="address"`: bill, bank statement or lease, dated within 3 months) is ready but not on a page until the address screen exists. Its address "read" is simulated (`CoinitAddressMock`); a file name containing `mismatch` gives a different made-up address.
+- Where you live also asks for a proof of address (bill, bank statement or lease, dated within 3 months). Its address "read" is simulated (`CoinitAddressMock.read`): it echoes the typed address; a file name containing `mismatch` gives a different made-up one.
 
 ## Working on it (dev factory)
 Jobs branch from `dev`. Check a change with `scripts/validate.sh` (does not change the org). After merge to `dev` the owner runs `factory deploy coinit`, which deploys from `dev` and publishes the site. `main` is only updated by the owner's release PR. See CLAUDE.md.
 
 ## Release
     sf project deploy start -o fsc-demo --dry-run
-    sf project deploy start -o fsc-demo --test-level RunSpecifiedTests --tests CoinitBankController_Test --tests CoinitApplicationController_Test --tests CoinitResumeEmail_Test --tests CoinitApplicationCleanup_Test --tests CoinitDocumentController_Test --tests CoinitIdCheck_Test
+    sf project deploy start -o fsc-demo --test-level RunSpecifiedTests --tests CoinitBankController_Test --tests CoinitApplicationController_Test --tests CoinitAddressMock_Test --tests CoinitResumeEmail_Test --tests CoinitApplicationCleanup_Test --tests CoinitDocumentController_Test --tests CoinitIdCheck_Test
     sf community publish --name "CoinIT Bank" -o fsc-demo
 
 ## New org

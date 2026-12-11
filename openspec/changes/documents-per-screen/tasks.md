@@ -5,4 +5,4 @@
 ## 3. Page
 - [x] 3.1 `coinitDocument` component
 - [x] 3.2 ID photo on screen 1; remove the after-submit box
-- [ ] 3.3 Proof of address on screen 2 if M2 has landed (not landed on `dev` when this was built; the component is ready)
+- [x] 3.3 Proof of address on screen 2 if M2 has landed
