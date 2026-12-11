@@ -61,12 +61,23 @@ private class CoinitDocumentController_Test {
     }
 
     @IsTest
+    static void acceptsAPhotoAtTheSizeLimit() {
+        CoinitApplicationController.Started a;
+        System.runAs(guest()) {
+            a = start();
+            // A PNG header, padded to the largest size we accept.
+            CoinitDocumentController.upload(a.reference, a.resumeCode, 'ID document', 'big.png', 'iVBORw0K' + 'A'.repeat(1999992), null, null, null);
+        }
+        Assert.areEqual(1, filesOn(a.reference).size());
+    }
+
+    @IsTest
     static void aReTakeReplacesTheEarlierFileOfThatTypeOnly() {
         CoinitApplicationController.Started a;
         System.runAs(guest()) {
             a = start();
             uploadId(a);
-            uploadProof(a, 'bill.png', Date.today(), TYPED);
+            uploadProof(a, 'bill.png', CoinitDocumentController.today(), TYPED);
         }
         Set<Id> first = new Map<Id, Attachment>(filesOn(a.reference)).keySet().clone();
         System.runAs(guest()) {
@@ -83,16 +94,16 @@ private class CoinitDocumentController_Test {
         CoinitApplicationController.Started a;
         System.runAs(guest()) {
             a = start();
-            Assert.areEqual('4 Sample Lane, Demo Park, Sampleton, 0001', uploadProof(a, 'bill.png', Date.today().addMonths(-3), TYPED).readAddress);
+            Assert.areEqual('4 Sample Lane, Demo Park, Sampleton, 0001', uploadProof(a, 'bill.png', CoinitDocumentController.today().addMonths(-3), TYPED).readAddress);
         }
         Lead saved = lead(a.reference);
         Assert.areEqual('Bill', saved.Proof_Type__c);
-        Assert.areEqual(Date.today().addMonths(-3), saved.Proof_Date__c);
+        Assert.areEqual(CoinitDocumentController.today().addMonths(-3), saved.Proof_Date__c);
         Assert.areEqual('4 Sample Lane, Demo Park, Sampleton, 0001', saved.Proof_Address_Read__c);
         System.runAs(guest()) {
-            Assert.areEqual(CoinitAddressMock.MISMATCH, uploadProof(a, 'my-MisMatch.jpg', Date.today(), TYPED).readAddress);
-            Assert.areEqual(CoinitAddressMock.NOT_TYPED, uploadProof(a, 'bill.png', Date.today(), null).readAddress);
-            Assert.areEqual(CoinitAddressMock.NOT_TYPED, uploadProof(a, 'bill.png', Date.today(), 'not json').readAddress);
+            Assert.areEqual(CoinitAddressMock.MISMATCH, uploadProof(a, 'my-MisMatch.jpg', CoinitDocumentController.today(), TYPED).readAddress);
+            Assert.areEqual(CoinitAddressMock.NOT_TYPED, uploadProof(a, 'bill.png', CoinitDocumentController.today(), null).readAddress);
+            Assert.areEqual(CoinitAddressMock.NOT_TYPED, uploadProof(a, 'bill.png', CoinitDocumentController.today(), 'not json').readAddress);
             CoinitDocumentController.Status status = CoinitDocumentController.status(a.reference, a.resumeCode);
             Assert.isTrue(status.hasAddress);
             Assert.isFalse(status.hasId);
@@ -126,10 +137,10 @@ private class CoinitDocumentController_Test {
             refused(a.reference, a.resumeCode, 'ID document', text, null, null);
             refused(a.reference, a.resumeCode, 'ID document', '!!!', null, null);
             refused(a.reference, a.resumeCode, 'ID document', PNG + 'A'.repeat(3000000), null, null);
-            refused(a.reference, a.resumeCode, 'Proof of address', PNG, 'Selfie', Date.today());
+            refused(a.reference, a.resumeCode, 'Proof of address', PNG, 'Selfie', CoinitDocumentController.today());
             refused(a.reference, a.resumeCode, 'Proof of address', PNG, 'Lease', null);
-            refused(a.reference, a.resumeCode, 'Proof of address', PNG, 'Bank statement', Date.today().addDays(1));
-            refused(a.reference, a.resumeCode, 'Proof of address', PNG, 'Bill', Date.today().addMonths(-3).addDays(-1));
+            refused(a.reference, a.resumeCode, 'Proof of address', PNG, 'Bank statement', CoinitDocumentController.today().addDays(1));
+            refused(a.reference, a.resumeCode, 'Proof of address', PNG, 'Bill', CoinitDocumentController.today().addMonths(-3).addDays(-1));
             try {
                 CoinitDocumentController.status(a.reference, 'f'.repeat(64));
                 Assert.fail('should be refused');
@@ -173,7 +184,7 @@ private class CoinitDocumentController_Test {
         System.runAs(guest()) {
             a = start();
             uploadId(a);
-            uploadProof(a, 'bill.png', Date.today(), TYPED);
+            uploadProof(a, 'bill.png', CoinitDocumentController.today(), TYPED);
         }
         Id applicant = lead(a.reference).Id;
         update as system new Lead(Id = applicant, Application_Saved_At__c = System.now().addDays(-31));
