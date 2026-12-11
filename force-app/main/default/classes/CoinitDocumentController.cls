@@ -10,7 +10,7 @@ public without sharing class CoinitDocumentController {
     private static final String PROOF = 'Proof of address';
     private static final Set<String> TYPES = new Set<String>{ ID_DOCUMENT, PROOF };
     private static final Set<String> PROOF_TYPES = new Set<String>{ 'Bill', 'Bank statement', 'Lease' };
-    private static final Integer MAX_CHARS = 3000000;
+    private static final Integer MAX_CHARS = 2000000; // Keeps the photo, as text and as bytes, well inside the Apex heap.
     // Replaced photos sit in the recycle bin for a while, so re-takes are counted and capped too.
     @TestVisible private static final Integer MAX_UPLOADS = 20;
 
@@ -36,12 +36,14 @@ public without sharing class CoinitDocumentController {
             throw fail('That photo is too large. Please take a smaller one.');
         }
         Blob data;
+        String head;
         try {
             data = EncodingUtil.base64Decode(base64);
+            // Only the first bytes: turning the whole photo into hex would run out of memory.
+            head = EncodingUtil.convertToHex(EncodingUtil.base64Decode(base64.left(8))).left(8);
         } catch (Exception e) {
             throw fail('We could not read that photo.');
         }
-        String head = EncodingUtil.convertToHex(data).left(8);
         Boolean png = head == '89504e47';
         if (!png && !head.startsWith('ffd8ff')) {
             throw fail('Please upload a photo (JPG or PNG).');
@@ -50,7 +52,7 @@ public without sharing class CoinitDocumentController {
             if (!PROOF_TYPES.contains(proofType)) {
                 throw fail('Please choose bill, bank statement or lease.');
             }
-            if (documentDate == null || documentDate > Date.today() || documentDate < Date.today().addMonths(-3)) {
+            if (documentDate == null || documentDate > today() || documentDate < today().addMonths(-3)) {
                 throw fail('Please use a document dated within the last 3 months.');
             }
         }
@@ -97,6 +99,11 @@ public without sharing class CoinitDocumentController {
             result.readAddress = [SELECT Proof_Address_Read__c FROM Lead WHERE Id = :leadId WITH SYSTEM_MODE].Proof_Address_Read__c;
         }
         return result;
+    }
+
+    // Today in South Africa: the guest user may be set to another time zone.
+    @TestVisible private static Date today() {
+        return Date.valueOf(System.now().format('yyyy-MM-dd', 'Africa/Johannesburg'));
     }
 
     // The photos of one type on an application.

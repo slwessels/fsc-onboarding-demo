@@ -6,7 +6,7 @@ const TYPES = ['image/jpeg', 'image/png'];
 // A phone photo is a few megabytes; it is shrunk before it is sent.
 const MAX_FILE_BYTES = 15000000;
 // The same limit as CoinitDocumentController.
-const MAX_CHARS = 3000000;
+const MAX_CHARS = 2000000;
 const PROOF_TYPES = ['Bill', 'Bank statement', 'Lease'];
 
 // A date as yyyy-mm-dd in the browser's own time.
