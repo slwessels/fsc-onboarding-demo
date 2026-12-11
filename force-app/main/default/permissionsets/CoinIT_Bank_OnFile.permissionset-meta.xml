@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>CoinIT Bank On File</label>
+    <description>Lets the agent user run the on-file lookup and see when re-use consent was given. Never for the guest user.</description>
+    <classAccesses><apexClass>CoinitOnFileLookup</apexClass><enabled>true</enabled></classAccesses>
+    <fieldPermissions><field>Lead.Reuse_Consent_At__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Reuse_Consent_Version__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+</PermissionSet>

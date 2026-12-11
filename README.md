@@ -33,6 +33,34 @@ Check the site folder name matches (`sf org list metadata -m DigitalExperienceBu
 
 Live at https://test9.my.site.com/coinit
 
+## On-file lookup (demo notes)
+The invocable action `CoinIT: what is on file` (`CoinitOnFileLookup`) takes an application reference, an email and a consent flag. It answers `OK`, `CONSENT_NEEDED` or `NO_MATCH`, with item names that are on file, out of date or needed. It never returns a value.
+
+Consent wording, version `reuse-v1-2026-12` (the agent must show it and pass `true` only if the customer agrees):
+
+> I agree that CoinIT may use the details and documents I gave when I applied for my account for this investment application.
+
+Limits of the demo:
+- The identity check is demo level: reference plus email. There is no rate limit, and the reference is six random digits.
+- Consent is trusted from the caller. The Lead keeps the latest consent, not a history.
+- A converted Lead gives `NO_MATCH`, so leave the demo customer's Lead unconverted.
+- "On file" means received from the applicant, not verified by the bank.
+- Proof of address age is counted from the upload date (out of date after 90 days); the document's own date is not read.
+- Investment answers are always asked again: they are saved on a Case, which has no link to an application reference.
+- The permission set `CoinIT_Bank_OnFile` is for the agent user. It is not assigned by the deploy. Never give it to the guest user.
+
+Check it in Developer Console, Execute Anonymous (use your own made-up reference and email):
+
+    CoinitOnFileLookup.Request r = new CoinitOnFileLookup.Request();
+    r.applicationReference = 'CI-2026-000000';   // the reference shown after you applied
+    r.email = 'demo.applicant@example.com';      // the email on that application
+    r.consentToReuse = true;                     // false gives CONSENT_NEEDED
+    CoinitOnFileLookup.Result res = CoinitOnFileLookup.lookup(new List<CoinitOnFileLookup.Request>{ r })[0];
+    System.debug('Status: ' + res.status);
+    System.debug('On file: ' + res.onFile);
+    System.debug('Out of date: ' + res.outOfDate);
+    System.debug('Needed: ' + res.needed);
+
 ## Not done yet
 - Agentforce chat on the pages.
 - No spam protection on the public application form.
