@@ -67,16 +67,25 @@ h3 {
     color: var(--err);
 }
 
-.grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1.25rem;
+.flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
 }
 
-@media (min-width: 1100px) {
-    .grid {
-        grid-template-columns: 14rem minmax(0, 1fr) 14rem;
-    }
+.photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.address {
+    margin-top: 1.25rem;
+}
+
+.address h3 span {
+    margin-left: 0.5rem;
 }
 
 .photo {
@@ -85,7 +94,7 @@ h3 {
     width: 100%;
     max-width: 14rem;
     aspect-ratio: 4 / 5;
-    object-fit: cover;
+    object-fit: contain;
     border-radius: 12px;
     border: 1px solid var(--line);
     background: var(--mist);
