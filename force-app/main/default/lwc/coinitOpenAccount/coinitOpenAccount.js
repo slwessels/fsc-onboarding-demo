@@ -36,25 +36,6 @@ function item(label, value) {
     return { key: label, label, value: value || NOT_GIVEN };
 }
 
-// South African ID numbers carry a Luhn check digit.
-function idLooksRight(id) {
-    if (!/^\d{13}$/.test(id)) {
-        return false;
-    }
-    let total = 0;
-    for (let i = 0; i < 13; i++) {
-        let n = Number(id[12 - i]);
-        if (i % 2 === 1) {
-            n *= 2;
-            if (n > 9) {
-                n -= 9;
-            }
-        }
-        total += n;
-    }
-    return total % 10 === 0;
-}
-
 function mobileLooksRight(raw) {
     let digits = String(raw || '').replace(/\D/g, '');
     if (digits.startsWith('27') && digits.length === 11) {
@@ -429,7 +410,8 @@ export default class CoinitOpenAccount extends LightningElement {
     }
 
     handleChange(event) {
-        this.form = { ...this.form, [event.target.name]: event.target.value };
+        const { name, value } = event.target;
+        this.form = { ...this.form, [name]: name === 'idNumber' ? value.replace(/\s/g, '') : value };
         this.idError = undefined;
     }
 
@@ -527,7 +509,7 @@ export default class CoinitOpenAccount extends LightningElement {
         }
         if (this.step === 1) {
             const keepId = !this.form.idNumber && this.maskedId;
-            if (!keepId && !idLooksRight(this.form.idNumber)) {
+            if (!keepId && !/^\d{13}$/.test(this.form.idNumber)) {
                 this.idError = 'Please check your ID number. It should be 13 digits. For this demo, use a made-up number.';
                 return;
             }
