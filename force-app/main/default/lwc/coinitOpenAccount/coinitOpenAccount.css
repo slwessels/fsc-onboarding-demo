@@ -232,7 +232,11 @@ h2 {
 }
 
 .link-btn {
-    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    padding: 0 0.25rem;
     border: 0;
     background: none;
     color: var(--indigo-deep);
