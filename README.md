@@ -17,6 +17,7 @@ CoinIT is a **fictional** South African bank, built to show a modern digital onb
 - Submit also sets the Lead Status to `Submitted` and creates one Application Form linked to the Lead. If the form cannot be saved, nothing is submitted. Applications submitted earlier have none.
 - Back office app CoinIT Back Office: the Application Forms tab and the Lead page show the ID check panel, with an address check (typed address next to the simulated read of the proof, match or mismatch) and the ID and proof photos beside the simulated Home Affairs portrait. Elsewhere, Application Form keeps its own page.
 - KYC officer decision: flow `CoinIT_KYC_Review` calls `CoinitDecision`. Approve makes a Person Account (never lead conversion), opens an Everyday (Checking) or Savings financial account (zero balance if no deposit), sets Approved, stamps the Lead (`Decision_Date__c`, `Decision_By__c`, `Decision_Reason__c`) and creates the banker task. A person account with the same email stops the approval. Refer sets On Hold, Under review and Need More Info. Any failure rolls everything back.
+- Agent flow `CoinIT_Application_Status` answers "Where is my application?" for a site applicant (no account yet) from email and date of birth. The site does not collect date of birth: the R1 flow derives it from the 13-digit ID number into the party profile (empty if it does not parse).
 - Unfinished applications are deleted 30 days after the last save, once the daily job is scheduled: `sf apex run -f scripts/7-schedule-cleanup.apex -o <org>`.
 - Emailing the link is off. To turn it on, set the organisation default of the custom setting CoinIT Switch: tick Email Resume Link, set Site URL (the site's https address, without the page) and Sender Address (a verified organisation-wide address).
 - `Application_Draft__c` is no longer used by the page.
@@ -30,7 +31,8 @@ CoinIT is a **fictional** South African bank, built to show a modern digital onb
 Jobs branch from `dev`. Check a change with `scripts/validate.sh` (does not change the org). After merge to `dev` the owner runs `factory deploy coinit`, which deploys from `dev` and publishes the site. `main` is only updated by the owner's release PR. See CLAUDE.md.
 
 ## Smoke test and demo
-- `node scripts/smoke/smoke.mjs` runs the happy, resume and mismatch journeys on the live site with made-up data, then deletes its records. See [scripts/smoke/README.md](scripts/smoke/README.md).
+- `node scripts/smoke/smoke.mjs` runs the happy, resume, mismatch, approve, refer and Thandi journeys on the live site with made-up data, then removes its records.
+- `sf apex run -f scripts/apex/reset-demo.apex -o fsc-demo` puts the demo back: removes every `zzdemo.` test application (Lead, form, profile, person account, financial account, tasks), never a `zzseed.` record, and restores Thandi Mokoena. See [scripts/smoke/README.md](scripts/smoke/README.md).
 - [docs/demo-script.md](docs/demo-script.md) is a 10 minute walkthrough for presenting the demo.
 
 ## Release
