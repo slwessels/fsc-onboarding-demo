@@ -1,0 +1,75 @@
+# CoinIT demo script (10 minutes)
+
+CoinIT is a fictional bank. Use made-up details only: never a real ID number, tax number or document.
+
+## Before the audience arrives
+
+1. Put two harmless pictures (JPG or PNG, any subject, no real documents) on the laptop: `id.jpg` and `mismatch.jpg`. The name matters: a proof called `mismatch.jpg` gives a different address.
+2. Open the site in a private window: https://test9.my.site.com/coinit
+3. In a normal window, sign in to Salesforce, open the app **CoinIT Back Office**, then **Leads** and the list view **CoinIT applications**.
+4. Optional check that the site works: `node scripts/smoke/smoke.mjs`.
+
+Details to type (the email starts with `zzdemo.` so that it can be removed afterwards):
+
+| Field | Value |
+| --- | --- |
+| First name, Last name | Thandi, Demo |
+| South African ID number | 9004129999085 |
+| Email | zzdemo.thandi@example.com |
+| Mobile number | 082 555 0101 |
+
+## The walkthrough
+
+### 0:00 The bank (1 minute)
+- **Click:** nothing yet. Scroll the home page, then press **Open an account**.
+- **Say:** "CoinIT is a made-up bank. This is its public website on Salesforce. Anyone can apply from a phone, without logging in."
+- **They see:** the home page, then "Open your CoinIT account" and one question about residency.
+
+### 1:00 About you (2 minutes)
+- **Click:** **Yes**. Fill in the table above, answer the WhatsApp question **Yes** and tick the permission, keep **Everyday**, **Choose a file** `id.jpg`, then **Next: where you live**.
+- **Say:** "We ask permission for WhatsApp and record it. The ID photo is shrunk in the browser before it is sent."
+- **They see:** a reference like `CI-2026-123456` and a link to continue the application.
+- **Say:** "The bank has the application from the first screen. The customer already has a reference."
+
+### 3:00 Leave and come back (1 minute)
+- **Click:** **Copy** under the link. Close the private window. Open a new private window and paste the link.
+- **Say:** "Imagine the phone rang. The link brings them back. The ID number is only ever shown masked."
+- **They see:** "Welcome back", the same reference and the screen **Where you live**.
+- Keep the link private. Anyone who has it can open the application.
+
+### 4:00 Where you live (1.5 minutes)
+- **Click:** **Use my current location**, **Continue**, then allow it in the browser. Change one thing in the address.
+- **Say:** "We ask in our own words first. The lookup is simulated: the position is never read, kept or sent."
+- **They see:** "Simulated lookup" and a made-up address to check. If location is blocked, type any address.
+- **Click:** **Bill**, today's date, **Choose a file** `mismatch.jpg`, then **Next: South African tax**.
+- **Say:** "This proof of address will not agree with what we typed. Watch what the back office sees."
+
+### 5:30 Tax (1.5 minutes)
+- **Click:** tick the permission, **Look up my tax number**, **Yes, this is me**, **Next: foreign tax**. Answer **No** to both questions, then **Next: review**.
+- **Say:** "Nobody has to find or type a tax number. With permission, we look it up. This service is simulated."
+- **They see:** the request going out and a masked number. Open "What was sent and received" if they are technical.
+
+### 7:00 Review and submit (1 minute)
+- **Click:** point at **Edit**, tick the declaration, press **Submit**.
+- **Say:** "Everything is on one page, and sensitive numbers stay masked."
+- **They see:** "Application received" and the reference.
+
+### 8:00 The back office (2 minutes)
+- **Click:** the Salesforce window. Refresh **CoinIT applications** and open the lead with your reference.
+- **Say:** "The same details are with the bank at once. Nothing was retyped."
+- **They see:** the ID and address check panel: ID photo, proof of address and a drawn "official" portrait side by side. Then the details against the simulated Home Affairs record, and **Address check: Mismatch**, with "Check needed" at the top and the typed address next to the one read from the proof.
+- **Say:** "Home Affairs and the document reading are simulated. The point is that a person sees the difference before approving."
+- **Click:** the **Application Forms** tab, choose the list view **All Application Forms** and open the record with the highest number.
+- **They see:** the Application Form created on submit, with the same panel.
+
+## Afterwards
+
+Remove the demo applications. This deletes **every** Lead whose email starts with `zzdemo.` and ends with `@example.com`, and its Application Form:
+
+    node scripts/smoke/smoke.mjs --sweep
+
+## Say if asked
+
+- No money moves, no account is created and no external service is called.
+- Emailing the resume link is built but switched off.
+- Unfinished applications are deleted after 30 days, once the daily job is scheduled.
