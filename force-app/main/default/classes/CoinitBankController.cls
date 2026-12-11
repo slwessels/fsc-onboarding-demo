@@ -166,6 +166,12 @@ public with sharing class CoinitBankController {
         public Boolean foreign = false;
     }
 
+    /** A country as it is stored: trimmed, with every spelling of the US made the same. */
+    public static String countryName(String raw) {
+        String country = raw.trim();
+        return US_NAMES.contains(country.toLowerCase().remove('.')) ? 'United States' : country.left(60);
+    }
+
     public static TaxAnswer checkResidencies(Boolean usPerson, List<TaxResidency> residencies) {
         TaxAnswer answer = new TaxAnswer();
         List<String> lines = new List<String>();
@@ -175,10 +181,8 @@ public with sharing class CoinitBankController {
             if (String.isBlank(country)) {
                 throw fail('Please name each country of tax residency.');
             }
-            Boolean isUs = US_NAMES.contains(country.toLowerCase().remove('.'));
-            if (isUs) {
-                country = 'United States';
-            }
+            country = countryName(country);
+            Boolean isUs = country == 'United States';
             if (!countries.add(country.toLowerCase())) {
                 throw fail('Please list each country once.');
             }

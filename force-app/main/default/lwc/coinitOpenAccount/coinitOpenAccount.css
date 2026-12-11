@@ -432,6 +432,52 @@ h2 {
     margin-bottom: 1.5rem;
 }
 
+/* review and declare */
+.review {
+    display: grid;
+    gap: 0.85rem;
+    padding: 1.1rem;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-sm);
+}
+
+.review-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.review dl {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+}
+
+.pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 0.15rem 1rem;
+}
+
+.pair dt {
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+.pair dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.thumb {
+    max-width: min(100%, 16rem);
+    max-height: 12rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+}
+
 /* the site theme colours buttons; keep the text-style ones readable */
 button.link-btn {
     color: var(--indigo-deep) !important;

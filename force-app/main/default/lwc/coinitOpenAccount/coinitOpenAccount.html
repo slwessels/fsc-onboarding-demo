@@ -4,7 +4,7 @@
             <div class="wrap band-inner">
                 <span class="eyebrow">Open an account</span>
                 <h1>Open your CoinIT account</h1>
-                <p class="lead">Tell us who you are, choose an account, and you are done. It takes about four minutes.</p>
+                <p class="lead">Tell us who you are, choose an account, then check your answers and submit. It takes about four minutes.</p>
             </div>
         </section>
 
@@ -113,6 +113,7 @@
                                 <li class={step2Class}><span class="dot">2</span>Where you live</li>
                                 <li class={step3Class}><span class="dot">3</span>South African tax</li>
                                 <li class={step4Class}><span class="dot">4</span>Foreign tax</li>
+                                <li class={step5Class}><span class="dot">5</span>Review and declare</li>
                             </ol>
 
                             <form onsubmit={handleSubmit}>
@@ -154,15 +155,15 @@
                                             <span class="tile-body"><span class="tile-title">Savings</span><span class="tile-text">Put money aside for a goal</span></span>
                                         </label>
                                     </fieldset>
-                                    <c-coinit-document kind="id" reference={reference} code={resumeCode}></c-coinit-document>
-                                    <p class="hint">When you press Next we save these details, including your ID number and ID photo, and give you a reference. An unfinished application is deleted 30 days after it was last saved. This is a demo: use made-up details only.</p>
+                                    <c-coinit-document kind="id" reference={reference} code={resumeCode} onuploaded={handleUploaded}></c-coinit-document>
+                                    <p class="hint">When you carry on we save these details, including your ID number and ID photo, and give you a reference. An unfinished application is deleted 30 days after it was last saved. This is a demo: use made-up details only.</p>
                                     <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
                                     <div class="nav-row"><button type="button" class="btn btn-dark" disabled={busy} onclick={goNext}>{nextLabel}</button></div>
                                 </template>
 
                                 <template lwc:if={isStep2}>
                                     <c-coinit-address address={address} onchange={handleAddress}></c-coinit-address>
-                                    <c-coinit-document kind="address" reference={reference} code={resumeCode} address={address}></c-coinit-document>
+                                    <c-coinit-document kind="address" reference={reference} code={resumeCode} address={address} onuploaded={handleUploaded}></c-coinit-document>
                                 </template>
                                 <template lwc:if={isStep3}>
                                     <h2>South African tax</h2>
@@ -259,29 +260,64 @@
                             </template>
                                 <template lwc:if={isStep4}>
                                     <template lwc:if={canAddCountry}><button type="button" class="btn btn-line add" onclick={addCountry}>Add another country</button></template>
-                                    <label class="confirm">
-                                        <input type="checkbox" required checked={declared} onchange={handleDeclared} />
-                                        <span>I confirm that my tax residency answers are true and complete, and I will tell CoinIT within 30 days if they change.</span>
-                                    </label>
                                     <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
                                     <div class="nav-row">
-                                        <button type="button" class="btn btn-line" onclick={goBack}>Back</button>
-                                        <button type="submit" class="btn btn-dark submit" disabled={busy}>{buttonLabel}</button>
+                                        <template lwc:if={showBack}><button type="button" class="btn btn-line" onclick={goBack}>Back</button></template>
+                                        <button type="button" class="btn btn-dark" disabled={busy} onclick={goNext}>{nextLabel}</button>
                                     </div>
                                 </template>
                                 <template lwc:if={isStep2}>
                                     <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
                                     <div class="nav-row">
-                                        <button type="button" class="btn btn-line" onclick={goBack}>Back</button>
+                                        <template lwc:if={showBack}><button type="button" class="btn btn-line" onclick={goBack}>Back</button></template>
                                         <button type="button" class="btn btn-dark" disabled={busy} onclick={goNext}>{nextLabel}</button>
                                     </div>
                                 </template>
                                 <template lwc:if={isStep3}>
                                     <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
                                     <div class="nav-row">
-                                        <button type="button" class="btn btn-line" onclick={goBack}>Back</button>
+                                        <template lwc:if={showBack}><button type="button" class="btn btn-line" onclick={goBack}>Back</button></template>
                                         <button type="button" class="btn btn-dark" disabled={busy} onclick={goNext}>{nextLabel}</button>
                                     </div>
+                                </template>
+                                <template lwc:if={isReview}>
+                                    <h2>Review and declare</h2>
+                                    <p class="hint">Check your answers. Press Edit to change a section. Your application is not submitted until you press Submit.</p>
+                                    <template for:each={reviewSections} for:item="section">
+                                        <div key={section.step} class="review">
+                                            <div class="review-head">
+                                                <h3>{section.title}</h3>
+                                                <button type="button" class="link-btn" data-step={section.step} aria-label={section.editLabel} disabled={busy} onclick={handleEdit}>Edit</button>
+                                            </div>
+                                            <dl>
+                                                <template for:each={section.items} for:item="entry">
+                                                    <div key={entry.key} class="pair">
+                                                        <dt>{entry.label}</dt>
+                                                        <dd>{entry.value}</dd>
+                                                    </div>
+                                                </template>
+                                            </dl>
+                                            <template lwc:if={section.document}>
+                                                <p class={section.document.textClass} role="status">{section.document.label}: {section.document.text}</p>
+                                                <template lwc:if={section.document.url}>
+                                                    <img class="thumb" src={section.document.url} alt={section.document.label} />
+                                                </template>
+                                            </template>
+                                        </div>
+                                    </template>
+                                    <template lwc:if={documentsFailed}>
+                                        <p class="error" role="alert">We could not check your documents.</p>
+                                        <button type="button" class="btn btn-line add" onclick={loadDocuments}>Try again</button>
+                                    </template>
+                                    <template lwc:if={documentMissing}>
+                                        <p class="error" role="alert">A document is missing. Press Edit on that section and add it before you submit.</p>
+                                    </template>
+                                    <label class="confirm">
+                                        <input type="checkbox" required checked={declared} onchange={handleDeclared} />
+                                        <span>I confirm that my tax residency answers are true and complete, and I will tell CoinIT within 30 days if they change.</span>
+                                    </label>
+                                    <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
+                                    <button type="submit" class="btn btn-dark submit" disabled={submitDisabled}>{buttonLabel}</button>
                                 </template>
                             </form>
                         </template>

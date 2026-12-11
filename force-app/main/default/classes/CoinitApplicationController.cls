@@ -30,6 +30,9 @@ public without sharing class CoinitApplicationController {
         @AuraEnabled public String maskedId;
         @AuraEnabled public Integer step;
         @AuraEnabled public String southAfricanTaxJson;
+        /** The foreign tax answers; both null until screen 4 has been saved. */
+        @AuraEnabled public Boolean usPerson;
+        @AuraEnabled public String otherTaxJson;
         @AuraEnabled public String street;
         @AuraEnabled public String suburb;
         @AuraEnabled public String city;
@@ -90,7 +93,7 @@ public without sharing class CoinitApplicationController {
         applicant.Home_City__c = city.trim().left(80);
         applicant.Home_Province__c = province.trim();
         applicant.Home_Postal_Code__c = postalCode.trim();
-        applicant.Application_Step__c = 3;
+        reached(applicant, 3);
         save(applicant);
     }
 
@@ -109,22 +112,57 @@ public without sharing class CoinitApplicationController {
         }
         row.country = 'South Africa';
         CoinitBankController.checkResidencies(false, new List<CoinitBankController.TaxResidency>{ row });
-        Map<String, String> answer = new Map<String, String>();
-        String taxNumber = row.taxNumber?.trim();
-        if (String.isNotBlank(taxNumber)) {
-            // Only the masked number from the lookup is ever kept.
-            if (!taxNumber.startsWith('****')) {
-                throw fail('Please look up your tax number again.');
-            }
-            answer.put('taxNumber', taxNumber.left(60));
-        } else {
-            answer.put('noTinReason', row.noTinReason);
-            if (String.isNotBlank(row.explanation)) {
-                answer.put('explanation', row.explanation.trim().left(200));
-            }
+        // The foreign tax answers live in the same field and are kept.
+        Map<String, Object> answers = answersOf(applicant);
+        answers.remove('taxNumber');
+        answers.remove('noTinReason');
+        answers.remove('explanation');
+        answers.putAll(stored(row));
+        applicant.Application_Answers__c = JSON.serialize(answers);
+        reached(applicant, 4);
+        save(applicant);
+    }
+
+    /** Screen 4: the US answer and every country other than South Africa, as a JSON list (empty when there is none). */
+    @AuraEnabled
+    public static void saveForeignTax(String reference, String code, Boolean usPerson, String residenciesJson) {
+        Lead applicant = requireOpen(reference, code);
+        List<CoinitBankController.TaxResidency> rows = CoinitBankController.parseResidencies(residenciesJson);
+        if (usPerson == null || rows == null) {
+            throw fail('Please answer the tax residency questions.');
         }
-        applicant.Application_Answers__c = JSON.serialize(answer);
-        applicant.Application_Step__c = 4;
+        Map<String, Object> answers = answersOf(applicant);
+        if (!answers.containsKey('taxNumber') && !answers.containsKey('noTinReason')) {
+            throw fail('Please answer the South African tax question first.');
+        }
+        // Checked together with the saved South African row, so the same rules apply as at submit.
+        List<CoinitBankController.TaxResidency> all = new List<CoinitBankController.TaxResidency>();
+        CoinitBankController.TaxResidency home = new CoinitBankController.TaxResidency();
+        home.country = 'South Africa';
+        home.taxNumber = (String) answers.get('taxNumber');
+        home.noTinReason = (String) answers.get('noTinReason');
+        home.explanation = (String) answers.get('explanation');
+        all.add(home);
+        for (CoinitBankController.TaxResidency row : rows) {
+            if (row == null || row.country?.trim().equalsIgnoreCase('South Africa') == true) {
+                throw fail('Please answer the tax residency questions.');
+            }
+            all.add(row);
+        }
+        if (all.size() > 5) {
+            throw fail('Please answer the tax residency questions.');
+        }
+        CoinitBankController.checkResidencies(usPerson, all);
+        List<Map<String, String>> others = new List<Map<String, String>>();
+        for (CoinitBankController.TaxResidency row : rows) {
+            Map<String, String> other = stored(row);
+            other.put('country', CoinitBankController.countryName(row.country));
+            others.add(other);
+        }
+        answers.put('usPerson', usPerson);
+        answers.put('others', others);
+        applicant.Application_Answers__c = JSON.serialize(answers);
+        reached(applicant, 5);
         save(applicant);
     }
 
@@ -230,6 +268,42 @@ public without sharing class CoinitApplicationController {
         applicant.Application_Saved_At__c = System.now();
     }
 
+    // What is kept for one country: the masked number, or the reason there is none.
+    private static Map<String, String> stored(CoinitBankController.TaxResidency row) {
+        Map<String, String> answer = new Map<String, String>();
+        String taxNumber = row.taxNumber?.trim();
+        if (String.isNotBlank(taxNumber)) {
+            // Only the masked number from the lookup is ever kept.
+            if (!taxNumber.startsWith('****')) {
+                throw fail('Please look up your tax number again.');
+            }
+            answer.put('taxNumber', taxNumber.left(60));
+        } else {
+            answer.put('noTinReason', row.noTinReason);
+            if (String.isNotBlank(row.explanation)) {
+                answer.put('explanation', row.explanation.trim().left(200));
+            }
+        }
+        return answer;
+    }
+
+    private static Map<String, Object> answersOf(Lead applicant) {
+        try {
+            if (String.isNotBlank(applicant.Application_Answers__c)) {
+                return (Map<String, Object>) JSON.deserializeUntyped(applicant.Application_Answers__c);
+            }
+        } catch (Exception e) {
+            // Answers we cannot read are asked for again.
+        }
+        return new Map<String, Object>();
+    }
+
+    // Saving an earlier screen again never moves the application back.
+    private static void reached(Lead applicant, Integer step) {
+        Integer current = applicant.Application_Step__c == null ? 1 : applicant.Application_Step__c.intValue();
+        applicant.Application_Step__c = Math.max(current, step);
+    }
+
     // The application this reference and code belong to, whatever its status, or null.
     private static Lead find(String reference, String code) {
         if (String.isBlank(reference) || String.isBlank(code)) {
@@ -274,6 +348,15 @@ public without sharing class CoinitApplicationController {
         v.city = applicant.Home_City__c;
         v.province = applicant.Home_Province__c;
         v.postalCode = applicant.Home_Postal_Code__c;
+        Map<String, Object> answers = answersOf(applicant);
+        v.usPerson = (Boolean) answers.get('usPerson');
+        if (v.usPerson != null) {
+            v.otherTaxJson = JSON.serialize(answers.get('others'));
+        }
+        // The review needs the foreign tax answers.
+        if (v.usPerson == null) {
+            v.step = Math.min(v.step, 4);
+        }
         // An application saved before the address screen existed goes back to it.
         if (String.isBlank(v.street)) {
             v.step = Math.min(v.step, 2);

@@ -1,7 +1,7 @@
 <template>
     <div class="address">
         <h2>Where you live</h2>
-        <p class="hint">Your residential address. When you press Next we save it with your application.</p>
+        <p class="hint">Your residential address. We save it with your application when you carry on.</p>
 
         <template lwc:if={showButton}>
             <button type="button" class="btn btn-line start" disabled={locating} onclick={ask}>Use my current location</button>
@@ -25,7 +25,7 @@
             <div class="panel" role="status">
                 <span class="badge">Simulated lookup</span>
                 <h3>Is this where you live?</h3>
-                <p>This address is made up. Edit anything that is wrong, then press Next.</p>
+                <p>This address is made up. Edit anything that is wrong, then carry on.</p>
                 <div class="actions">
                     <button type="button" class="btn btn-line" onclick={clear}>No, clear it</button>
                 </div>
