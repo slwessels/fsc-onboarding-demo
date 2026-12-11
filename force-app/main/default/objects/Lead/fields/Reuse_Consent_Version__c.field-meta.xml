@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Reuse_Consent_Version__c</fullName>
+    <label>Re-use Consent Wording Version</label>
+    <description>Which re-use wording the applicant agreed to.</description>
+    <type>Text</type><length>30</length>
+</CustomField>

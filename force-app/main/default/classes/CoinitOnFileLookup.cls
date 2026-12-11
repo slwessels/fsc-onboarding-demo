@@ -1,0 +1,155 @@
+/**
+ * Tells an agent which items the bank already has for one application, so the customer is not asked again.
+ * Returns item names and their state only, never a value. Runs without sharing and in system mode because the
+ * agent user does not own the Lead: the check is that the application reference AND email both match one Lead.
+ */
+public without sharing class CoinitOnFileLookup {
+    @TestVisible
+    private static final String CONSENT_VERSION = 'reuse-v1-2026-12';
+    /** What the customer agrees to. Change the version whenever this text changes. */
+    @TestVisible
+    private static final String CONSENT_WORDING =
+        'I agree that CoinIT may use the details and documents I gave when I applied for my account for this investment application.';
+    private static final Integer PROOF_DAYS = 90;
+    // Saved on an investment Case, which has no link to an application reference, so always asked.
+    private static final List<String> ALWAYS_NEEDED = new List<String>{
+        'Source of funds', 'Public official answers', 'Goal', 'Risk level', 'Monthly amount' };
+
+    public class Request {
+        @InvocableVariable(required=true label='Application reference')
+        public String applicationReference;
+        @InvocableVariable(required=true label='Email used on the application')
+        public String email;
+        @InvocableVariable(required=false label='Consent to re-use' description='True only if the customer agreed to re-use of their application details.')
+        public Boolean consentToReuse;
+    }
+
+    public class Result {
+        @InvocableVariable(label='Status' description='OK, CONSENT_NEEDED or NO_MATCH')
+        public String status;
+        @InvocableVariable(label='On file')
+        public List<String> onFile = new List<String>();
+        @InvocableVariable(label='Out of date')
+        public List<String> outOfDate = new List<String>();
+        @InvocableVariable(label='Needed')
+        public List<String> needed = new List<String>();
+    }
+
+    @InvocableMethod(label='CoinIT: what is on file'
+        description='Given an application reference, email and consent, lists which items are on file, out of date or needed. Never returns values.')
+    public static List<Result> lookup(List<Request> requests) {
+        Set<String> references = new Set<String>();
+        for (Request r : requests) {
+            if (r.consentToReuse == true && String.isNotBlank(r.applicationReference) && String.isNotBlank(r.email)) {
+                references.add(r.applicationReference.trim());
+            }
+        }
+        Map<String, Lead> leads = new Map<String, Lead>();
+        if (!references.isEmpty()) {
+            for (Lead l : [SELECT FirstName, LastName, Email, MobilePhone, Application_Ref__c, ID_Number__c,
+                                  Tax_Declared_At__c, Tax_Residencies__c
+                           FROM Lead WHERE Application_Ref__c IN :references AND IsConverted = false WITH SYSTEM_MODE]) {
+                leads.put(key(l.Application_Ref__c, l.Email), l);
+            }
+        }
+
+        List<Result> results = new List<Result>();
+        List<Lead> matched = new List<Lead>();
+        Map<Id, Lead> consents = new Map<Id, Lead>();
+        for (Request r : requests) {
+            Result result = new Result();
+            results.add(result);
+            Lead l = null;
+            if (r.consentToReuse != true) {
+                result.status = 'CONSENT_NEEDED';
+            } else {
+                l = leads.get(key(r.applicationReference, r.email));
+                result.status = l == null ? 'NO_MATCH' : 'OK';
+            }
+            matched.add(l);
+            if (l != null) {
+                consents.put(l.Id, new Lead(Id = l.Id, Reuse_Consent_At__c = System.now(), Reuse_Consent_Version__c = CONSENT_VERSION));
+            }
+        }
+        if (consents.isEmpty()) {
+            return results;
+        }
+        update as system consents.values();
+        Map<Id, Map<String, Date>> files = newestFiles(consents.keySet());
+
+        for (Integer i = 0; i < results.size(); i++) {
+            if (matched[i] != null) {
+                sort(results[i], matched[i], files.get(matched[i].Id));
+            }
+        }
+        return results;
+    }
+
+    /** For each Lead, the upload date of the newest file of each document type. */
+    private static Map<Id, Map<String, Date>> newestFiles(Set<Id> leadIds) {
+        Map<Id, Map<String, Date>> newest = new Map<Id, Map<String, Date>>();
+        for (Id leadId : leadIds) {
+            newest.put(leadId, new Map<String, Date>());
+        }
+        List<ContentDocumentLink> links = [SELECT ContentDocumentId, LinkedEntityId FROM ContentDocumentLink
+                                           WHERE LinkedEntityId IN :leadIds WITH SYSTEM_MODE];
+        Set<Id> docIds = new Set<Id>();
+        for (ContentDocumentLink link : links) {
+            docIds.add(link.ContentDocumentId);
+        }
+        Map<Id, ContentVersion> versions = new Map<Id, ContentVersion>();
+        for (ContentVersion v : [SELECT ContentDocumentId, Description, CreatedDate FROM ContentVersion
+                                 WHERE ContentDocumentId IN :docIds AND IsLatest = true WITH SYSTEM_MODE]) {
+            versions.put(v.ContentDocumentId, v);
+        }
+        for (ContentDocumentLink link : links) {
+            ContentVersion v = versions.get(link.ContentDocumentId);
+            if (v == null || v.Description == null) {
+                continue;
+            }
+            Map<String, Date> byType = newest.get(link.LinkedEntityId);
+            Date uploaded = v.CreatedDate.date();
+            if (!byType.containsKey(v.Description) || byType.get(v.Description) < uploaded) {
+                byType.put(v.Description, uploaded);
+            }
+        }
+        return newest;
+    }
+
+    private static void sort(Result result, Lead l, Map<String, Date> files) {
+        add(result, 'Name and contact', String.isNotBlank(l.FirstName) && String.isNotBlank(l.LastName)
+            && String.isNotBlank(l.Email) && String.isNotBlank(l.MobilePhone));
+        add(result, 'Identity check', files.containsKey('ID document') && identityMatches(l));
+        add(result, 'Tax residency', l.Tax_Declared_At__c != null && String.isNotBlank(l.Tax_Residencies__c));
+        result.needed.add('Tax number permission');
+        Date proof = files.get('Proof of address');
+        if (proof != null && proof.daysBetween(Date.today()) > PROOF_DAYS) {
+            result.outOfDate.add('Proof of address');
+        } else {
+            add(result, 'Proof of address', proof != null);
+        }
+        result.needed.addAll(ALWAYS_NEEDED);
+    }
+
+    private static void add(Result result, String item, Boolean held) {
+        if (held) {
+            result.onFile.add(item);
+        } else {
+            result.needed.add(item);
+        }
+    }
+
+    private static Boolean identityMatches(Lead l) {
+        CoinitHomeAffairsMock.Record official = CoinitHomeAffairsMock.lookup(l.ID_Number__c, l.FirstName, l.LastName);
+        return official.status == 'Found' && !official.deceased
+            && same(l.FirstName, official.firstName) && same(l.LastName, official.lastName);
+    }
+
+    private static Boolean same(String given, String official) {
+        return String.isNotBlank(given) && String.isNotBlank(official) && given.trim().equalsIgnoreCase(official.trim());
+    }
+
+    private static String key(String reference, String email) {
+        return (reference + '').trim().toLowerCase() + '|' + (email + '').trim().toLowerCase();
+    }
+}
