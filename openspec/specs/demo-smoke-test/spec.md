@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change add-live-smoke-test. Update Purpose after archive.
+A repeatable check that the live site works before a demo, with made-up data that is removed afterwards.
 
 ## Requirements
 
