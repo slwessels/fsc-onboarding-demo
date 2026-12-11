@@ -10,6 +10,12 @@ public without sharing class CoinitApplicationController {
     private static final Set<String> PROVINCES = new Set<String>{ 'Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo',
         'Mpumalanga', 'North West', 'Northern Cape', 'Western Cape' };
 
+    private static final String PAUSED = 'Too many tries for this application. Please wait 15 minutes and try again.';
+    @TestVisible private static final Integer MAX_FAILS = 5;
+    @TestVisible private static final Integer PAUSE_MINUTES = 15;
+    // The page makes the start key: 32 to 64 hex digits.
+    private static final Pattern START_KEY = Pattern.compile('[0-9a-f]{32,64}');
+
     private static final List<String> CHANNELS = new List<String>{ 'Email', 'SMS', 'App', 'Web', 'Influencer', 'Agent network' };
 
     public class Started {
@@ -40,6 +46,8 @@ public without sharing class CoinitApplicationController {
         @AuraEnabled public String city;
         @AuraEnabled public String province;
         @AuraEnabled public String postalCode;
+        /** Set instead of an error when an application cannot be opened, so the failed try can be counted. */
+        @AuraEnabled public String problem;
     }
 
     /** The marketing channel from the link: only the six known names are kept (any letter case), anything else is Web. */
@@ -54,28 +62,65 @@ public without sharing class CoinitApplicationController {
         return 'Web';
     }
 
-    /** Screen 1 for a new applicant. The reference and code are made here, never read back. */
+    /**
+     * Screen 1 for a new applicant. The reference and code are made here, never read back.
+     * The page sends a random startKey; a repeat with the same key (after a lost reply) returns the same application.
+     */
     @AuraEnabled
     public static Started start(String firstName, String lastName, String email, String mobile, String idNumber,
-            String accountType, Boolean isWhatsApp, Boolean whatsAppConsent, String channel) {
+            String accountType, Boolean isWhatsApp, Boolean whatsAppConsent, String channel, String startKey) {
+        Boolean keyed = String.isNotBlank(startKey) && START_KEY.matcher(startKey.trim()).matches();
+        String keyHash = keyed ? hash('start:' + startKey.trim()) : null;
+        if (keyed) {
+            Started again = replay(keyHash, startKey.trim(), firstName, lastName, email, mobile, idNumber, accountType, isWhatsApp, whatsAppConsent);
+            if (again != null) {
+                return again;
+            }
+        }
         Lead applicant = new Lead(Application_Status__c = OPEN, Application_Step__c = 2, Started_On__c = Date.today(),
             Source_Channel__c = channelOf(channel));
         aboutYou(applicant, firstName, lastName, email, mobile, idNumber, accountType, isWhatsApp, whatsAppConsent);
         Started result = new Started();
-        result.resumeCode = newCode();
+        // With a key the code comes from it, so a repeat can give it back although only its hash is stored.
+        result.resumeCode = keyed ? hash('code:' + startKey.trim()) : newCode();
         applicant.Resume_Code_Hash__c = hash(result.resumeCode);
+        applicant.Start_Key_Hash__c = keyHash;
         for (Integer attempt = 1; attempt <= 3 && result.reference == null; attempt++) {
             applicant.Application_Ref__c = CoinitBankController.newReference();
             try {
                 insert as system applicant;
                 result.reference = applicant.Application_Ref__c;
             } catch (DmlException e) {
+                if (keyed && e.getMessage().contains('Start_Key_Hash__c')) {
+                    // Two sends of the same start crossed: the other one made it.
+                    Started again = replay(keyHash, startKey.trim(), firstName, lastName, email, mobile, idNumber, accountType, isWhatsApp, whatsAppConsent);
+                    if (again != null) {
+                        return again;
+                    }
+                }
                 if (attempt == 3 || !e.getMessage().contains('DUPLICATE_VALUE')) {
                     throw couldNotSave();
                 }
             }
         }
         CoinitResumeEmail.send(applicant.Email, result.reference, result.resumeCode);
+        return result;
+    }
+
+    // The application an earlier start with this key made, with this send's answers applied, or null if there is none.
+    private static Started replay(String keyHash, String startKey, String firstName, String lastName, String email, String mobile,
+            String idNumber, String accountType, Boolean isWhatsApp, Boolean whatsAppConsent) {
+        List<Lead> earlier = [SELECT Id, Application_Ref__c FROM Lead WHERE Start_Key_Hash__c = :keyHash WITH SYSTEM_MODE LIMIT 1];
+        if (earlier.isEmpty()) {
+            return null;
+        }
+        Started result = new Started();
+        result.reference = earlier[0].Application_Ref__c;
+        result.resumeCode = hash('code:' + startKey);
+        // Same checks as any save: it must still be open, and the last answers win.
+        Lead applicant = requireOpen(result.reference, result.resumeCode);
+        aboutYou(applicant, firstName, lastName, email, mobile, idNumber, accountType, isWhatsApp, whatsAppConsent);
+        save(applicant);
         return result;
     }
 
@@ -108,6 +153,13 @@ public without sharing class CoinitApplicationController {
         applicant.Home_City__c = city.trim().left(80);
         applicant.Home_Province__c = province.trim();
         applicant.Home_Postal_Code__c = postalCode.trim();
+        // A proof added before the address has no read yet (or an old placeholder): echo the saved address, as the mock does.
+        if (applicant.Proof_Type__c != null && (String.isBlank(applicant.Proof_Address_Read__c)
+                || CoinitAddressMock.isPlaceholder(applicant.Proof_Address_Read__c))) {
+            applicant.Proof_Address_Read__c = CoinitAddressMock.read(JSON.serialize(new Map<String, String>{
+                'street' => applicant.Home_Street__c, 'suburb' => applicant.Home_Suburb__c, 'city' => applicant.Home_City__c,
+                'province' => applicant.Home_Province__c, 'postalCode' => applicant.Home_Postal_Code__c }), null);
+        }
         reached(applicant, 3);
         save(applicant);
     }
@@ -181,20 +233,46 @@ public without sharing class CoinitApplicationController {
         save(applicant);
     }
 
-    /** Opens an application from its link or the browser's copy. */
+    /**
+     * Opens an application from its link or the browser's copy. A bad try never throws, because a thrown error would undo
+     * the count of wrong codes: it returns a plain message in problem. After MAX_FAILS wrong codes for one application
+     * (counted on the Lead, so no IP address is needed) every try is refused for PAUSE_MINUTES.
+     */
     @AuraEnabled
     public static Saved resume(String reference, String code) {
-        Lead applicant = find(reference, code);
-        if (applicant != null && applicant.Application_Status__c != OPEN) {
+        Lead applicant = String.isBlank(reference) || String.isBlank(code) ? null : byReference(reference);
+        if (applicant == null) {
+            return problem(NO_MATCH);
+        }
+        Datetime now = System.now();
+        Boolean recent = applicant.Resume_Fail_At__c != null && applicant.Resume_Fail_At__c > now.addMinutes(-PAUSE_MINUTES);
+        Integer fails = recent && applicant.Resume_Fail_Count__c != null ? applicant.Resume_Fail_Count__c.intValue() : 0;
+        if (fails >= MAX_FAILS) {
+            return problem(PAUSED);
+        }
+        if (!hash(code).equals(applicant.Resume_Code_Hash__c)) {
+            update as system new Lead(Id = applicant.Id, Resume_Fail_Count__c = fails + 1, Resume_Fail_At__c = now);
+            return problem(NO_MATCH);
+        }
+        if (applicant.Resume_Fail_Count__c != null && applicant.Resume_Fail_Count__c > 0) {
+            update as system new Lead(Id = applicant.Id, Resume_Fail_Count__c = 0, Resume_Fail_At__c = null);
+        }
+        if (applicant.Application_Status__c != OPEN) {
             Saved done = new Saved();
             done.reference = applicant.Application_Ref__c;
             done.submitted = true;
             return done;
         }
-        if (applicant == null || applicant.IsConverted) {
-            throw fail(NO_MATCH);
+        if (applicant.IsConverted) {
+            return problem(NO_MATCH);
         }
         return view(applicant);
+    }
+
+    private static Saved problem(String message) {
+        Saved failed = new Saved();
+        failed.problem = message;
+        return failed;
     }
 
     /** A signed-in customer's own latest unfinished application, with a new code. Never for guests. */
@@ -240,6 +318,10 @@ public without sharing class CoinitApplicationController {
         if (String.isBlank(applicant.Home_Street__c) || String.isBlank(applicant.Home_Suburb__c) || String.isBlank(applicant.Home_City__c)
                 || String.isBlank(applicant.Home_Province__c) || String.isBlank(applicant.Home_Postal_Code__c)) {
             throw fail('Please complete your address.');
+        }
+        String missing = CoinitDocumentController.missingPhotos(applicant.Id);
+        if (missing != null) {
+            throw fail(missing);
         }
         CoinitBankController.checkIdNumber(applicant.ID_Number__c);
         CoinitBankController.checkMobile(applicant.MobilePhone);
@@ -329,22 +411,29 @@ public without sharing class CoinitApplicationController {
         applicant.Application_Step__c = Math.max(current, step);
     }
 
-    // The application this reference and code belong to, whatever its status, or null.
-    private static Lead find(String reference, String code) {
-        if (String.isBlank(reference) || String.isBlank(code)) {
-            return null;
-        }
+    // The application with this reference, whatever its status, or null. Does not look at the code.
+    private static Lead byReference(String reference) {
         List<Lead> found = [
             SELECT Id, IsConverted, FirstName, LastName, Email, MobilePhone, ID_Number__c, Is_WhatsApp__c, WhatsApp_Consent__c,
                 Application_Ref__c, Application_Status__c, Application_Account_Type__c, Application_Step__c, Application_Answers__c,
-                Resume_Code_Hash__c, Home_Street__c, Home_Suburb__c, Home_City__c, Home_Province__c, Home_Postal_Code__c
+                Resume_Code_Hash__c, Resume_Fail_Count__c, Resume_Fail_At__c, Proof_Type__c, Proof_Address_Read__c,
+                Home_Street__c, Home_Suburb__c, Home_City__c, Home_Province__c, Home_Postal_Code__c
             FROM Lead
             WHERE Application_Ref__c = :reference.trim() AND Application_Status__c != null
             WITH SYSTEM_MODE
             LIMIT 1
         ];
+        return found.isEmpty() ? null : found[0];
+    }
+
+    // The application this reference and code belong to, whatever its status, or null.
+    private static Lead find(String reference, String code) {
+        if (String.isBlank(reference) || String.isBlank(code)) {
+            return null;
+        }
+        Lead found = byReference(reference);
         // equals() is case sensitive; == is not.
-        return found.isEmpty() || !hash(code).equals(found[0].Resume_Code_Hash__c) ? null : found[0];
+        return found == null || !hash(code).equals(found.Resume_Code_Hash__c) ? null : found;
     }
 
     public static Lead requireOpen(String reference, String code) {

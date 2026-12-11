@@ -23,7 +23,10 @@
 
                 <div class="card">
                     <template lwc:if={linkProblem}>
-                        <p class="error notice" role="alert">We could not open that link. It may be wrong, or the application may have expired. You can start a new application below.</p>
+                        <p class="error notice" role="alert">{linkText}</p>
+                    </template>
+                    <template lwc:if={linkFallback}>
+                        <p class="resumed" role="status">That link did not work, so we opened the application saved in this browser.</p>
                     </template>
                     <template lwc:if={restored}>
                         <template lwc:if={showSaved}>
@@ -117,6 +120,7 @@
                             </ol>
 
                             <form onsubmit={handleSubmit}>
+                              <fieldset class="lock" disabled={locked}>
                                 <template lwc:if={isStep1}>
                                     <h2>About you</h2>
                                     <div class="two">
@@ -155,15 +159,15 @@
                                             <span class="tile-body"><span class="tile-title">Savings</span><span class="tile-text">Put money aside for a goal</span></span>
                                         </label>
                                     </fieldset>
-                                    <c-coinit-document kind="id" reference={reference} code={resumeCode} onuploaded={handleUploaded}></c-coinit-document>
+                                    <c-coinit-document kind="id" reference={reference} code={resumeCode} disabled={busy} onuploaded={handleUploaded} onbusychange={handleDocumentBusy}></c-coinit-document>
                                     <p class="hint">When you carry on we save these details, including your ID number and ID photo, and give you a reference. An unfinished application is deleted 30 days after it was last saved. This is a demo: use made-up details only.</p>
                                     <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
                                     <div class="nav-row"><button type="button" class="btn btn-dark" disabled={busy} onclick={goNext}>{nextLabel}</button></div>
                                 </template>
 
                                 <template lwc:if={isStep2}>
-                                    <c-coinit-address address={address} onchange={handleAddress}></c-coinit-address>
-                                    <c-coinit-document kind="address" reference={reference} code={resumeCode} address={address} onuploaded={handleUploaded}></c-coinit-document>
+                                    <c-coinit-address address={address} disabled={locked} onchange={handleAddress}></c-coinit-address>
+                                    <c-coinit-document kind="address" reference={reference} code={resumeCode} address={address} disabled={busy} onuploaded={handleUploaded} onbusychange={handleDocumentBusy}></c-coinit-document>
                                 </template>
                                 <template lwc:if={isStep3}>
                                     <h2>South African tax</h2>
@@ -319,6 +323,7 @@
                                     <template lwc:if={error}><p class="error" role="alert">{error}</p></template>
                                     <button type="submit" class="btn btn-dark submit" disabled={submitDisabled}>{buttonLabel}</button>
                                 </template>
+                              </fieldset>
                             </form>
                         </template>
                     </template>
