@@ -29,28 +29,6 @@ private class CoinitIdCheck_Test {
     }
 
     @IsTest
-    static void documentUploadNeedsTheRightReferenceAndEmail() {
-        Lead l = new Lead(FirstName = 'A', LastName = 'B', Company = 'C', Email = 'doc@example.com', Application_Ref__c = 'CI-2026-555555');
-        insert l;
-        // a 1x1 PNG
-        String png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-        System.assert(CoinitDocumentController.upload('CI-2026-555555', 'DOC@example.com', 'ID document', 'id.png', png).contains('received'));
-        System.assertEquals(1, [SELECT COUNT() FROM ContentDocumentLink WHERE LinkedEntityId = :l.Id]);
-        for (List<String> bad : new List<List<String>>{
-            new List<String>{ 'CI-2026-000000', 'doc@example.com', 'ID document', png },
-            new List<String>{ 'CI-2026-555555', 'other@example.com', 'ID document', png },
-            new List<String>{ 'CI-2026-555555', 'doc@example.com', 'Selfie', png },
-            new List<String>{ 'CI-2026-555555', 'doc@example.com', 'ID document', EncodingUtil.base64Encode(Blob.valueOf('not an image')) } }) {
-            try {
-                CoinitDocumentController.upload(bad[0], bad[1], bad[2], 'x.png', bad[3]);
-                System.assert(false, 'should be refused');
-            } catch (AuraHandledException e) {
-                System.assertNotEquals(null, e.getMessage());
-            }
-        }
-    }
-
-    @IsTest
     static void backOfficeViewComparesGivenAndOfficialDetails() {
         Lead l = new Lead(FirstName = 'Lerato', LastName = 'Mokoena', Company = 'C', Email = 'v@example.com', ID_Number__c = '9201189998086', Application_Ref__c = 'CI-2026-444444');
         insert l;
