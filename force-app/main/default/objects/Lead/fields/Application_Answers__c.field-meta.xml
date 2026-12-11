@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Application_Answers__c</fullName>
+    <label>Application Answers</label>
+    <description>Saved answers for later screens, as JSON. Masked tax numbers only.</description>
+    <type>LongTextArea</type>
+    <length>4000</length>
+    <visibleLines>4</visibleLines>
+</CustomField>

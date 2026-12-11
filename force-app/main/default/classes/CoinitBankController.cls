@@ -7,10 +7,8 @@ public with sharing class CoinitBankController {
             'Pension or retirement payout', 'Sale of property or assets', 'Inheritance', 'Gift', 'Other' };
     private static final Set<String> NO_TIN_REASONS = new Set<String>{ 'A', 'B', 'C' };
     private static final Set<String> US_NAMES = new Set<String>{ 'us', 'usa', 'united states', 'united states of america' };
-    @TestVisible
-    private static final String WHATSAPP_VERSION = 'wa-v1-2026-12';
-    @TestVisible
-    private static final String DECLARATION_VERSION = 'v1-2026-12';
+    public static final String WHATSAPP_VERSION = 'wa-v1-2026-12';
+    public static final String DECLARATION_VERSION = 'v1-2026-12';
 
     /** One country of tax residency: a tax number, or the CRS reason there is none. */
     public class TaxResidency {
@@ -21,19 +19,13 @@ public with sharing class CoinitBankController {
     }
 
     /**
-     * What the apply page calls. The residency rows arrive as one JSON text, because a list of
-     * custom objects was not passed through for guest visitors on the site (country arrived empty).
+     * One-shot submit. The residency rows arrive as one JSON text. Not callable from the site any more:
+     * the apply page saves screen by screen through CoinitApplicationController.
      */
-    @AuraEnabled
     public static String submitApplicationJson(String firstName, String lastName, String email, String accountType,
             Boolean usPerson, String residenciesJson, Boolean declared,
             String idNumber, String mobile, Boolean isWhatsApp, Boolean whatsAppConsent) {
-        List<TaxResidency> rows;
-        try {
-            rows = String.isBlank(residenciesJson) ? null : (List<TaxResidency>) JSON.deserialize(residenciesJson, List<TaxResidency>.class);
-        } catch (Exception e) {
-            throw fail('Please answer the tax residency questions.');
-        }
+        List<TaxResidency> rows = parseResidencies(residenciesJson);
         ContactInfo info = new ContactInfo();
         info.idNumber = idNumber;
         info.mobile = mobile;
@@ -68,7 +60,7 @@ public with sharing class CoinitBankController {
         public Boolean whatsAppConsent = false;
     }
 
-    /** Older entry point without contact details. Used by tests; the apply page always goes through submitApplicationJson. */
+    /** Older entry point without contact details. Used by tests. */
     public static String submitApplication(String firstName, String lastName, String email, String accountType,
             Boolean usPerson, List<TaxResidency> residencies, Boolean declared) {
         return submitApplication(firstName, lastName, email, accountType, usPerson, residencies, declared, null);
@@ -77,63 +69,17 @@ public with sharing class CoinitBankController {
     /** Saves the application as a Lead and returns its application reference. */
     public static String submitApplication(String firstName, String lastName, String email, String accountType,
             Boolean usPerson, List<TaxResidency> residencies, Boolean declared, ContactInfo info) {
-        if (String.isBlank(firstName) || String.isBlank(lastName) || String.isBlank(email) || !ACCOUNTS.contains(accountType)) {
+        if (String.isBlank(firstName) || String.isBlank(lastName) || String.isBlank(email) || !isAccountType(accountType)) {
             throw fail('Please complete every field.');
         }
-        if (usPerson == null || residencies == null || residencies.isEmpty() || residencies.size() > 5) {
-            throw fail('Please answer the tax residency questions.');
-        }
-        if (declared != true) {
-            throw fail('Please confirm your tax declaration.');
-        }
+        checkDeclaration(usPerson, residencies, declared);
         String idNumber;
         String mobile;
         if (info != null) {
-            idNumber = String.isBlank(info.idNumber) ? '' : info.idNumber.replaceAll('\\s', '');
-            if (!CoinitIdNumber.parse(idNumber).valid) {
-                throw fail('Please check your ID number. It should be 13 digits. For this demo, use a made-up number.');
-            }
-            mobile = normaliseMobile(info.mobile);
-            if (mobile == null) {
-                throw fail('Please enter a South African mobile number, for example 082 555 0101.');
-            }
+            idNumber = checkIdNumber(info.idNumber);
+            mobile = checkMobile(info.mobile);
         }
-        List<String> lines = new List<String>();
-        Set<String> countries = new Set<String>();
-        Boolean foreign = false;
-        for (TaxResidency residency : residencies) {
-            String country = residency.country?.trim();
-            if (String.isBlank(country)) {
-                throw fail('Please name each country of tax residency.');
-            }
-            Boolean isUs = US_NAMES.contains(country.toLowerCase().remove('.'));
-            if (isUs) {
-                country = 'United States';
-            }
-            if (!countries.add(country.toLowerCase())) {
-                throw fail('Please list each country once.');
-            }
-            String taxNumber = residency.taxNumber?.trim();
-            if (isUs && (usPerson != true || String.isBlank(taxNumber))) {
-                throw fail('For the United States, answer Yes to the US question and give your US taxpayer number.');
-            }
-            if (String.isBlank(taxNumber)) {
-                if (!NO_TIN_REASONS.contains(residency.noTinReason)) {
-                    throw fail('Give a tax number for each country, or a reason why you have none.');
-                }
-                if (residency.noTinReason == 'B' && String.isBlank(residency.explanation)) {
-                    throw fail('Please explain why you cannot get a tax number.');
-                }
-                String why = String.isBlank(residency.explanation) ? '' : ' ' + residency.explanation.trim().left(200);
-                lines.add(country.left(60) + ' | No tax number, reason ' + residency.noTinReason + why);
-            } else {
-                lines.add(country.left(60) + ' | Tax number: ' + taxNumber.left(40));
-            }
-            foreign = foreign || !country.equalsIgnoreCase('South Africa');
-        }
-        if (usPerson && !countries.contains('united states')) {
-            throw fail('Please give your US taxpayer number.');
-        }
+        TaxAnswer tax = checkResidencies(usPerson, residencies);
         Lead applicant = new Lead(
             FirstName = firstName.trim().left(40),
             LastName = lastName.trim().left(80),
@@ -141,8 +87,8 @@ public with sharing class CoinitBankController {
             Company = (firstName.trim() + ' ' + lastName.trim()).left(255),
             Description = 'CoinIT demo application: ' + accountType + ' account',
             US_Person__c = usPerson,
-            Tax_Residencies__c = String.join(lines, '\n'),
-            Tax_Review_Required__c = usPerson || foreign,
+            Tax_Residencies__c = tax.lines,
+            Tax_Review_Required__c = usPerson || tax.foreign,
             Tax_Declared_At__c = System.now(),
             Tax_Declaration_Version__c = DECLARATION_VERSION
         );
@@ -173,6 +119,94 @@ public with sharing class CoinitBankController {
         return null;
     }
 
+    // ----- checks shared with CoinitApplicationController -----
+
+    public static Boolean isAccountType(String accountType) {
+        return ACCOUNTS.contains(accountType);
+    }
+
+    /** The ID number without spaces, or an error. */
+    public static String checkIdNumber(String raw) {
+        String idNumber = String.isBlank(raw) ? '' : raw.replaceAll('\\s', '');
+        if (!CoinitIdNumber.parse(idNumber).valid) {
+            throw fail('Please check your ID number. It should be 13 digits. For this demo, use a made-up number.');
+        }
+        return idNumber;
+    }
+
+    /** The mobile number as +27..., or an error. */
+    public static String checkMobile(String raw) {
+        String mobile = normaliseMobile(raw);
+        if (mobile == null) {
+            throw fail('Please enter a South African mobile number, for example 082 555 0101.');
+        }
+        return mobile;
+    }
+
+    public static List<TaxResidency> parseResidencies(String residenciesJson) {
+        try {
+            return String.isBlank(residenciesJson) ? null : (List<TaxResidency>) JSON.deserialize(residenciesJson, List<TaxResidency>.class);
+        } catch (Exception e) {
+            throw fail('Please answer the tax residency questions.');
+        }
+    }
+
+    public static void checkDeclaration(Boolean usPerson, List<TaxResidency> residencies, Boolean declared) {
+        if (usPerson == null || residencies == null || residencies.isEmpty() || residencies.size() > 5) {
+            throw fail('Please answer the tax residency questions.');
+        }
+        if (declared != true) {
+            throw fail('Please confirm your tax declaration.');
+        }
+    }
+
+    /** The checked residency rows, ready to store. */
+    public class TaxAnswer {
+        public String lines;
+        public Boolean foreign = false;
+    }
+
+    public static TaxAnswer checkResidencies(Boolean usPerson, List<TaxResidency> residencies) {
+        TaxAnswer answer = new TaxAnswer();
+        List<String> lines = new List<String>();
+        Set<String> countries = new Set<String>();
+        for (TaxResidency residency : residencies) {
+            String country = residency.country?.trim();
+            if (String.isBlank(country)) {
+                throw fail('Please name each country of tax residency.');
+            }
+            Boolean isUs = US_NAMES.contains(country.toLowerCase().remove('.'));
+            if (isUs) {
+                country = 'United States';
+            }
+            if (!countries.add(country.toLowerCase())) {
+                throw fail('Please list each country once.');
+            }
+            String taxNumber = residency.taxNumber?.trim();
+            if (isUs && (usPerson != true || String.isBlank(taxNumber))) {
+                throw fail('For the United States, answer Yes to the US question and give your US taxpayer number.');
+            }
+            if (String.isBlank(taxNumber)) {
+                if (!NO_TIN_REASONS.contains(residency.noTinReason)) {
+                    throw fail('Give a tax number for each country, or a reason why you have none.');
+                }
+                if (residency.noTinReason == 'B' && String.isBlank(residency.explanation)) {
+                    throw fail('Please explain why you cannot get a tax number.');
+                }
+                String why = String.isBlank(residency.explanation) ? '' : ' ' + residency.explanation.trim().left(200);
+                lines.add(country.left(60) + ' | No tax number, reason ' + residency.noTinReason + why);
+            } else {
+                lines.add(country.left(60) + ' | Tax number: ' + taxNumber.left(40));
+            }
+            answer.foreign = answer.foreign || !country.equalsIgnoreCase('South Africa');
+        }
+        if (usPerson && !countries.contains('united states')) {
+            throw fail('Please give your US taxpayer number.');
+        }
+        answer.lines = String.join(lines, '\n');
+        return answer;
+    }
+
     /** 082 555 0101 or +27 82 555 0101 becomes +27825550101. Returns null if it is not a South African number. */
     @TestVisible
     private static String normaliseMobile(String raw) {
@@ -186,8 +220,7 @@ public with sharing class CoinitBankController {
     }
 
     /** CI-2026-123456: year plus six random digits. The field is unique, so a clash is retried. */
-    @TestVisible
-    private static String newReference() {
+    public static String newReference() {
         Integer digits = Math.mod(Math.abs(Crypto.getRandomInteger()), 900000) + 100000;
         return 'CI-' + String.valueOf(Date.today().year()) + '-' + String.valueOf(digits);
     }
