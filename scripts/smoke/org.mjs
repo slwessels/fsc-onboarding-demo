@@ -67,7 +67,7 @@ export function application(email) {
 /** Deletes the Application Forms and Leads of one run, or of every run when no run id is given. */
 export function cleanUp(runId) {
     return apex(`
-        String pattern = ${quoted(emailPrefix(runId) + '%')};
+        String pattern = ${quoted(emailPrefix(runId) + '%@example.com')};
         List<Lead> leads = [SELECT Id FROM Lead WHERE Email LIKE :pattern AND IsConverted = false LIMIT 500];
         Set<Id> leadIds = new Map<Id, Lead>(leads).keySet();
         List<ApplicationForm> forms = [SELECT Id FROM ApplicationForm WHERE LeadId IN :leadIds];

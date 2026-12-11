@@ -4,7 +4,7 @@ CoinIT is a fictional bank. Use made-up details only: never a real ID number, ta
 
 ## Before the audience arrives
 
-1. Put three harmless pictures (JPG or PNG, any subject, no real documents) on the laptop: `id.jpg`, `proof.jpg` and a copy named `mismatch.jpg`. The name matters: a proof called `mismatch.jpg` gives a different address.
+1. Put two harmless pictures (JPG or PNG, any subject, no real documents) on the laptop: `id.jpg` and `mismatch.jpg`. The name matters: a proof called `mismatch.jpg` gives a different address.
 2. Open the site in a private window: https://test9.my.site.com/coinit
 3. In a normal window, sign in to Salesforce, open the app **CoinIT Back Office**, then **Leads** and the list view **CoinIT applications**.
 4. Optional check that the site works: `node scripts/smoke/smoke.mjs`.
@@ -64,7 +64,7 @@ Details to type (the email starts with `zzdemo.` so that it can be removed after
 
 ## Afterwards
 
-Remove the demo applications. This deletes **every** Lead whose email starts with `zzdemo.`, and its Application Form:
+Remove the demo applications. This deletes **every** Lead whose email starts with `zzdemo.` and ends with `@example.com`, and its Application Form:
 
     node scripts/smoke/smoke.mjs --sweep
 
