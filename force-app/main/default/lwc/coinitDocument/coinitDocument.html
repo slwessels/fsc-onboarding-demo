@@ -13,6 +13,7 @@
             <label class="field"><span>Date on the document</span>
                 <input type="date" data-field="proofDate" value={proofDate} min={minDate} max={maxDate} disabled={working} onchange={handleProof} />
             </label>
+            <template lwc:if={needsPhotoAgain}><p class="hint" role="status">To change the type or date, add the photo again.</p></template>
         </template>
 
         <template lwc:if={photo}>
