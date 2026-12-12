@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Report xmlns="http://soap.sforce.com/2006/04/metadata">
     <columns><field>COMPANY</field></columns>
-    <description>Accounts approved per week for 13 weeks (first and last bars can be part weeks). Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</description>
+    <description>Accounts approved per rolling 7-day window for 13 windows (the last bar is the last 7 days ending yesterday, the same number as the headline). Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</description>
     <filter>
         <criteriaItems><column>Lead.Application_Status__c</column><isUnlocked>true</isUnlocked><operator>notEqual</operator><value></value></criteriaItems>
         <criteriaItems><column>Lead.Application_Status__c</column><isUnlocked>true</isUnlocked><operator>equals</operator><value>Approved</value></criteriaItems>

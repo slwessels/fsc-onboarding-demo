@@ -14,6 +14,17 @@ def report_path(root, ref):
     return os.path.join(root, 'reports', folder, name + '.report-meta.xml')
 
 
+MAX_NARROW_TITLE = 10
+
+
+def narrow(comp, tree):
+    """True when the grid cell holding this component is at most 2 columns wide."""
+    for cell in tree.iter(NS + 'dashboardGridComponents'):
+        if cell.find(NS + 'dashboardComponent') is comp:
+            return int(cell.findtext(NS + 'colSpan') or 12) <= 2
+    return False
+
+
 def problems(root):
     found = []
     ddir = os.path.join(root, 'dashboards')
@@ -22,6 +33,7 @@ def problems(root):
             if not f.endswith('.dashboard-meta.xml'):
                 continue
             tree = ET.parse(os.path.join(folder, f))
+            folder_tree = tree
             for comp in tree.iter(NS + 'dashboardComponent'):
                 title = (comp.findtext(NS + 'title') or '(no title)')
                 ref = comp.findtext(NS + 'report')
@@ -29,6 +41,12 @@ def problems(root):
                 if not ref:
                     found.append(f"{where} has no source report")
                     continue
+                if len(title) > 40:
+                    found.append(f"{where} has a title of {len(title)} characters; Salesforce allows 40")
+                if len(comp.findtext(NS + 'footer') or '') > 255:
+                    found.append(f"{where} has a footer longer than 255 characters")
+                if comp.findtext(NS + 'componentType') == 'Metric' and len(title) > MAX_NARROW_TITLE and narrow(comp, folder_tree):
+                    found.append(f"{where} is a narrow Metric tile (2 columns or less) with a title of {len(title)} characters; keep it to {MAX_NARROW_TITLE} or fewer so it is not cut off")
                 path = report_path(root, ref)
                 if not os.path.exists(path):
                     found.append(f"{where} points at {ref}, which is not in the repo")
@@ -60,6 +78,17 @@ def self_test():
         'matrix': (head + '<format>Matrix</format><groupingsAcross><field>X</field></groupingsAcross></Report>', False),
     }
     ok = True
+    wide = dash.replace('<dashboardGridComponents>', '<dashboardGridComponents><colSpan>2</colSpan>').replace('<componentType>Gauge', '<componentType>Metric').replace('<title>t</title>', '<title>A very long tile title</title>')
+    with tempfile.TemporaryDirectory() as tmp:
+        write(os.path.join(tmp, 'reports', 'F', 'summary.report-meta.xml'), head + '<format>Summary</format><groupingsDown><field>X</field></groupingsDown></Report>')
+        write(os.path.join(tmp, 'dashboards', 'F', 'D.dashboard-meta.xml'), wide % 'summary')
+        if not problems(tmp):
+            print('self-test FAILED for long narrow Metric title: expected a failure')
+            ok = False
+        write(os.path.join(tmp, 'dashboards', 'F', 'D.dashboard-meta.xml'), (wide % 'summary').replace('A very long tile title', 'Approved'))
+        if problems(tmp):
+            print('self-test FAILED for short narrow Metric title: expected a pass')
+            ok = False
     for name, (xml, should_fail) in cases.items():
         with tempfile.TemporaryDirectory() as tmp:
             write(os.path.join(tmp, 'reports', 'F', name + '.report-meta.xml'), xml)
