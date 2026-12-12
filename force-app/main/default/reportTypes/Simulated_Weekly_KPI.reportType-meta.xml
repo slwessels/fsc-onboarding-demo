@@ -14,6 +14,8 @@
         <columns><field>Is_Latest__c</field><table>Weekly_KPI__c</table></columns>
         <columns><field>Is_Strip__c</field><table>Weekly_KPI__c</table></columns>
         <columns><field>Strip_Label__c</field><table>Weekly_KPI__c</table></columns>
+        <columns><field>Change_Pct__c</field><table>Weekly_KPI__c</table></columns>
+        <columns><field>Week_Label__c</field><table>Weekly_KPI__c</table></columns>
         <masterLabel>Simulated weekly KPIs</masterLabel>
     </sections>
 </ReportType>

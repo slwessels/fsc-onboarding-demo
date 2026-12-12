@@ -83,6 +83,10 @@
     <fieldPermissions><field>Weekly_KPI__c.Is_Latest__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Weekly_KPI__c.Is_Strip__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Weekly_KPI__c.Strip_Label__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Weekly_KPI__c.Change_Pct__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Weekly_KPI__c.Week_Label__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Started_Week__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Decision_Week__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.KYC_Pass__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Manual_Review__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Weekly_KPI__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
