@@ -58,3 +58,24 @@ Every tile and report title SHALL say simulated demo data and name its source, a
 #### Scenario: A real application appears
 - **WHEN** a real test application is submitted
 - **THEN** it shows in the open-applications list beside the seed rows
+
+### Requirement: Headline strip renders
+The headline strip SHALL be five Metric tiles with the latest week value and five change tiles with the signed change against last week, and SHALL NOT use a Table component.
+
+#### Scenario: Strip after refresh
+- **WHEN** the dashboard is refreshed after the seed
+- **THEN** all ten tiles show a number and none shows an error
+
+### Requirement: Risk gauges are real percentages
+The manual review and KYC pass gauges SHALL show a percentage from 0 to 100 on a 0 to 100 scale with green, amber and red bands.
+
+#### Scenario: Seeded rows
+- **WHEN** the seed has run
+- **THEN** each gauge value is between 0 and 100
+
+### Requirement: Scripted refresh
+The repo SHALL provide `scripts/refresh-ceo-dashboard.sh`, which finds the dashboard by DeveloperName and refreshes it through the API.
+
+#### Scenario: Refresh
+- **WHEN** the script runs against the demo org
+- **THEN** the dashboard stops showing No data

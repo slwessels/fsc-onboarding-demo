@@ -88,7 +88,7 @@ Put the demo back. This deletes **every** Lead whose email starts with `zzdemo.`
 
 ## CEO Monday (simulated demo data)
 
-Dashboard: open the app **CoinIT Back Office**, tab **CEO Monday** (it opens the dashboard `CoinIT_CEO_Monday` in the folder CoinIT Reports; details in [demo-urls.md](demo-urls.md)). Before presenting, make sure the seed has been run: `sf apex run -f scripts/9-seed-ceo-report.apex -o <org>` (rerunnable; `scripts/10-remove-ceo-seed.apex` removes it). Refresh the dashboard first. Every tile says what its source is and "Simulated demo data". Real test applications show next to the made-up ones. Never call the figures real results.
+Dashboard: open the app **CoinIT Back Office**, tab **CEO Monday** (it opens the dashboard `CoinIT_CEO_Monday` in the folder CoinIT Reports; details in [demo-urls.md](demo-urls.md)). Before presenting, make sure the seed has been run: `sf apex run -f scripts/9-seed-ceo-report.apex -o <org>` (rerunnable; `scripts/10-remove-ceo-seed.apex` removes it). Refresh the dashboard first: it shows No data until refreshed, so run `scripts/refresh-ceo-dashboard.sh` (looks the dashboard up by name and refreshes it through the API; wait about a minute). Every tile says what its source is and "Simulated demo data". Real test applications show next to the made-up ones. Never call the figures real results.
 
 ### 60 second CEO walkthrough
 1. **Top strip (0:00 to 0:10).** Click nothing; point at the strip. You see five numbers with arrows against last week: accounts approved, applications started, approval rate, days to approve, cost per approved account. Say: "These five numbers are my Monday. Up arrows on volume, down arrows on days and cost are good; the words good or watch say which."
