@@ -71,3 +71,11 @@ label.btn-line { background-color: transparent !important; border-color: #c7cdd8
     background: #f5f4ff;
     color: var(--ink);
 }
+
+.file-line {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.25rem 0;
+    word-break: break-all;
+}

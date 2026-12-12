@@ -18,4 +18,11 @@ private class CoinitAddressMock_Test {
             Assert.isTrue(Pattern.matches('[0-9]{4}', a.postalCode), a.postalCode);
         }
     }
+
+    @IsTest
+    static void aPdfIsReadLikeAnImage() {
+        String typed = '{"street":"4 Sample Lane","suburb":"Demo Park","city":"Sampleton","postalCode":"0001"}';
+        Assert.areEqual('4 Sample Lane, Demo Park, Sampleton, 0001', CoinitAddressMock.read(typed, 'statement.pdf'));
+        Assert.areEqual(CoinitAddressMock.MISMATCH, CoinitAddressMock.read(typed, 'Mismatch.PDF'));
+    }
 }

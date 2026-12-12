@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Possible_Duplicate__c</fullName>
+    <label>Possible Duplicate</label>
+    <description>Set by Apex when another application has the same email (any letter case). A flag for the officer; it never blocks the applicant.</description>
+    <type>Checkbox</type>
+    <defaultValue>false</defaultValue>
+</CustomField>

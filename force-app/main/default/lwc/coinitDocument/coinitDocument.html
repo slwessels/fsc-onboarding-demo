@@ -17,7 +17,15 @@
         </template>
 
         <template lwc:if={photo}>
-            <img class="thumb" src={photo.url} alt={title} />
+            <template lwc:if={isPdf}>
+                <p class="file-line">
+                    <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M6 2h8l5 5v15H6zM14 2v5h5"/></svg>
+                    <span>{photo.fileName}</span>
+                </p>
+            </template>
+            <template lwc:else>
+                <img class="thumb" src={photo.url} alt={title} />
+            </template>
         </template>
         <p class={statusClass} role="status">{status}</p>
         <template lwc:if={isHeld}><p class="hint">It is sent when you press Next.</p></template>
@@ -27,7 +35,7 @@
                 <input class="file-input" type="file" accept="image/jpeg,image/png" capture="environment" disabled={locked} onchange={handleFile} />
             </label>
             <label class="btn btn-line file-btn">{fileLabel}
-                <input class="file-input" type="file" accept="image/jpeg,image/png" disabled={locked} onchange={handleFile} />
+                <input class="file-input" type="file" accept="image/jpeg,image/png,application/pdf" disabled={locked} onchange={handleFile} />
             </label>
         </div>
 

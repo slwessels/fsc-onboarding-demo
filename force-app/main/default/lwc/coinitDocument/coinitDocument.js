@@ -2,9 +2,12 @@ import { LightningElement, api } from 'lwc';
 import uploadDocument from '@salesforce/apex/CoinitDocumentController.upload';
 import documentStatus from '@salesforce/apex/CoinitDocumentController.status';
 
-const TYPES = ['image/jpeg', 'image/png'];
+const IMAGE_TYPES = ['image/jpeg', 'image/png'];
+const PDF_TYPE = 'application/pdf';
 // A phone photo is a few megabytes; it is shrunk before it is sent.
 const MAX_FILE_BYTES = 15000000;
+// A PDF is sent as it is, so its own size is limited: 10 MB. The same limit as CoinitDocumentController.
+const MAX_PDF_BYTES = 10000000;
 // The same limit as CoinitDocumentController.
 const MAX_CHARS = 2000000;
 const PROOF_TYPES = ['Bill', 'Bank statement', 'Lease'];
@@ -141,7 +144,7 @@ export default class CoinitDocument extends LightningElement {
             this.saved = true;
             this.readAddress = result.readAddress;
             // The page keeps this copy to show on the review: photos are never fetched back.
-            this.dispatchEvent(new CustomEvent('uploaded', { detail: { reference, kind: this.isAddress ? 'address' : 'id', url } }));
+            this.dispatchEvent(new CustomEvent('uploaded', { detail: { reference, kind: this.isAddress ? 'address' : 'id', url, pdfName: this.isPdf ? fileName : undefined } }));
             return true;
         } catch (e) {
             if (this.photo === held) {
@@ -176,12 +179,13 @@ export default class CoinitDocument extends LightningElement {
             return Promise.resolve();
         }
         this.error = undefined;
-        if (!TYPES.includes(file.type)) {
-            this.error = 'Please choose a JPG or PNG photo.';
+        const pdf = file.type === PDF_TYPE;
+        if (!pdf && !IMAGE_TYPES.includes(file.type)) {
+            this.error = 'Please choose a JPG or PNG photo, or a PDF.';
             return Promise.resolve();
         }
-        if (file.size > MAX_FILE_BYTES) {
-            this.error = 'That photo is too large. Please take a smaller one.';
+        if (pdf ? file.size > MAX_PDF_BYTES : file.size > MAX_FILE_BYTES) {
+            this.error = pdf ? 'That PDF is too large. The most we accept is 10 MB.' : 'That photo is too large. Please take a smaller one.';
             return Promise.resolve();
         }
         this.preparing = this.prepare(file);
@@ -193,7 +197,7 @@ export default class CoinitDocument extends LightningElement {
         this.working = true;
         let url;
         try {
-            url = await this.shrink(file);
+            url = file.type === PDF_TYPE ? await this.readRaw(file) : await this.shrink(file);
         } catch (e) {
             this.error = 'We could not read that photo.';
         }
@@ -201,12 +205,12 @@ export default class CoinitDocument extends LightningElement {
             this.working = false;
             return;
         }
-        if (url.length > MAX_CHARS) {
+        if (file.type !== PDF_TYPE && url.length > MAX_CHARS) {
             this.working = false;
             this.error = 'That photo is too large. Please take a smaller one.';
             return;
         }
-        this.photo = { url, fileName: file.name };
+        this.photo = { url, fileName: file.name, isPdf: file.type === PDF_TYPE };
         this.sent = false;
         this.failed = false;
         this.readAddress = undefined;
@@ -214,6 +218,16 @@ export default class CoinitDocument extends LightningElement {
             await this.send(this.reference, this.code);
         }
         this.working = false;
+    }
+
+    // A PDF is not shrunk or previewed: the file is sent as it is, as a data URL (the text after the comma is its base64).
+    readRaw(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(file);
+        });
     }
 
     // Resize to at most 1600 pixels and save as a JPEG so a phone photo uploads quickly.
@@ -267,8 +281,8 @@ export default class CoinitDocument extends LightningElement {
 
     get help() {
         return this.isAddress
-            ? 'A bill, bank statement or lease with your address, dated within the last 3 months.'
-            : 'Your ID card, smart card or passport photo page. Use a clear, flat photo in good light.';
+            ? 'A bill, bank statement or lease with your address, dated within the last 3 months. A photo (JPG or PNG) or a PDF up to 10 MB.'
+            : 'Your ID card, smart card or passport photo page. Use a clear, flat photo in good light. A photo (JPG or PNG) or a PDF up to 10 MB.';
     }
 
     get proofOptions() {
@@ -302,6 +316,10 @@ export default class CoinitDocument extends LightningElement {
             return this.failed ? 'error' : 'hint';
         }
         return 'ok';
+    }
+
+    get isPdf() {
+        return Boolean(this.photo && this.photo.isPdf);
     }
 
     get hasPhoto() {

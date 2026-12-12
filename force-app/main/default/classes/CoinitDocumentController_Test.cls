@@ -2,6 +2,9 @@
 private class CoinitDocumentController_Test {
     // a 1x1 PNG
     private static final String PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    // a few bytes that start with %PDF-1.4, and a text file
+    private static final String PDF = EncodingUtil.base64Encode(Blob.valueOf('%PDF-1.4 made-up demo file'));
+    private static final String TXT = EncodingUtil.base64Encode(Blob.valueOf('just some text, not a document'));
     private static final String TYPED = '{"street":"4 Sample Lane","suburb":"Demo Park","city":"Sampleton","postalCode":"0001"}';
 
     private static User guest() {
@@ -257,5 +260,113 @@ private class CoinitDocumentController_Test {
             uploadProof(a, 'bill.png', CoinitDocumentController.today(), TYPED);
         }
         Assert.isNull(CoinitDocumentController.missingPhotos(leadId));
+    }
+
+    @IsTest
+    static void aPdfIsAcceptedForTheIdDocumentAndTheProof() {
+        CoinitApplicationController.Started a;
+        CoinitDocumentController.Received proof;
+        System.runAs(guest()) {
+            a = start();
+            CoinitDocumentController.upload(a.reference, a.resumeCode, 'ID document', 'id.pdf', PDF, null, null, null);
+            proof = CoinitDocumentController.upload(a.reference, a.resumeCode, 'Proof of address', 'statement.pdf', PDF, 'Bank statement', CoinitDocumentController.today(), TYPED);
+            CoinitDocumentController.Status saved = CoinitDocumentController.status(a.reference, a.resumeCode);
+            Assert.isTrue(saved.hasId);
+            Assert.isTrue(saved.hasAddress);
+        }
+        Assert.areEqual('4 Sample Lane, Demo Park, Sampleton, 0001', proof.readAddress);
+        List<Attachment> files = filesOn(a.reference);
+        Assert.areEqual(2, files.size());
+        for (Attachment f : files) {
+            Assert.areEqual('application/pdf', f.ContentType);
+        }
+        Assert.isNull(CoinitDocumentController.missingPhotos(lead(a.reference).Id));
+        // The officer panel gets the file name ending .pdf, and a link, not a picture.
+        CoinitIdCheckController.View view = CoinitIdCheckController.getView(lead(a.reference).Id);
+        Assert.isTrue(view.photoIsPdf);
+        Assert.isTrue(view.proofIsPdf);
+        Assert.isTrue(view.proofTitle.endsWith('.pdf'), view.proofTitle);
+        Assert.isNotNull(view.proofUrl);
+    }
+
+    @IsTest
+    static void aPdfNamedMismatchGivesADifferentRead() {
+        CoinitApplicationController.Started a;
+        System.runAs(guest()) {
+            a = start();
+            CoinitDocumentController.Received r = CoinitDocumentController.upload(a.reference, a.resumeCode, 'Proof of address', 'mismatch.pdf', PDF, 'Bill', CoinitDocumentController.today(), TYPED);
+            Assert.areEqual(CoinitAddressMock.MISMATCH, r.readAddress);
+        }
+        Assert.areEqual(CoinitAddressMock.MISMATCH, lead(a.reference).Proof_Address_Read__c);
+    }
+
+    @IsTest
+    static void aReTakeWithAPdfReplacesAPhoto() {
+        CoinitApplicationController.Started a;
+        System.runAs(guest()) {
+            a = start();
+            uploadId(a);
+            CoinitDocumentController.upload(a.reference, a.resumeCode, 'ID document', 'id.pdf', PDF, null, null, null);
+        }
+        List<Attachment> files = filesOn(a.reference);
+        Assert.areEqual(1, files.size());
+        Assert.areEqual('application/pdf', files[0].ContentType);
+    }
+
+    @IsTest
+    static void aTextFileAndOtherTypesAreStillRefused() {
+        CoinitApplicationController.Started a;
+        System.runAs(guest()) {
+            a = start();
+            for (String docType : new List<String>{ 'ID document', 'Proof of address' }) {
+                try {
+                    CoinitDocumentController.upload(a.reference, a.resumeCode, docType, 'notes.txt', TXT, 'Bill', CoinitDocumentController.today(), null);
+                    Assert.fail('a text file should be refused');
+                } catch (AuraHandledException e) {
+                    Assert.isTrue(e.getMessage().contains('PDF'), e.getMessage());
+                }
+            }
+            // A text file given a .pdf name, and a zip header, are refused too: only the content counts.
+            refused(a.reference, a.resumeCode, 'ID document', TXT, null, null);
+            refused(a.reference, a.resumeCode, 'ID document', EncodingUtil.base64Encode(Blob.valueOf('PK\u0003\u0004zip')), null, null);
+        }
+        Assert.areEqual(0, filesOn(a.reference).size());
+    }
+
+    @IsTest
+    static void aPdfLargerThanTheLimitIsRefusedAndOneAtTheLimitIsKept() {
+        CoinitApplicationController.Started a;
+        System.runAs(guest()) {
+            a = start();
+            // A small stand-in for 10 MB, so the test does not run out of heap: the limit is the same check.
+            CoinitDocumentController.maxPdfChars = 4000;
+            CoinitDocumentController.maxChars = 400;
+            String atLimit = 'JVBERi0x' + 'A'.repeat(4000 - 8);
+            String over = 'JVBERi0x' + 'A'.repeat(4000 - 8 + 4);
+            // Over the image limit but a PDF: fine.
+            CoinitDocumentController.upload(a.reference, a.resumeCode, 'ID document', 'big.pdf', atLimit, null, null, null);
+            try {
+                CoinitDocumentController.upload(a.reference, a.resumeCode, 'ID document', 'bigger.pdf', over, null, null, null);
+                Assert.fail('an oversized PDF should be refused');
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('too large'), e.getMessage());
+            }
+            // An image over its own, smaller, limit is still refused.
+            try {
+                CoinitDocumentController.upload(a.reference, a.resumeCode, 'ID document', 'big.png', 'iVBORw0K' + 'A'.repeat(600), null, null, null);
+                Assert.fail('an oversized photo should be refused');
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('too large'), e.getMessage());
+            }
+        }
+        Assert.areEqual('application/pdf', filesOn(a.reference)[0].ContentType);
+    }
+
+    @IsTest
+    static void theLimitsAreTenMegabytesOfPdfAndTwoMillionCharactersOfPhoto() {
+        // 10 MB of bytes is 13,333,334 base64 characters.
+        Assert.isTrue(CoinitDocumentController.maxPdfChars >= 13333334);
+        Assert.isTrue(CoinitDocumentController.maxPdfChars <= 13500000);
+        Assert.areEqual(2000000, CoinitDocumentController.maxChars);
     }
 }

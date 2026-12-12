@@ -10,7 +10,10 @@ public without sharing class CoinitDocumentController {
     private static final String PROOF = 'Proof of address';
     private static final Set<String> TYPES = new Set<String>{ ID_DOCUMENT, PROOF };
     private static final Set<String> PROOF_TYPES = new Set<String>{ 'Bill', 'Bank statement', 'Lease' };
-    private static final Integer MAX_CHARS = 2000000; // Keeps the photo, as text and as bytes, well inside the Apex heap.
+    // A photo (the page shrinks it first), as text, kept well inside the Apex heap.
+    @TestVisible private static Integer maxChars = 2000000;
+    // A PDF is not shrunk: up to 10 MB of file, which is about 13.4 million characters of base64 (4 per 3 bytes).
+    @TestVisible private static Integer maxPdfChars = 13400000;
     // Replaced photos sit in the recycle bin for a while, so re-takes are counted and capped too.
     @TestVisible private static final Integer MAX_UPLOADS = 20;
 
@@ -32,23 +35,31 @@ public without sharing class CoinitDocumentController {
             String proofType, Date documentDate, String addressJson) {
         Id leadId = CoinitApplicationController.requireOpen(reference, code).Id;
         if (!TYPES.contains(docType) || String.isBlank(base64)) {
-            throw fail('Please choose a photo.');
+            throw fail('Please choose a photo or a PDF.');
         }
-        if (base64.length() > MAX_CHARS) {
+        if (base64.length() > maxPdfChars) {
+            throw fail('That file is too large. The most we accept is 10 MB.');
+        }
+        String head;
+        try {
+            // Only the first bytes: turning the whole file into hex would run out of memory.
+            head = EncodingUtil.convertToHex(EncodingUtil.base64Decode(base64.left(8))).left(8);
+        } catch (Exception e) {
+            throw fail('We could not read that file.');
+        }
+        Boolean png = head == '89504e47';
+        Boolean pdf = head == '25504446'; // %PDF
+        if (!png && !pdf && !head.startsWith('ffd8ff')) {
+            throw fail('Please upload a photo (JPG or PNG) or a PDF.');
+        }
+        if (!pdf && base64.length() > maxChars) {
             throw fail('That photo is too large. Please take a smaller one.');
         }
         Blob data;
-        String head;
         try {
             data = EncodingUtil.base64Decode(base64);
-            // Only the first bytes: turning the whole photo into hex would run out of memory.
-            head = EncodingUtil.convertToHex(EncodingUtil.base64Decode(base64.left(8))).left(8);
         } catch (Exception e) {
-            throw fail('We could not read that photo.');
-        }
-        Boolean png = head == '89504e47';
-        if (!png && !head.startsWith('ffd8ff')) {
-            throw fail('Please upload a photo (JPG or PNG).');
+            throw fail('We could not read that file.');
         }
         if (docType == PROOF) {
             if (!PROOF_TYPES.contains(proofType)) {
@@ -78,8 +89,8 @@ public without sharing class CoinitDocumentController {
         try {
             insert as system new Attachment(
                 ParentId = leadId,
-                Name = docType + ' - ' + reference.trim() + (png ? '.png' : '.jpg'),
-                ContentType = png ? 'image/png' : 'image/jpeg',
+                Name = docType + ' - ' + reference.trim() + (png ? '.png' : pdf ? '.pdf' : '.jpg'),
+                ContentType = png ? 'image/png' : pdf ? 'application/pdf' : 'image/jpeg',
                 Description = docType,
                 Body = data
             );

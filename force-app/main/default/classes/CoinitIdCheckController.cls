@@ -12,7 +12,12 @@ public with sharing class CoinitIdCheckController {
         @AuraEnabled public String applicant;
         @AuraEnabled public String reference;
         @AuraEnabled public String maskedId;
+        /** True when another application has the same email; duplicateOf is its reference. A flag only. */
+        @AuraEnabled public Boolean possibleDuplicate = false;
+        @AuraEnabled public String duplicateOf;
         @AuraEnabled public String photoUrl;
+        @AuraEnabled public Boolean photoIsPdf = false;
+        @AuraEnabled public Boolean proofIsPdf = false;
         @AuraEnabled public String photoTitle;
         @AuraEnabled public String typedAddress;
         /** The simulated read of the proof of address. */
@@ -42,7 +47,8 @@ public with sharing class CoinitIdCheckController {
         }
         List<Lead> leads = leadId == null ? new List<Lead>() : [
             SELECT FirstName, LastName, Email, MobilePhone, Application_Ref__c, ID_Number__c, Is_WhatsApp__c, WhatsApp_Consent__c, WhatsApp_Consent_At__c,
-                Home_Street__c, Home_Suburb__c, Home_City__c, Home_Province__c, Home_Postal_Code__c, Proof_Type__c, Proof_Date__c, Proof_Address_Read__c
+                Home_Street__c, Home_Suburb__c, Home_City__c, Home_Province__c, Home_Postal_Code__c, Proof_Type__c, Proof_Date__c, Proof_Address_Read__c,
+                Possible_Duplicate__c, Duplicate_Of__c
             FROM Lead WHERE Id = :leadId WITH USER_MODE LIMIT 1];
         v.hasLead = !leads.isEmpty();
         if (!v.hasLead) {
@@ -51,6 +57,8 @@ public with sharing class CoinitIdCheckController {
         Lead l = leads[0];
         v.applicant = l.FirstName + ' ' + l.LastName;
         v.reference = l.Application_Ref__c;
+        v.possibleDuplicate = l.Possible_Duplicate__c == true && String.isNotBlank(l.Duplicate_Of__c);
+        v.duplicateOf = v.possibleDuplicate ? l.Duplicate_Of__c : null;
         v.maskedId = CoinitIdNumber.mask(l.ID_Number__c);
         v.mobile = l.MobilePhone;
         v.whatsapp = l.WhatsApp_Consent__c == true
@@ -66,10 +74,12 @@ public with sharing class CoinitIdCheckController {
             if (v.photoUrl == null && cv.Description == 'ID document') {
                 v.photoUrl = '/sfc/servlet.shepherd/version/download/' + cv.Id;
                 v.photoTitle = cv.Title;
+                v.photoIsPdf = isPdf(cv.Title);
             }
             if (v.proofUrl == null && cv.Description == 'Proof of address') {
                 v.proofUrl = '/sfc/servlet.shepherd/version/download/' + cv.Id;
                 v.proofTitle = cv.Title;
+                v.proofIsPdf = isPdf(cv.Title);
             }
         }
 
@@ -79,10 +89,12 @@ public with sharing class CoinitIdCheckController {
             if (photo.Description == 'ID document') {
                 v.photoUrl = '/servlet/servlet.FileDownload?file=' + photo.Id;
                 v.photoTitle = photo.Name;
+                v.photoIsPdf = isPdf(photo.Name);
             }
             if (v.proofUrl == null && photo.Description == 'Proof of address') {
                 v.proofUrl = '/servlet/servlet.FileDownload?file=' + photo.Id;
                 v.proofTitle = photo.Name;
+                v.proofIsPdf = isPdf(photo.Name);
             }
         }
 
@@ -109,6 +121,11 @@ public with sharing class CoinitIdCheckController {
         v.verdict = o.status != 'Found' ? 'No record found for this ID number' + (addressDiffers ? '. Proof of address does not match' : '') : (misses == 0 ? 'Details match the Home Affairs record' : 'Check needed: ' + misses + ' difference' + (misses == 1 ? '' : 's'));
         v.matches = o.status == 'Found' && misses == 0;
         return v;
+    }
+
+    // A PDF is opened in a new tab, never shown as a picture. Uploads are named with the right ending.
+    private static Boolean isPdf(String name) {
+        return name != null && name.toLowerCase().endsWith('.pdf');
     }
 
     // The typed address is joined the same way CoinitAddressMock.read builds the one on the proof.
