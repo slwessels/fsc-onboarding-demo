@@ -329,7 +329,7 @@
             <columnIndex>0</columnIndex>
             <dashboardComponent>
                 <chartAxisRange>Auto</chartAxisRange>
-                <groupingColumn>Weekly_KPI__c$Week_Start__c</groupingColumn>
+                <groupingColumn>Weekly_KPI__c$Week_Label__c</groupingColumn>
                 <groupingColumn>Weekly_KPI__c$KPI__c</groupingColumn>
                 <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
                 <chartSummary><aggregate>Average</aggregate><axisBinding>y</axisBinding><column>Weekly_KPI__c$Value__c</column></chartSummary>
