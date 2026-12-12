@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Funnel_Stage__c</fullName>
+    <label>Funnel Stage</label>
+    <description>Furthest stage an application reached: 1 Started, 2 Address done, 3 Tax done, 4 Submitted, 5 Approved. Worked out from status and step. Used by the CEO funnel.</description>
+    <type>Text</type>
+    <formula>IF(ISPICKVAL(Application_Status__c, 'Approved'), '5 Approved', IF(OR(ISPICKVAL(Application_Status__c, 'Submitted'), ISPICKVAL(Application_Status__c, 'Under review'), ISPICKVAL(Application_Status__c, 'Declined')), '4 Submitted', IF(BLANKVALUE(Application_Step__c, 0) &gt;= 4, '3 Tax done', IF(BLANKVALUE(Application_Step__c, 0) &gt;= 3, '2 Address done', '1 Started'))))</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+</CustomField>

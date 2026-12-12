@@ -8,6 +8,9 @@ SF=${SF:-$HOME/.local/bin/sf}
 [ -x "$SF" ] || SF=sf
 ORG=${SF_ORG:-fsc-demo}
 M=force-app/main/default
+# Static check first (no org needed): dashboard components must read grouped Summary or Matrix reports.
+python3 scripts/check-dashboards.py --self-test
+python3 scripts/check-dashboards.py "$M"
 args=()
 for t in $(grep -rl "@IsTest" "$M/classes" --include=*.cls | xargs -n1 basename | sed 's/\.cls$//' | sort -u); do args+=(-t "$t"); done
 dirs=()

@@ -5,64 +5,117 @@
     <backgroundStartColor>#FFFFFF</backgroundStartColor>
     <dashboardGridLayout>
         <dashboardGridComponents>
-            <colSpan>4</colSpan>
+            <colSpan>12</colSpan>
             <columnIndex>0</columnIndex>
             <dashboardComponent>
-                
-                <gaugeMax>15</gaugeMax><gaugeMin>0</gaugeMin><indicatorBreakpoint1>5</indicatorBreakpoint1><indicatorBreakpoint2>10</indicatorBreakpoint2><indicatorHighColor>#54C254</indicatorHighColor><indicatorLowColor>#C25454</indicatorLowColor><indicatorMiddleColor>#C2C254</indicatorMiddleColor>
+                <componentType>Table</componentType>
+                <displayUnits>Auto</displayUnits>
+                <indicatorBreakpoint1>5</indicatorBreakpoint1>
+                <indicatorBreakpoint2>10</indicatorBreakpoint2>
+                <indicatorHighColor>#54C254</indicatorHighColor>
+                <indicatorLowColor>#C25454</indicatorLowColor>
+                <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
+                <dashboardTableColumn><column>Weekly_KPI__c$Strip_Label__c</column><sortBy>RowLabelAscending</sortBy></dashboardTableColumn>
+                <dashboardTableColumn><aggregateType>Maximum</aggregateType><column>Weekly_KPI__c$Value__c</column></dashboardTableColumn>
+                <footer>Latest complete week against the week before. Green words (good) mean the move helps the bank; (watch) means it does not. Source: simulated weekly KPIs worked out from the simulated applications. Simulated demo data.</footer>
+                <report>CoinIT_Reports/Headline_Strip</report>
+                <title>Headline: five numbers vs last week</title>
+            </dashboardComponent>
+            <rowIndex>0</rowIndex>
+            <rowSpan>6</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>3</colSpan>
+            <columnIndex>0</columnIndex>
+            <dashboardComponent>
                 <componentType>Gauge</componentType>
                 <displayUnits>Auto</displayUnits>
-                <footer>Target 15 a week. Sales view and finance view both read this one report. Source: application data (Leads). Simulated demo data.</footer>
+                <gaugeMax>25</gaugeMax>
+                <gaugeMin>0</gaugeMin>
+                <indicatorBreakpoint1>11</indicatorBreakpoint1>
+                <indicatorBreakpoint2>15</indicatorBreakpoint2>
+                <indicatorHighColor>#54C254</indicatorHighColor>
+                <indicatorLowColor>#C25454</indicatorLowColor>
+                <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
+                <footer>New accounts approved in the last 7 days against the target of 15 a week. Red under 11, amber 11 to 15, green 15 or more. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
                 <report>CoinIT_Reports/Approved_This_Week</report>
-                <title>One number: approved this week</title>
+                <title>1 Growth: approved, 7 days (target 15)</title>
             </dashboardComponent>
-            <rowIndex>0</rowIndex>
-            <rowSpan>6</rowSpan>
+            <rowIndex>6</rowIndex>
+            <rowSpan>8</rowSpan>
         </dashboardGridComponents>
         <dashboardGridComponents>
-            <colSpan>4</colSpan>
-            <columnIndex>4</columnIndex>
+            <colSpan>3</colSpan>
+            <columnIndex>3</columnIndex>
             <dashboardComponent>
-                <chartAxisRange>Auto</chartAxisRange>
-                <componentType>Funnel</componentType>
+                <componentType>Metric</componentType>
                 <displayUnits>Auto</displayUnits>
-                <footer>Share of all started is in the report; drop-off is 100 percent minus it. Source: application data (Leads). Simulated demo data.</footer>
-                <report>CoinIT_Reports/Funnel_and_Drop_Off</report>
-                <sortBy>RowValueDescending</sortBy>
-                <title>Funnel with drop-off</title>
+                <metricLabel>accounts approved, last 30 days</metricLabel>
+                <indicatorBreakpoint1>45</indicatorBreakpoint1>
+                <indicatorBreakpoint2>65</indicatorBreakpoint2>
+                <indicatorHighColor>#54C254</indicatorHighColor>
+                <indicatorLowColor>#C25454</indicatorLowColor>
+                <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
+                <footer>New accounts approved in the last 30 days. Target is about 65 (15 a week). Red under 45, amber 45 to 65, green 65 or more. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Approved_Last_30_Days</report>
+                <title>1 Growth: approved, 30 days (target 65)</title>
             </dashboardComponent>
-            <rowIndex>0</rowIndex>
-            <rowSpan>6</rowSpan>
+            <rowIndex>6</rowIndex>
+            <rowSpan>8</rowSpan>
         </dashboardGridComponents>
         <dashboardGridComponents>
-            <colSpan>4</colSpan>
-            <columnIndex>8</columnIndex>
+            <colSpan>6</colSpan>
+            <columnIndex>6</columnIndex>
             <dashboardComponent>
                 <chartAxisRange>Auto</chartAxisRange>
-                <componentType>Line</componentType>
+                <componentType>Column</componentType>
                 <displayUnits>Auto</displayUnits>
-                <footer>Falling over the weeks. Source: application data (Leads). Simulated demo data.</footer>
-                <report>CoinIT_Reports/Days_to_Approve_by_Week</report>
+                <enableHover>true</enableHover>
+                <legendPosition>Bottom</legendPosition>
+                <showValues>true</showValues>
+                <footer>Trend over 13 weeks (first and last bars are part weeks): a bump in the middle and a dip in the bad week. Target is 15 a week. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Approvals_by_Week</report>
                 <sortBy>RowLabelAscending</sortBy>
-                <title>Avg days to approve, by week</title>
+                <title>1 Growth: accounts approved per week</title>
             </dashboardComponent>
-            <rowIndex>0</rowIndex>
-            <rowSpan>6</rowSpan>
+            <rowIndex>6</rowIndex>
+            <rowSpan>8</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>12</colSpan>
+            <columnIndex>0</columnIndex>
+            <dashboardComponent>
+                <chartAxisRange>Auto</chartAxisRange>
+                <componentType>ColumnStacked</componentType>
+                <displayUnits>Auto</displayUnits>
+                <enableHover>true</enableHover>
+                <legendPosition>Bottom</legendPosition>
+                <showValues>true</showValues>
+                <footer>Approvals per week split by channel: App is the star, Influencer the weakest. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Approvals_by_Channel_and_Week</report>
+                <sortBy>RowLabelAscending</sortBy>
+                <title>1 Growth: approvals by channel and week</title>
+            </dashboardComponent>
+            <rowIndex>14</rowIndex>
+            <rowSpan>8</rowSpan>
         </dashboardGridComponents>
         <dashboardGridComponents>
             <colSpan>4</colSpan>
             <columnIndex>0</columnIndex>
             <dashboardComponent>
-                <metricLabel>open more than 3 days</metricLabel>
-                <indicatorBreakpoint1>5</indicatorBreakpoint1><indicatorBreakpoint2>10</indicatorBreakpoint2><indicatorHighColor>#54C254</indicatorHighColor><indicatorLowColor>#C25454</indicatorLowColor><indicatorMiddleColor>#C2C254</indicatorMiddleColor>
-                <componentType>Metric</componentType>
+                <chartAxisRange>Auto</chartAxisRange>
+                <componentType>Bar</componentType>
                 <displayUnits>Auto</displayUnits>
-                <footer>Applications not yet approved that started over 3 days ago (the give-up line). Source: application data (Leads). Simulated demo data.</footer>
-                <report>CoinIT_Reports/Open_Over_3_Days</report>
-                <title>Open more than 3 days</title>
+                <enableHover>true</enableHover>
+                <legendPosition>Bottom</legendPosition>
+                <showValues>true</showValues>
+                <footer>Furthest stage reached by every application: 1 Started, 2 Address done, 3 Tax done, 4 Submitted, 5 Approved. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Funnel_and_Drop_Off</report>
+                <sortBy>RowLabelAscending</sortBy>
+                <title>2 Funnel: where applications got to</title>
             </dashboardComponent>
-            <rowIndex>6</rowIndex>
-            <rowSpan>4</rowSpan>
+            <rowIndex>22</rowIndex>
+            <rowSpan>8</rowSpan>
         </dashboardGridComponents>
         <dashboardGridComponents>
             <colSpan>4</colSpan>
@@ -71,80 +124,280 @@
                 <chartAxisRange>Auto</chartAxisRange>
                 <componentType>Bar</componentType>
                 <displayUnits>Auto</displayUnits>
-                <footer>Cost per approved account = this spend divided by approved accounts per channel (bar to the right). This dashboard joins the two reports. Source: simulated campaign data. Simulated demo data.</footer>
+                <enableHover>true</enableHover>
+                <legendPosition>Bottom</legendPosition>
+                <showValues>true</showValues>
+                <footer>Unfinished applications by the stage they stopped at. Big bar early means the form loses people before the address step. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Where_People_Give_Up</report>
+                <sortBy>RowLabelAscending</sortBy>
+                <title>2 Funnel: where people give up</title>
+            </dashboardComponent>
+            <rowIndex>22</rowIndex>
+            <rowSpan>8</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>8</columnIndex>
+            <dashboardComponent>
+                <chartAxisRange>Auto</chartAxisRange>
+                <componentType>ColumnGrouped</componentType>
+                <displayUnits>Auto</displayUnits>
+                <enableHover>true</enableHover>
+                <legendPosition>Bottom</legendPosition>
+                <showValues>true</showValues>
+                <footer>Stage reached by device. Real applications have no device recorded yet and show under a blank device. Simulated rows: mobile loses more people early. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Funnel_by_Device</report>
+                <sortBy>RowLabelAscending</sortBy>
+                <title>2 Funnel: mobile versus desktop</title>
+            </dashboardComponent>
+            <rowIndex>22</rowIndex>
+            <rowSpan>8</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>0</columnIndex>
+            <dashboardComponent>
+                <chartAxisRange>Auto</chartAxisRange>
+                <groupingColumn>Weekly_KPI__c$Week_Start__c</groupingColumn>
+                <groupingColumn>Weekly_KPI__c$KPI__c</groupingColumn>
+                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+                <chartSummary><aggregate>Average</aggregate><axisBinding>y</axisBinding><column>Weekly_KPI__c$Value__c</column></chartSummary>
+                <componentType>LineGrouped</componentType>
+                <displayUnits>Auto</displayUnits>
+                <enableHover>true</enableHover>
+                <legendPosition>Bottom</legendPosition>
+                <showValues>true</showValues>
+                <footer>Days from start to approval by week started. The 90th percentile means 9 in 10 approvals were this fast or faster. Source: simulated weekly KPIs. Simulated demo data.</footer>
+                <report>CoinIT_Reports/Speed_Trend</report>
+                <sortBy>RowLabelAscending</sortBy>
+                <title>3 Speed: average and 90th pct days</title>
+            </dashboardComponent>
+            <rowIndex>30</rowIndex>
+            <rowSpan>8</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>3</colSpan>
+            <columnIndex>4</columnIndex>
+            <dashboardComponent>
+                <componentType>Metric</componentType>
+                <displayUnits>Auto</displayUnits>
+                <metricLabel>applications open over 3 days</metricLabel>
+                <indicatorBreakpoint1>15</indicatorBreakpoint1>
+                <indicatorBreakpoint2>30</indicatorBreakpoint2>
+                <indicatorHighColor>#C25454</indicatorHighColor>
+                <indicatorLowColor>#54C254</indicatorLowColor>
+                <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
+                <footer>Applications not yet decided that started over 3 days ago (up to 28 days). The ten oldest are listed to the right. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Open_Over_3_Days</report>
+                <title>3 Speed: open more than 3 days</title>
+            </dashboardComponent>
+            <rowIndex>30</rowIndex>
+            <rowSpan>8</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>5</colSpan>
+            <columnIndex>7</columnIndex>
+            <dashboardComponent>
+                <componentType>Table</componentType>
+                <displayUnits>Auto</displayUnits>
+                <indicatorBreakpoint1>5</indicatorBreakpoint1>
+                <indicatorBreakpoint2>10</indicatorBreakpoint2>
+                <indicatorHighColor>#54C254</indicatorHighColor>
+                <indicatorLowColor>#C25454</indicatorLowColor>
+                <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
+                <dashboardTableColumn><column>Lead.Application_Ref__c</column></dashboardTableColumn>
+                <dashboardTableColumn><aggregateType>Maximum</aggregateType><column>Lead.Days_Open__c</column><sortBy>RowValueDescending</sortBy></dashboardTableColumn>
+                <footer>Application reference and days open, oldest first. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Open_Over_3_Days</report>
+                <title>3 Speed: ten oldest open applications</title>
+            </dashboardComponent>
+            <rowIndex>30</rowIndex>
+            <rowSpan>8</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>6</colSpan>
+            <columnIndex>0</columnIndex>
+            <dashboardComponent>
+                <chartAxisRange>Auto</chartAxisRange>
+                <groupingColumn>Campaign_Result__c$Channel__c</groupingColumn>
+                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+                <chartSummary><aggregate>Sum</aggregate><axisBinding>y</axisBinding><column>Campaign_Result__c$Spend_ZAR__c</column></chartSummary>
+                <componentType>Bar</componentType>
+                <displayUnits>Auto</displayUnits>
+                <enableHover>true</enableHover>
+                <legendPosition>Bottom</legendPosition>
+                <showValues>true</showValues>
+                <footer>Made-up spend over 12 weeks. Influencer is the biggest spend and the weakest return. Source: simulated campaign data. Simulated demo data.</footer>
                 <report>CoinIT_Reports/Campaign_Spend_by_Channel</report>
                 <sortBy>RowValueDescending</sortBy>
-                <title>Campaign spend by channel (ZAR)</title>
+                <title>4 Cost: marketing spend by channel (ZAR)</title>
             </dashboardComponent>
-            <rowIndex>6</rowIndex>
-            <rowSpan>6</rowSpan>
+            <rowIndex>38</rowIndex>
+            <rowSpan>8</rowSpan>
         </dashboardGridComponents>
         <dashboardGridComponents>
-            <colSpan>4</colSpan>
-            <columnIndex>8</columnIndex>
+            <colSpan>6</colSpan>
+            <columnIndex>6</columnIndex>
             <dashboardComponent>
                 <chartAxisRange>Auto</chartAxisRange>
+                <groupingColumn>Campaign_Result__c$Channel__c</groupingColumn>
+                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+                <chartSummary><axisBinding>y</axisBinding><column>FORMULA1</column></chartSummary>
                 <componentType>Bar</componentType>
                 <displayUnits>Auto</displayUnits>
-                <footer>Approved count per channel, the divisor for cost per approved. Source: application data (Leads). Simulated demo data.</footer>
-                <report>CoinIT_Reports/Applications_by_Channel_and_Status</report>
-                <sortBy>RowValueDescending</sortBy>
-                <title>Applications by channel</title>
+                <enableHover>true</enableHover>
+                <legendPosition>Bottom</legendPosition>
+                <showValues>true</showValues>
+                <footer>Spend divided by accounts approved. Best: App, the cheapest account. Worst: Influencer, over ten times dearer. Source: simulated campaign data and applications. Simulated demo data.</footer>
+                <report>CoinIT_Reports/Cost_per_Approved_by_Channel</report>
+                <sortBy>RowValueAscending</sortBy>
+                <title>4 Cost: cost per approved account (ZAR)</title>
             </dashboardComponent>
-            <rowIndex>6</rowIndex>
-            <rowSpan>6</rowSpan>
+            <rowIndex>38</rowIndex>
+            <rowSpan>8</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>6</colSpan>
+            <columnIndex>0</columnIndex>
+            <dashboardComponent>
+                <chartAxisRange>Auto</chartAxisRange>
+                <componentType>ColumnStacked</componentType>
+                <displayUnits>Auto</displayUnits>
+                <enableHover>true</enableHover>
+                <legendPosition>Bottom</legendPosition>
+                <showValues>true</showValues>
+                <footer>Applications referred or declined, by reason: ID mismatch, address mismatch, duplicate email. The spike in week 9 is the simulated Home Affairs ID check outage. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Referrals_by_Reason_and_Week</report>
+                <sortBy>RowLabelAscending</sortBy>
+                <title>5 Risk: referrals by reason and week</title>
+            </dashboardComponent>
+            <rowIndex>46</rowIndex>
+            <rowSpan>8</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>3</colSpan>
+            <columnIndex>6</columnIndex>
+            <dashboardComponent>
+                <componentType>Gauge</componentType>
+                <displayUnits>Auto</displayUnits>
+                <gaugeMax>0.4</gaugeMax>
+                <gaugeMin>0</gaugeMin>
+                <indicatorBreakpoint1>0.1</indicatorBreakpoint1>
+                <indicatorBreakpoint2>0.2</indicatorBreakpoint2>
+                <indicatorHighColor>#C25454</indicatorHighColor>
+                <indicatorLowColor>#54C254</indicatorLowColor>
+                <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
+                <footer>Share of submitted applications held for a person to review. Green under 10 percent, red over 20. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <report>CoinIT_Reports/Manual_Review_Share</report>
+                <title>5 Risk: share needing manual review</title>
+            </dashboardComponent>
+            <rowIndex>46</rowIndex>
+            <rowSpan>8</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>3</colSpan>
+            <columnIndex>9</columnIndex>
+            <dashboardComponent>
+                <componentType>Gauge</componentType>
+                <displayUnits>Auto</displayUnits>
+                <gaugeMax>1</gaugeMax>
+                <gaugeMin>0</gaugeMin>
+                <indicatorBreakpoint1>0.6</indicatorBreakpoint1>
+                <indicatorBreakpoint2>0.75</indicatorBreakpoint2>
+                <indicatorHighColor>#54C254</indicatorHighColor>
+                <indicatorLowColor>#C25454</indicatorLowColor>
+                <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
+                <footer>Share of decided or referred applications that passed KYC. Red under 60 percent, green over 75. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <report>CoinIT_Reports/KYC_Pass_Rate</report>
+                <title>5 Risk: KYC pass rate</title>
+            </dashboardComponent>
+            <rowIndex>46</rowIndex>
+            <rowSpan>8</rowSpan>
         </dashboardGridComponents>
         <dashboardGridComponents>
             <colSpan>4</colSpan>
             <columnIndex>0</columnIndex>
-            <dashboardComponent>
-                <metricLabel>of customers hold an investment product</metricLabel>
-                <indicatorBreakpoint1>5</indicatorBreakpoint1><indicatorBreakpoint2>10</indicatorBreakpoint2><indicatorHighColor>#54C254</indicatorHighColor><indicatorLowColor>#C25454</indicatorLowColor><indicatorMiddleColor>#C2C254</indicatorMiddleColor>
-                <componentType>Metric</componentType>
-                <displayUnits>Auto</displayUnits>
-                <footer>Computation: 14,000 of 100,000 customers hold an investment product = 14.0 percent (holders divided by all customers). Source: simulated customer base. Simulated demo data.</footer>
-                <report>CoinIT_Reports/Investment_Ready</report>
-                <title>Investment-ready: 14,000 of 100,000</title>
-            </dashboardComponent>
-            <rowIndex>10</rowIndex>
-            <rowSpan>4</rowSpan>
-        </dashboardGridComponents>
-        <dashboardGridComponents>
-            <colSpan>4</colSpan>
-            <columnIndex>4</columnIndex>
             <dashboardComponent>
                 <chartAxisRange>Auto</chartAxisRange>
                 <componentType>Donut</componentType>
                 <displayUnits>Auto</displayUnits>
-                <footer>Share of approved with consent. Source: application data (Leads). Simulated demo data.</footer>
+                <enableHover>true</enableHover>
+                <legendPosition>Bottom</legendPosition>
+                <showValues>true</showValues>
+                <footer>Share of approved customers who gave WhatsApp consent. The true slice is coverage. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
                 <report>CoinIT_Reports/Consent_Panel</report>
                 <sortBy>RowValueDescending</sortBy>
-                <title>Consent: approved with WhatsApp</title>
+                <title>5 Risk: WhatsApp consent coverage</title>
             </dashboardComponent>
-            <rowIndex>12</rowIndex>
-            <rowSpan>6</rowSpan>
+            <rowIndex>54</rowIndex>
+            <rowSpan>8</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>4</columnIndex>
+            <dashboardComponent>
+                <componentType>Metric</componentType>
+                <displayUnits>Auto</displayUnits>
+                <metricLabel>customers hold an investment product (14.0 percent)</metricLabel>
+                <indicatorBreakpoint1>10000</indicatorBreakpoint1>
+                <indicatorBreakpoint2>14000</indicatorBreakpoint2>
+                <indicatorHighColor>#54C254</indicatorHighColor>
+                <indicatorLowColor>#C25454</indicatorLowColor>
+                <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
+                <footer>14,000 of 100,000 customers hold an investment product: 14.0 percent. Source: simulated customer base. Simulated demo data.</footer>
+                <report>CoinIT_Reports/Investment_Ready</report>
+                <title>6 Customers: investment-ready (of 100k)</title>
+            </dashboardComponent>
+            <rowIndex>54</rowIndex>
+            <rowSpan>8</rowSpan>
         </dashboardGridComponents>
         <dashboardGridComponents>
             <colSpan>4</colSpan>
             <columnIndex>8</columnIndex>
             <dashboardComponent>
-                <dashboardTableColumn><column>COMPANY</column></dashboardTableColumn>
-                <dashboardTableColumn><column>Lead.WhatsApp_Consent_At__c</column><sortBy>RowValueDescending</sortBy></dashboardTableColumn>
-                <indicatorBreakpoint1>5</indicatorBreakpoint1><indicatorBreakpoint2>10</indicatorBreakpoint2><indicatorHighColor>#54C254</indicatorHighColor><indicatorLowColor>#C25454</indicatorLowColor><indicatorMiddleColor>#C2C254</indicatorMiddleColor>
-                <componentType>Table</componentType>
+                <chartAxisRange>Auto</chartAxisRange>
+                <groupingColumn>Seed_Customer_Base__c$Channel__c</groupingColumn>
+                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+                <chartSummary><aggregate>Average</aggregate><axisBinding>y</axisBinding><column>Seed_Customer_Base__c$Activation_Pct__c</column></chartSummary>
+                <componentType>Bar</componentType>
                 <displayUnits>Auto</displayUnits>
-                <footer>Latest consent time first. Source: application data (Leads). Simulated demo data.</footer>
-                <report>CoinIT_Reports/Consent_Panel</report>
-                <title>Latest consent given</title>
+                <enableHover>true</enableHover>
+                <legendPosition>Bottom</legendPosition>
+                <showValues>true</showValues>
+                <footer>Share of new customers who made a first deposit or payment in their first month. Source: simulated customer base. Simulated demo data.</footer>
+                <report>CoinIT_Reports/Customer_Activation</report>
+                <sortBy>RowValueDescending</sortBy>
+                <title>6 Customers: first-month activation</title>
             </dashboardComponent>
-            <rowIndex>12</rowIndex>
-            <rowSpan>6</rowSpan>
+            <rowIndex>54</rowIndex>
+            <rowSpan>8</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>12</colSpan>
+            <columnIndex>0</columnIndex>
+            <dashboardComponent>
+                <chartAxisRange>Auto</chartAxisRange>
+                <groupingColumn>Seed_Customer_Base__c$Channel__c</groupingColumn>
+                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+                <chartSummary><aggregate>Average</aggregate><axisBinding>y</axisBinding><column>Seed_Customer_Base__c$Avg_Early_Balance_ZAR__c</column></chartSummary>
+                <componentType>Column</componentType>
+                <displayUnits>Auto</displayUnits>
+                <enableHover>true</enableHover>
+                <legendPosition>Bottom</legendPosition>
+                <showValues>true</showValues>
+                <footer>Average balance after the first 30 days, in rand. Source: simulated customer base. Simulated demo data.</footer>
+                <report>CoinIT_Reports/Customer_Activation</report>
+                <sortBy>RowValueDescending</sortBy>
+                <title>6 Customers: early balance (ZAR)</title>
+            </dashboardComponent>
+            <rowIndex>62</rowIndex>
+            <rowSpan>8</rowSpan>
         </dashboardGridComponents>
         <numberOfColumns>12</numberOfColumns>
         <rowHeight>36</rowHeight>
     </dashboardGridLayout>
     <dashboardType>LoggedInUser</dashboardType>
-    <description>One dashboard for the CEO, CMO, COO, CRO and CTO. Real application data next to simulated campaign data. Simulated demo data.</description>
+    <description>CEO Monday: how the bank is doing on growth, funnel, speed, cost, risk and customers. Real application data next to simulated campaign data. Simulated demo data.</description>
     <isGridLayout>true</isGridLayout>
     <textColor>#000000</textColor>
     <title>CEO Monday (simulated demo data)</title>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Device_Type__c</fullName><label>Device Type</label><description>Device the application was made on. Set only on simulated rows for now; blank on real applications.</description><type>Picklist</type>
+    <valueSet><restricted>true</restricted><valueSetDefinition><sorted>false</sorted>
+        <value><fullName>Mobile</fullName><default>false</default><label>Mobile</label></value>
+        <value><fullName>Desktop</fullName><default>false</default><label>Desktop</label></value>
+    </valueSetDefinition></valueSet>
+</CustomField>

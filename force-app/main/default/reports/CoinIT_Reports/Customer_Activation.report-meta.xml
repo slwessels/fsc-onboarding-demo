@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <columns><aggregateTypes>Average</aggregateTypes><field>Seed_Customer_Base__c$Activation_Pct__c</field></columns>
+    <columns><aggregateTypes>Average</aggregateTypes><field>Seed_Customer_Base__c$Avg_Early_Balance_ZAR__c</field></columns>
+    <columns><aggregateTypes>Sum</aggregateTypes><field>Seed_Customer_Base__c$Customers__c</field></columns>
+    <description>First-month activation and average early balance, by channel. Source: simulated customer base. Simulated demo data.</description>
+    <format>Summary</format>
+    <groupingsDown><dateGranularity>Day</dateGranularity><field>Seed_Customer_Base__c$Channel__c</field><sortOrder>Asc</sortOrder></groupingsDown>
+    <name>Sim demo: activation, early balance</name>
+    <reportType>Simulated_Customer_Base__c</reportType>
+    <showDetails>false</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+</Report>

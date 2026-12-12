@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Strip_Label__c</fullName><label>Strip Label</label><description>Words for the headline strip: name, arrow, change against last week.</description><type>Text</type>
+    <formula>KPI__c &amp; ': ' &amp; IF(Value__c &gt; Previous_Value__c, '▲ up ', IF(Value__c &lt; Previous_Value__c, '▼ down ', '► flat ')) &amp; IF(Previous_Value__c = 0, '', TEXT(ROUND(ABS(Value__c - Previous_Value__c) / Previous_Value__c * 100, 0)) &amp; '%') &amp; ' vs last week' &amp; IF(Value__c = Previous_Value__c, '', IF((Value__c &gt; Previous_Value__c) = Lower_Is_Better__c, ' (watch)', ' (good)'))</formula><formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+</CustomField>

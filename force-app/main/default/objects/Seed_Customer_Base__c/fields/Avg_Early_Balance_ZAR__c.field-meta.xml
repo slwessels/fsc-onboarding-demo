@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Avg_Early_Balance_ZAR__c</fullName><label>Average Early Balance (ZAR)</label>
+    <description>Average balance in rand after the first 30 days. Simulated demo data.</description>
+    <type>Number</type><precision>18</precision><scale>0</scale><required>false</required>
+</CustomField>
