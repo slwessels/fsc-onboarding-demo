@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Days_Open__c</fullName>
+    <label>Days Open</label>
+    <description>Days since the application started, for applications still open (not Approved, not Declined). Blank otherwise.</description>
+    <type>Number</type>
+    <precision>18</precision>
+    <scale>0</scale>
+    <formula>IF(AND(NOT(ISBLANK(Started_On__c)), NOT(ISBLANK(TEXT(Application_Status__c))), NOT(ISPICKVAL(Application_Status__c, 'Approved')), NOT(ISPICKVAL(Application_Status__c, 'Declined'))), TODAY() - Started_On__c, null)</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+</CustomField>

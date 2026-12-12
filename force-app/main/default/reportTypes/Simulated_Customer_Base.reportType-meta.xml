@@ -10,6 +10,10 @@
             <columns><field>Channel__c</field><table>Seed_Customer_Base__c</table></columns>
             <columns><field>Customers__c</field><table>Seed_Customer_Base__c</table></columns>
             <columns><field>Investment_Customers__c</field><table>Seed_Customer_Base__c</table></columns>
+            <columns><field>Activated_First_Month__c</field><table>Seed_Customer_Base__c</table></columns>
+            <columns><field>Avg_Early_Balance_ZAR__c</field><table>Seed_Customer_Base__c</table></columns>
+            <columns><field>Activation_Pct__c</field><table>Seed_Customer_Base__c</table></columns>
+            <columns><field>Investment_Pct__c</field><table>Seed_Customer_Base__c</table></columns>
         <masterLabel>Simulated customer base</masterLabel>
     </sections>
 </ReportType>

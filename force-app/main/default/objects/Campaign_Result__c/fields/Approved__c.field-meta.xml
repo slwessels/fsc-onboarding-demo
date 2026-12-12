@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approved__c</fullName><label>Approved Accounts</label>
+    <description>Made-up count of accounts approved from this channel's applications that started this week. Simulated demo data. Divisor for cost per approved account.</description>
+    <type>Number</type><precision>18</precision><scale>0</scale><required>false</required>
+</CustomField>

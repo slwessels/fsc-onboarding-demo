@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <aggregates><calculatedFormula>Campaign_Result__c.Spend_ZAR__c:SUM/Campaign_Result__c.Approved__c:SUM</calculatedFormula><datatype>number</datatype><downGroupingContext>Campaign_Result__c$Channel__c</downGroupingContext><developerName>FORMULA1</developerName><isActive>true</isActive><masterLabel>Cost per approved account (ZAR)</masterLabel><scale>0</scale></aggregates>
+    <columns><aggregateTypes>Sum</aggregateTypes><field>Campaign_Result__c$Spend_ZAR__c</field></columns>
+    <columns><aggregateTypes>Sum</aggregateTypes><field>Campaign_Result__c$Approved__c</field></columns>
+    <description>Spend divided by accounts approved, by channel, over 12 weeks. Source: simulated campaign data. Simulated demo data.</description>
+    <format>Summary</format>
+    <groupingsDown><dateGranularity>Day</dateGranularity><field>Campaign_Result__c$Channel__c</field><sortOrder>Asc</sortOrder></groupingsDown>
+    <name>Simulated demo data: cost per approved</name>
+    <reportType>Simulated_Campaign_Data__c</reportType>
+    <showDetails>false</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+</Report>

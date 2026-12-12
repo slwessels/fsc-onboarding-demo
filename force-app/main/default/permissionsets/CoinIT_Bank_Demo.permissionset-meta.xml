@@ -66,6 +66,26 @@
     <fieldPermissions><field>Lead.Duplicate_Of__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>ApplicationForm.Possible_Duplicate__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>ApplicationForm.Duplicate_Of__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Funnel_Stage__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Days_Open__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Device_Type__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Referral_Reason__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Campaign_Result__c.Approved__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Seed_Customer_Base__c.Activated_First_Month__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Seed_Customer_Base__c.Avg_Early_Balance_ZAR__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Seed_Customer_Base__c.Activation_Pct__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Seed_Customer_Base__c.Investment_Pct__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Weekly_KPI__c.KPI__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Weekly_KPI__c.Week_Start__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Weekly_KPI__c.Value__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Weekly_KPI__c.Previous_Value__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Weekly_KPI__c.Lower_Is_Better__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Weekly_KPI__c.Is_Latest__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Weekly_KPI__c.Is_Strip__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Weekly_KPI__c.Strip_Label__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.KYC_Pass__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Manual_Review__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Weekly_KPI__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Campaign_Result__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Seed_Customer_Base__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
     <tabSettings><tab>CEO_Monday</tab><visibility>Visible</visibility></tabSettings>
