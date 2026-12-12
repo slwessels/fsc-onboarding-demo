@@ -4,6 +4,6 @@
     <label>KYC Pass</label>
     <description>100 percent when the application was approved, 0 when it was declined or referred for review, blank otherwise. Its average is the KYC pass rate.</description>
     <type>Percent</type><precision>18</precision><scale>0</scale>
-    <formula>IF(ISPICKVAL(Application_Status__c, 'Approved'), 100, IF(OR(ISPICKVAL(Application_Status__c, 'Declined'), ISPICKVAL(Application_Status__c, 'Under review')), 0, null))</formula>
+    <formula>IF(ISPICKVAL(Application_Status__c, 'Approved'), 1, IF(OR(ISPICKVAL(Application_Status__c, 'Declined'), ISPICKVAL(Application_Status__c, 'Under review')), 0, null))</formula>
     <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
 </CustomField>

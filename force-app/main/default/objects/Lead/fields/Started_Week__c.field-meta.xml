@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Started_Week__c</fullName><label>Started Week</label><description>Short week label such as W38 (week of the year), so chart axes stay short and sort in order within one year.</description><type>Text</type>
+    <formula>IF(ISBLANK(Started_On__c), null, 'W' &amp; LPAD(TEXT(FLOOR((Started_On__c - DATE(YEAR(Started_On__c), 1, 1)) / 7) + 1), 2, '0'))</formula><formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+</CustomField>

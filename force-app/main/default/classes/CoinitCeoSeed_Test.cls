@@ -199,6 +199,17 @@ private class CoinitCeoSeed_Test {
         for (Weekly_KPI__c k : [SELECT Strip_Label__c FROM Weekly_KPI__c WHERE Is_Latest__c = true AND Is_Strip__c = true]) {
             Assert.isTrue(k.Strip_Label__c.contains('vs last week'), k.Strip_Label__c);
         }
+        // Change against last week: signed percent, matches the two values.
+        for (Weekly_KPI__c k : [SELECT Value__c, Previous_Value__c, Change_Pct__c FROM Weekly_KPI__c WHERE Is_Latest__c = true AND Is_Strip__c = true]) {
+            Decimal expected = k.Previous_Value__c == 0 ? 0 : ((k.Value__c - k.Previous_Value__c) / k.Previous_Value__c * 100).setScale(0, RoundingMode.HALF_UP);
+            Assert.isTrue(Math.abs(k.Change_Pct__c - expected) <= 1, 'change ' + k.Change_Pct__c + ' vs ' + expected);
+        }
+        // Risk gauges: every row is 0 or a full 100 percent, so the average is a real percentage from 0 to 100.
+        for (AggregateResult r : [SELECT AVG(Manual_Review__c) m, AVG(KYC_Pass__c) k FROM Lead WHERE Is_Seed__c = true]) {
+            Decimal m = (Decimal) r.get('m'), k = (Decimal) r.get('k');
+            Assert.isTrue(m >= 0 && m <= 100, 'manual review average ' + m);
+            Assert.isTrue(k >= 0 && k <= 100, 'kyc pass average ' + k);
+        }
         // Customer base: activation and early balance.
         for (Seed_Customer_Base__c c : [SELECT Activated_First_Month__c, Avg_Early_Balance_ZAR__c, Customers__c FROM Seed_Customer_Base__c]) {
             Assert.isTrue(c.Activated_First_Month__c > 0 && c.Activated_First_Month__c < c.Customers__c && c.Avg_Early_Balance_ZAR__c > 0);
