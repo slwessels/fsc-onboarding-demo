@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <columns><aggregateTypes>Maximum</aggregateTypes><field>Weekly_KPI__c$Value__c</field></columns>
+    <columns><aggregateTypes>Maximum</aggregateTypes><field>Weekly_KPI__c$Change_Pct__c</field></columns>
+    <description>Headline number "Applications started" for the latest week, and its change against the week before. Source: simulated weekly KPIs worked out from the simulated applications. Simulated demo data.</description>
+    <filter>
+        <criteriaItems><column>Weekly_KPI__c$Is_Latest__c</column><isUnlocked>true</isUnlocked><operator>equals</operator><value>1</value></criteriaItems>
+        <criteriaItems><column>Weekly_KPI__c$KPI__c</column><isUnlocked>true</isUnlocked><operator>equals</operator><value>Applications started</value></criteriaItems>
+    </filter>
+    <format>Summary</format>
+    <groupingsDown><dateGranularity>Day</dateGranularity><field>Weekly_KPI__c$KPI__c</field><sortOrder>Asc</sortOrder></groupingsDown>
+    <name>Sim demo: strip Applications started</name>
+    <reportType>Simulated_Weekly_KPI__c</reportType>
+    <showDetails>false</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+</Report>

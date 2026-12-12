@@ -6,7 +6,7 @@
         <criteriaItems><column>Weekly_KPI__c$KPI__c</column><isUnlocked>true</isUnlocked><operator>equals</operator><value>Avg days to approve,P90 days to approve</value></criteriaItems>
     </filter>
     <format>Matrix</format>
-    <groupingsDown><dateGranularity>Day</dateGranularity><field>Weekly_KPI__c$Week_Start__c</field><sortOrder>Asc</sortOrder></groupingsDown>
+    <groupingsDown><dateGranularity>Day</dateGranularity><field>Weekly_KPI__c$Week_Label__c</field><sortOrder>Asc</sortOrder></groupingsDown>
     <groupingsAcross><dateGranularity>Day</dateGranularity><field>Weekly_KPI__c$KPI__c</field><sortOrder>Asc</sortOrder></groupingsAcross>
     <name>Simulated demo data: speed trend</name>
     <reportType>Simulated_Weekly_KPI__c</reportType>

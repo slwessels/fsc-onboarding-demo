@@ -7,7 +7,7 @@
         <criteriaItems><column>Lead.Application_Status__c</column><isUnlocked>true</isUnlocked><operator>equals</operator><value>Approved</value></criteriaItems>
     </filter>
     <format>Summary</format>
-    <groupingsDown><dateGranularity>Week</dateGranularity><field>Lead.Started_On__c</field><sortOrder>Asc</sortOrder></groupingsDown>
+    <groupingsDown><dateGranularity>Day</dateGranularity><field>Lead.Started_Week__c</field><sortOrder>Asc</sortOrder></groupingsDown>
     <name>Simulated demo data: days to approve</name>
     <reportType>LeadList</reportType>
     <showDetails>false</showDetails>
