@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Browser, closeAll } from './browser.mjs';
 import { applicant, birthDateFromId, daysAgo, newRunId, parseArgs, sanitise } from './lib.mjs';
-import { agentAnswer, application, cleanUp, decide, left, officerView, resetWithThandi, thandi } from './org.mjs';
+import { agentAnswer, application, cleanUp, decide, left, officerView, resetWithThandi, resumeEmail, thandi } from './org.mjs';
 
 const BASE_URL = (process.env.BASE_URL || 'https://test9.my.site.com/coinit').replace(/\/$/, '');
 const PAGE = `${BASE_URL}/open-account`;
@@ -129,7 +129,15 @@ const scenarios = {
     async happy(who, files) {
         const { reference, record } = await fullApplication(who, files, files.proof);
         assert.equal(record.addressResult, 'match', 'back-office address check');
-        return `submitted ${reference}, one Application Form, address Match`;
+        const mail = await resumeEmail(who.email);
+        assert.equal(mail.leads, 1, 'one Lead for the resume email check');
+        if (mail.switchOn) {
+            assert.equal(mail.queued, true, 'the resume email should be queued for the made-up address');
+        } else {
+            assert.equal(mail.queued, false, 'the switch is off, so no resume email may be queued');
+        }
+        const mailNote = mail.switchOn ? 'resume email queued' : 'resume email switch off, none queued';
+        return `submitted ${reference}, one Application Form, address Match, ${mailNote}`;
     },
 
     async mismatch(who, files) {

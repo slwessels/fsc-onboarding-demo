@@ -18,7 +18,7 @@ Thandi Mokoena with a reset in between, so it changes her record and puts it bac
 panel, run as the logged-in admin.
 
 Not checked: clicking the officer screens in Salesforce (the smoke test runs the Apex behind them), the camera, the phone's own location prompt (the position here is faked), how the back-office page
-looks, signed-in customers, the resume email, and the 30-day cleanup.
+looks, signed-in customers, the email itself arriving (the happy run only checks that one was queued, or that none was while the switch is off), and the 30-day cleanup.
 
 ## Permutation test
 
