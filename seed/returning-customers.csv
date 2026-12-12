@@ -1,6 +1,6 @@
 persona,first_name,last_name,email,mobile,phone_other,street,city,province,postal_code,birthdate,existing_product,note
 1,Thandi,Demo,thandi.demo@example.com,082 555 0101,,12 Demo Road,Cape Town,Western Cape,8001,1990-04-12,Everyday account,Has a half-finished Savings application (step 2)
-2,Sipho,Nkosi,sipho.nkosi@example.com,082 555 0102,,45 Sample Street,Johannesburg,Gauteng,2000,1985-09-30,Everyday account,Existing customer with no draft
+2,Sipho,Nkosi,sipho.nkosi@example.com,082 555 0102,,45 Sample Street,Johannesburg,Gauteng,2000,1985-09-30,Everyday account,Existing customer with no unfinished application
 3,Lerato,Mokoena,lerato.mokoena@example.com,082 555 0103,083 555 0199,7 Example Avenue,Durban,KwaZulu-Natal,4001,1992-01-18,Savings account,Clash: two different cell numbers
-4,Pieter,van der Merwe,pieter.vdm@example.com,082 555 0104,,3 Test Lane,Stellenbosch,Western Cape,7600,1978-11-02,Everyday account,Clash: CRM address differs from the draft address
-5,Ayesha,Patel,ayesha.patel@example.com,082 555 0105,,88 Made-Up Drive,Gqeberha,Eastern Cape,6001,1996-06-25,Everyday account,Existing customer; draft expired (older than 30 days)
+4,Pieter,van der Merwe,pieter.vdm@example.com,082 555 0104,,3 Test Lane,Stellenbosch,Western Cape,7600,1978-11-02,Everyday account,Clash: CRM address differs from the saved application address
+5,Ayesha,Patel,ayesha.patel@example.com,082 555 0105,,88 Made-Up Drive,Gqeberha,Eastern Cape,6001,1996-06-25,Everyday account,Existing customer; unfinished application expired (older than 30 days)
