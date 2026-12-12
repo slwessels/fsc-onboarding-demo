@@ -290,7 +290,7 @@ const run = {
 
     async 'bad-files'(who, ctx) {
         const seen = [];
-        for (const [label, file, message] of [['oversized (16 MB) .jpg', ctx.files.big, 'too large'], ['text file (.txt)', ctx.files.txt, 'JPG or PNG'], ['text renamed .jpg', ctx.files.fake, 'could not read']]) {
+        for (const [label, file, message] of [['oversized (16 MB) .jpg', ctx.files.big, 'too large'], ['oversized (2 MB) .pdf', ctx.files.bigPdf, 'too large'], ['text file (.txt)', ctx.files.txt, 'JPG or PNG'], ['text renamed .jpg', ctx.files.fake, 'could not read']]) {
             const browser = (ctx.browser = await Browser.launch());
             try {
                 await fillAboutYou(browser, who, { file: null });
@@ -390,6 +390,8 @@ async function makeFiles(dir) {
         }
         files.big = join(dir, 'big.jpg');
         writeFileSync(files.big, Buffer.alloc(16_000_000, 1));
+        files.bigPdf = join(dir, 'big.pdf');
+        writeFileSync(files.bigPdf, Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(2_000_000, 32)]));
         // Small made-up PDFs: the server checks the first bytes (%PDF) and the page does not open them.
         for (const [key, name] of [['pdf', 'notes.pdf'], ['proofPdf', 'statement.pdf'], ['mismatchPdf', 'mismatch.pdf']]) {
             files[key] = join(dir, name);

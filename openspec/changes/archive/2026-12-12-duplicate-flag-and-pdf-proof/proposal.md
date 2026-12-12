@@ -22,3 +22,6 @@ This is a legitimate spec change by the owner, not a weakening of a test or cont
 2. In CoinIT Back Office open the second in the KYC queue: you see "Possible duplicate of CI-..." on the review page and in the ID check panel, and the queue has the two new columns. The first application shows no banner.
 3. On a new application add a PDF as the proof of address: you see a file icon and its name, and Next works. A `.txt` file is refused.
 4. Open that application as an officer: the proof opens as a PDF. A PDF named `mismatch.pdf` shows a Mismatch in the address check.
+
+## Amendment (owner decision, same day)
+The PDF limit is 1.5 MB, not 10 MB: a larger file does not fit the 6 MB Apex heap of one upload call. The message names the limit and says to use a smaller PDF or a photo. Chunked upload is a later job.
