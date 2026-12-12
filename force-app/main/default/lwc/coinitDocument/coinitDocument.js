@@ -6,8 +6,8 @@ const IMAGE_TYPES = ['image/jpeg', 'image/png'];
 const PDF_TYPE = 'application/pdf';
 // A phone photo is a few megabytes; it is shrunk before it is sent.
 const MAX_FILE_BYTES = 15000000;
-// A PDF is sent as it is, so its own size is limited: 10 MB. The same limit as CoinitDocumentController.
-const MAX_PDF_BYTES = 10000000;
+// A PDF is sent as it is, so its own size is limited: 1.5 MB (the Apex heap). The same limit as CoinitDocumentController.
+const MAX_PDF_BYTES = 1500000;
 // The same limit as CoinitDocumentController.
 const MAX_CHARS = 2000000;
 const PROOF_TYPES = ['Bill', 'Bank statement', 'Lease'];
@@ -185,7 +185,7 @@ export default class CoinitDocument extends LightningElement {
             return Promise.resolve();
         }
         if (pdf ? file.size > MAX_PDF_BYTES : file.size > MAX_FILE_BYTES) {
-            this.error = pdf ? 'That PDF is too large. The most we accept is 10 MB.' : 'That photo is too large. Please take a smaller one.';
+            this.error = pdf ? 'That PDF is too large. A PDF can be up to 1.5 MB. Please use a smaller PDF or a photo.' : 'That photo is too large. Please take a smaller one.';
             return Promise.resolve();
         }
         this.preparing = this.prepare(file);
@@ -281,8 +281,8 @@ export default class CoinitDocument extends LightningElement {
 
     get help() {
         return this.isAddress
-            ? 'A bill, bank statement or lease with your address, dated within the last 3 months. A photo (JPG or PNG) or a PDF up to 10 MB.'
-            : 'Your ID card, smart card or passport photo page. Use a clear, flat photo in good light. A photo (JPG or PNG) or a PDF up to 10 MB.';
+            ? 'A bill, bank statement or lease with your address, dated within the last 3 months. A photo (JPG or PNG) or a PDF up to 1.5 MB.'
+            : 'Your ID card, smart card or passport photo page. Use a clear, flat photo in good light. A photo (JPG or PNG) or a PDF up to 1.5 MB.';
     }
 
     get proofOptions() {

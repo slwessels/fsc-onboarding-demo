@@ -12,8 +12,8 @@ public without sharing class CoinitDocumentController {
     private static final Set<String> PROOF_TYPES = new Set<String>{ 'Bill', 'Bank statement', 'Lease' };
     // A photo (the page shrinks it first), as text, kept well inside the Apex heap.
     @TestVisible private static Integer maxChars = 2000000;
-    // A PDF is not shrunk: up to 10 MB of file, which is about 13.4 million characters of base64 (4 per 3 bytes).
-    @TestVisible private static Integer maxPdfChars = 13400000;
+    // A PDF is not shrunk: up to 1.5 MB of file = 2 million base64 characters. More does not fit the 6 MB synchronous heap (owner decision 2026-12-12).
+    @TestVisible private static Integer maxPdfChars = 2000000;
     // Replaced photos sit in the recycle bin for a while, so re-takes are counted and capped too.
     @TestVisible private static final Integer MAX_UPLOADS = 20;
 
@@ -38,7 +38,7 @@ public without sharing class CoinitDocumentController {
             throw fail('Please choose a photo or a PDF.');
         }
         if (base64.length() > maxPdfChars) {
-            throw fail('That file is too large. The most we accept is 10 MB.');
+            throw fail('That file is too large. A PDF can be up to 1.5 MB. Please use a smaller PDF or a photo.');
         }
         String head;
         try {

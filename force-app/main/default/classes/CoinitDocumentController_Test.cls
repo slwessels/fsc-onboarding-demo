@@ -338,7 +338,7 @@ private class CoinitDocumentController_Test {
         CoinitApplicationController.Started a;
         System.runAs(guest()) {
             a = start();
-            // A small stand-in for 10 MB, so the test does not run out of heap: the limit is the same check.
+            // A small stand-in for 1.5 MB, so the test does not run out of heap: the limit is the same check.
             CoinitDocumentController.maxPdfChars = 4000;
             CoinitDocumentController.maxChars = 400;
             String atLimit = 'JVBERi0x' + 'A'.repeat(4000 - 8);
@@ -349,7 +349,7 @@ private class CoinitDocumentController_Test {
                 CoinitDocumentController.upload(a.reference, a.resumeCode, 'ID document', 'bigger.pdf', over, null, null, null);
                 Assert.fail('an oversized PDF should be refused');
             } catch (AuraHandledException e) {
-                Assert.isTrue(e.getMessage().contains('too large'), e.getMessage());
+                Assert.isTrue(e.getMessage().contains('too large') && e.getMessage().contains('1.5 MB'), e.getMessage());
             }
             // An image over its own, smaller, limit is still refused.
             try {
@@ -363,10 +363,9 @@ private class CoinitDocumentController_Test {
     }
 
     @IsTest
-    static void theLimitsAreTenMegabytesOfPdfAndTwoMillionCharactersOfPhoto() {
-        // 10 MB of bytes is 13,333,334 base64 characters.
-        Assert.isTrue(CoinitDocumentController.maxPdfChars >= 13333334);
-        Assert.isTrue(CoinitDocumentController.maxPdfChars <= 13500000);
+    static void theLimitsAreOnePointFiveMegabytesOfPdfAndTwoMillionCharactersOfPhoto() {
+        // 1.5 MB of bytes is 2,000,000 base64 characters (the synchronous heap is 6 MB; owner decision 2026-12-12).
+        Assert.areEqual(2000000, CoinitDocumentController.maxPdfChars);
         Assert.areEqual(2000000, CoinitDocumentController.maxChars);
     }
 }
