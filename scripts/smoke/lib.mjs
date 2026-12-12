@@ -104,9 +104,11 @@ export const PERMUTATIONS = [
     { n: 11, key: 'short-id', name: 'ID number of the wrong length', expected: 'Refused on screen 1 with a clear message; nothing saved' },
     { n: 12, key: 'long-names', name: 'Very long and accented names', expected: 'Submitted; first name kept whole up to 40 characters and last name up to 80, accents intact' },
     { n: 13, key: 'no-id-photo', name: 'Missing ID photo', expected: 'Refused on screen 1 with a clear message; nothing saved' },
-    { n: 14, key: 'bad-files', name: 'Oversized, non-image and unreadable files as ID photo', expected: 'Each refused with a clear message; nothing saved' },
+    { n: 14, key: 'bad-files', name: 'Oversized, text and unreadable files as ID photo; a PDF', expected: 'The oversized file, a .txt file and a text file renamed .jpg are each refused with a clear message; a PDF is accepted (file name shown); nothing saved' },
     { n: 15, key: 'resume', name: 'Leave at screen 2, resume, finish', expected: 'The link opens screen 2 with the same reference; finishing gives one Lead and one Application Form' },
-    { n: 16, key: 'same-email', name: 'Same email submitted twice', expected: 'The second is refused clearly, or kept as a separate application with its own reference. Never merged, never two forms on one Lead' }
+    { n: 16, key: 'same-email', name: 'Same email submitted twice', expected: 'The second (same email, other letter case) is accepted as a separate application with its own reference and one form, and flagged Possible_Duplicate__c with Duplicate_Of__c = the first reference. The first is not flagged. Never merged, never blocked' },
+    { n: 17, key: 'pdf-proof', name: 'Proof of address as a PDF', expected: 'Submitted; the PDF is saved, the officer panel can open it, address check Match' },
+    { n: 18, key: 'pdf-mismatch', name: 'Proof of address as mismatch.pdf', expected: 'Submitted; back office address check says Mismatch' }
 ];
 
 export function parsePermutationArgs(argv) {

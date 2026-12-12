@@ -290,7 +290,7 @@ const run = {
 
     async 'bad-files'(who, ctx) {
         const seen = [];
-        for (const [label, file, message] of [['oversized (16 MB) .jpg', ctx.files.big, 'too large'], ['PDF', ctx.files.pdf, 'JPG or PNG'], ['text renamed .jpg', ctx.files.fake, 'could not read']]) {
+        for (const [label, file, message] of [['oversized (16 MB) .jpg', ctx.files.big, 'too large'], ['text file (.txt)', ctx.files.txt, 'JPG or PNG'], ['text renamed .jpg', ctx.files.fake, 'could not read']]) {
             const browser = (ctx.browser = await Browser.launch());
             try {
                 await fillAboutYou(browser, who, { file: null });
@@ -305,8 +305,18 @@ const run = {
                 await browser.close();
             }
         }
+        // A PDF is now accepted (owner decision 2026-12-12): the page keeps it, shows its name and gives no refusal.
+        const browser = (ctx.browser = await Browser.launch());
+        try {
+            await fillAboutYou(browser, who, { file: ctx.files.pdf });
+            const text = await browser.pageText();
+            assert.ok(text.includes('notes.pdf'), 'the PDF name is not shown');
+            assert.ok(!text.includes('JPG or PNG photo, or a PDF.'), 'the PDF was refused');
+        } finally {
+            await browser.close();
+        }
         assert.equal((await landed(who.email)).leads.length, 0, 'a Lead was saved with a refused file');
-        return { actual: `Refused with a message: ${seen.join(', ')}; 0 Leads` };
+        return { actual: `Refused with a message: ${seen.join(', ')}; PDF accepted (file icon and name shown); 0 Leads` };
     },
 
     async resume(who, ctx) {
@@ -332,27 +342,40 @@ const run = {
     async 'same-email'(who, ctx) {
         const first = await journey(who, ctx);
         await ctx.browser.close();
-        let second;
-        let refusal;
-        try {
-            second = await journey(who, ctx);
-        } catch (e) {
-            // Only a message the site shows to the customer counts as a refusal. A timeout or a broken selector is a failure.
-            const alert = await ctx.browser.run(`return all('[role=alert]').map(clean).join(' | ');`).catch(() => '');
-            assert.ok(alert, `the second submission failed without a message on the page: ${sanitise(e.message).slice(0, 150)}`);
-            refusal = sanitise(alert).slice(0, 200);
-        }
-        const leads = await theLeads(who.email, second ? 2 : 1);
-        assert.ok(leads.every((l) => l.forms <= 1), 'two Application Forms on one Lead');
-        assert.ok(leads.every((l) => l.appStatus !== 'Submitted' || l.forms === 1), 'a submitted Lead without its form');
-        if (second) {
-            assert.notEqual(second, first, 'both submissions got the same reference');
-            assert.equal(leads.length, 2, `Leads: ${leads.length}`);
-            return { actual: `Second accepted as a separate application (${leads.length} Leads, ${second} differs from ${first}, one form each)`,
-                bug: 'No duplicate warning: one email can hold two submitted applications and two Application Forms. Back office must spot it by hand.' };
-        }
-        assert.equal(leads.length, 1, `Leads: ${leads.length}`);
-        return { actual: `Second refused (${refusal}); 1 Lead, 1 form` };
+        // The same email in other letter case: accepted as normal, and flagged for the officer (owner decision 2026-12-12).
+        const again = { ...who, email: who.email.toUpperCase() };
+        const second = await journey(again, ctx);
+        const leads = await theLeads(who.email, 2);
+        assert.equal(leads.length, 2, `Leads: ${leads.length}`);
+        assert.notEqual(second, first, 'both submissions got the same reference');
+        assert.ok(leads.every((l) => l.forms === 1 && l.appStatus === 'Submitted'), 'each application should be submitted with one form');
+        const [one, two] = leads;
+        assert.equal(one.reference, first, 'the first Lead is not the first reference');
+        assert.equal(one.possibleDuplicate, false, 'the first application was flagged');
+        assert.equal(two.reference, second, 'the second Lead is not the second reference');
+        assert.equal(two.possibleDuplicate, true, 'the second application was not flagged');
+        assert.equal(two.duplicateOf, first, 'the flag names the first reference');
+        return { actual: `Second accepted as a separate application (${leads.length} Leads, ${second} differs from ${first}, one form each); second flagged Possible duplicate of ${first}, first not flagged` };
+    },
+
+    async 'pdf-proof'(who, ctx) {
+        const shown = await journey(who, ctx, { proof: ctx.files.proofPdf });
+        const lead = await submitted(who, shown);
+        assert.ok(lead.pdfs >= 1, `PDF files stored: ${lead.pdfs}`);
+        const view = await officerView(who.email);
+        assert.equal(view.proofPdf, true, 'the officer panel does not know the proof is a PDF');
+        assert.equal(view.proofPhotoLink, true, 'the officer has no link to the proof');
+        assert.equal(view.addressResult, 'match', 'address check');
+        return { actual: `${facts(shown, lead)}; PDF proof saved, officer can open it, address check Match` };
+    },
+
+    async 'pdf-mismatch'(who, ctx) {
+        const shown = await journey(who, ctx, { proof: ctx.files.mismatchPdf });
+        const lead = await submitted(who, shown);
+        const view = await officerView(who.email);
+        assert.equal(view.proofPdf, true, 'the proof is not a PDF');
+        assert.equal(view.addressResult, 'mismatch', 'address check');
+        return { actual: `${facts(shown, lead)}; PDF proof, address check Mismatch` };
     }
 };
 
@@ -367,8 +390,13 @@ async function makeFiles(dir) {
         }
         files.big = join(dir, 'big.jpg');
         writeFileSync(files.big, Buffer.alloc(16_000_000, 1));
-        files.pdf = join(dir, 'notes.pdf');
-        writeFileSync(files.pdf, '%PDF-1.4 made-up, not a photo');
+        // Small made-up PDFs: the server checks the first bytes (%PDF) and the page does not open them.
+        for (const [key, name] of [['pdf', 'notes.pdf'], ['proofPdf', 'statement.pdf'], ['mismatchPdf', 'mismatch.pdf']]) {
+            files[key] = join(dir, name);
+            writeFileSync(files[key], '%PDF-1.4\n% made-up demo file\n%%EOF\n');
+        }
+        files.txt = join(dir, 'notes.txt');
+        writeFileSync(files.txt, 'Plain text, not a document.');
         files.fake = join(dir, 'fake.jpg');
         writeFileSync(files.fake, 'This is text, not a picture.');
         return files;
@@ -439,9 +467,9 @@ async function main() {
         }
         if (options.officer && !stopping) {
             for (const [n, key, decision, name, expected, check] of [
-                [17, 'everyday', 'Approve', 'Officer approves #1 (Everyday)', 'Approved: person account, Checking account with zero balance, banker task, decision stamped',
+                [19, 'everyday', 'Approve', 'Officer approves #1 (Everyday)', 'Approved: person account, Checking account with zero balance, banker task, decision stamped',
                     (d) => { assert.deepEqual([d.outcome, d.stage, d.leadStatus, d.personAccount, d.financialType, d.balance, d.bankerTask, d.decisionStamped], ['Approved', 'Approved', 'Approved', true, 'Checking', 0, 1, true]); return 'Approved: person account, Checking account, zero balance, banker task, decision stamped'; }],
-                [18, 'savings', 'Refer', 'Officer refers #2 (Savings)', 'Referred: on hold, Under review, no account',
+                [20, 'savings', 'Refer', 'Officer refers #2 (Savings)', 'Referred: on hold, Under review, no account',
                     (d) => { assert.deepEqual([d.outcome, d.stage, d.leadStatus, d.hasAccount, d.decisionStamped], ['Referred', 'On Hold', 'Under review', false, true]); return 'Referred: on hold, Under review, no account, decision stamped'; }]
             ]) {
                 const result = { n, name, expected };
@@ -464,7 +492,7 @@ async function main() {
         }
     }
     if (options.officer) {
-        extras.push({ n: 19, name: 'Clean up every record of the run', expected: 'No zzdemo. Lead, form, profile or person account left', actual: cleaned.actual, pass: cleaned.ok });
+        extras.push({ n: 21, name: 'Clean up every record of the run', expected: 'No zzdemo. Lead, form, profile or person account left', actual: cleaned.actual, pass: cleaned.ok });
     }
     const all = [...results, ...extras];
     if (options.officer || options.report) {
