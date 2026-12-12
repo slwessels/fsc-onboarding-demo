@@ -278,12 +278,14 @@
             <colSpan>3</colSpan>
             <columnIndex>6</columnIndex>
             <dashboardComponent>
+                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+                <chartSummary><aggregate>Average</aggregate><axisBinding>y</axisBinding><column>Lead.Manual_Review__c</column></chartSummary>
                 <componentType>Gauge</componentType>
                 <displayUnits>Auto</displayUnits>
-                <gaugeMax>0.4</gaugeMax>
+                <gaugeMax>40</gaugeMax>
                 <gaugeMin>0</gaugeMin>
-                <indicatorBreakpoint1>0.1</indicatorBreakpoint1>
-                <indicatorBreakpoint2>0.2</indicatorBreakpoint2>
+                <indicatorBreakpoint1>10</indicatorBreakpoint1>
+                <indicatorBreakpoint2>20</indicatorBreakpoint2>
                 <indicatorHighColor>#C25454</indicatorHighColor>
                 <indicatorLowColor>#54C254</indicatorLowColor>
                 <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
@@ -298,12 +300,14 @@
             <colSpan>3</colSpan>
             <columnIndex>9</columnIndex>
             <dashboardComponent>
+                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+                <chartSummary><aggregate>Average</aggregate><axisBinding>y</axisBinding><column>Lead.KYC_Pass__c</column></chartSummary>
                 <componentType>Gauge</componentType>
                 <displayUnits>Auto</displayUnits>
-                <gaugeMax>1</gaugeMax>
+                <gaugeMax>100</gaugeMax>
                 <gaugeMin>0</gaugeMin>
-                <indicatorBreakpoint1>0.6</indicatorBreakpoint1>
-                <indicatorBreakpoint2>0.75</indicatorBreakpoint2>
+                <indicatorBreakpoint1>60</indicatorBreakpoint1>
+                <indicatorBreakpoint2>75</indicatorBreakpoint2>
                 <indicatorHighColor>#54C254</indicatorHighColor>
                 <indicatorLowColor>#C25454</indicatorLowColor>
                 <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
@@ -336,6 +340,8 @@
             <colSpan>4</colSpan>
             <columnIndex>4</columnIndex>
             <dashboardComponent>
+                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+                <chartSummary><aggregate>Sum</aggregate><axisBinding>y</axisBinding><column>Seed_Customer_Base__c$Investment_Customers__c</column></chartSummary>
                 <componentType>Metric</componentType>
                 <displayUnits>Auto</displayUnits>
                 <metricLabel>customers hold an investment product (14.0 percent)</metricLabel>
