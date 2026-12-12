@@ -27,10 +27,12 @@ private class CoinitCeoSeed_Test {
     @IsTest
     static void seedBuildsRowsWithinLimits() {
         CoinitCeoSeed.Summary s = CoinitCeoSeed.run();
-        Assert.isTrue(s.leads >= 150 && s.leads <= 300, 'seed size ' + s.leads);
+        Assert.isTrue(s.leads >= 250 && s.leads <= 320, 'seed size ' + s.leads);
         Assert.areEqual(s.leads, [SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Email LIKE 'zzseed.%']);
         Assert.areEqual(s.forms, [SELECT COUNT() FROM ApplicationForm WHERE Lead.Is_Seed__c = true]);
+        Assert.areEqual(12, CoinitCeoSeed.WEEKS);
         Assert.areEqual(CoinitCeoSeed.WEEKS * 6, [SELECT COUNT() FROM Campaign_Result__c]);
+        Assert.areEqual(0, [SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Application_Ref__c = null]);
         Assert.areEqual(6, [SELECT COUNT() FROM Seed_Customer_Base__c]);
         Assert.areEqual(0, [SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Source_Channel__c = null]);
         // No ID numbers on seed rows, so none can be a real one.
@@ -54,9 +56,9 @@ private class CoinitCeoSeed_Test {
         CoinitCeoSeed.run();
         Decimal overall = (Decimal) [SELECT AVG(Days_To_Decision__c) d FROM Lead WHERE Is_Seed__c = true AND Application_Status__c = 'Approved'][0].get('d');
         Assert.isTrue(overall >= 7 && overall <= 8, 'average days ' + overall);
-        Assert.isTrue(avgDays(7, 10) < avgDays(0, 3), 'later weeks should be faster: ' + avgDays(0, 3) + ' then ' + avgDays(7, 10));
-        Assert.isTrue(shareWithin3(7, 10) > shareWithin3(0, 3), 'small rise in the share finished within 3 days');
-        Assert.isTrue(shareWithin3(7, 10) < 0.5, 'the rise stays small');
+        Assert.isTrue(avgDays(9, 12) < avgDays(0, 3), 'later weeks should be faster: ' + avgDays(0, 3) + ' then ' + avgDays(9, 12));
+        Assert.isTrue(shareWithin3(9, 12) > shareWithin3(0, 3), 'small rise in the share finished within 3 days');
+        Assert.isTrue(shareWithin3(9, 12) < 0.5, 'the rise stays small');
         // No decision is dated in the future.
         Assert.areEqual(0, [SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Decision_Date__c > :Date.today()]);
         // Some approvals land in the last 7 days, so the "this week" number is not zero.
@@ -76,7 +78,7 @@ private class CoinitCeoSeed_Test {
     static void growthIsModest() {
         CoinitCeoSeed.run();
         Date today = Date.today();
-        Integer first = [SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Started_On__c < :today.addDays(-63)];
+        Integer first = [SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Started_On__c >= :today.addDays(-7 * CoinitCeoSeed.WEEKS) AND Started_On__c < :today.addDays(-7 * (CoinitCeoSeed.WEEKS - 1))];
         Integer last = [SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Started_On__c >= :today.addDays(-7)];
         Assert.isTrue(last > first && last < first * 2, 'first week ' + first + ', last week ' + last);
     }
@@ -123,5 +125,104 @@ private class CoinitCeoSeed_Test {
         Database.executeBatch(new CoinitApplicationCleanup());
         Test.stopTest();
         Assert.areEqual(before, [SELECT COUNT() FROM Lead WHERE Is_Seed__c = true]);
+    }
+
+    @IsTest
+    static void twelveWeeksOfLeadsEveryWeekHasApprovals() {
+        CoinitCeoSeed.run();
+        Date today = Date.today();
+        for (Integer w = 0; w < CoinitCeoSeed.WEEKS; w++) {
+            Date a = today.addDays(-7 * (CoinitCeoSeed.WEEKS - w));
+            Date b = a.addDays(7);
+            Assert.isTrue([SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Started_On__c >= :a AND Started_On__c < :b] >= 15, 'week ' + w + ' too small');
+            Assert.isTrue([SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Application_Status__c = 'Approved' AND Started_On__c >= :a AND Started_On__c < :b] >= 5, 'week ' + w + ' has few approvals');
+        }
+        Assert.areEqual(CoinitCeoSeed.WEEKS, [SELECT COUNT() FROM Weekly_KPI__c WHERE KPI__c = 'New accounts approved']);
+    }
+
+    @IsTest
+    static void appIsTheStarAndInfluencerTheWeakChannel() {
+        CoinitCeoSeed.run();
+        Map<String, Decimal> rate = new Map<String, Decimal>();
+        for (String ch : new List<String>{ 'Email', 'SMS', 'App', 'Web', 'Influencer', 'Agent network' }) {
+            Decimal all = [SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Source_Channel__c = :ch];
+            Decimal ok = [SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Source_Channel__c = :ch AND Application_Status__c = 'Approved'];
+            Assert.isTrue(all >= 10, ch + ' has too few leads');
+            rate.put(ch, ok / all);
+        }
+        for (String ch : rate.keySet()) {
+            if (ch != 'App') { Assert.isTrue(rate.get('App') > rate.get(ch), 'App should lead ' + ch); }
+            if (ch != 'Influencer') { Assert.isTrue(rate.get('Influencer') < rate.get(ch), 'Influencer should trail ' + ch); }
+        }
+        AggregateResult cr = [SELECT SUM(Spend_ZAR__c) s, SUM(Approved__c) a FROM Campaign_Result__c WHERE Channel__c = 'App'];
+        Assert.isTrue((Decimal) cr.get('a') > 0);
+        Date firstWeek = Date.today().addDays(-7 * CoinitCeoSeed.WEEKS);
+        // The earlier week of leads only feeds the first week's decisions; campaign rows cover the twelve weeks.
+        Integer fromLeads = [SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Source_Channel__c = 'App' AND Application_Status__c = 'Approved' AND Started_On__c >= :firstWeek];
+        Assert.areEqual(fromLeads, ((Decimal) cr.get('a')).intValue(), 'campaign approvals match the leads');
+    }
+
+    @IsTest
+    static void oneBadWeekHasIdMismatchReferralsAndSlowApprovals() {
+        CoinitCeoSeed.run();
+        Date today = Date.today();
+        Date a = today.addDays(-7 * (CoinitCeoSeed.WEEKS - CoinitCeoSeed.BAD_WEEK));
+        Date b = a.addDays(7);
+        Integer badIdMismatch = [SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Referral_Reason__c = 'ID mismatch' AND Started_On__c >= :a AND Started_On__c < :b];
+        Integer otherIdMismatch = [SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Referral_Reason__c = 'ID mismatch' AND Started_On__c >= :a.addDays(-7) AND Started_On__c < :a];
+        Assert.isTrue(badIdMismatch >= otherIdMismatch + 5, 'bad week ' + badIdMismatch + ' vs before ' + otherIdMismatch);
+        Assert.isTrue(avgDays(CoinitCeoSeed.BAD_WEEK, CoinitCeoSeed.BAD_WEEK + 1) > avgDays(CoinitCeoSeed.BAD_WEEK - 1, CoinitCeoSeed.BAD_WEEK) + 2);
+    }
+
+    @IsTest
+    static void everyReportHasRowsToShow() {
+        CoinitCeoSeed.run();
+        Date d7 = Date.today().addDays(-7);
+        Date d3 = Date.today().addDays(-3);
+        Date d28 = Date.today().addDays(-28);
+        Assert.isTrue([SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Application_Status__c = 'Approved' AND Decision_Date__c >= :d7] >= 8, 'last 7 days');
+        Assert.isTrue([SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Application_Status__c IN ('In progress', 'Submitted', 'Under review') AND Started_On__c < :d3 AND Started_On__c >= :d28] >= 10, 'open over 3 days');
+        Assert.isTrue([SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Application_Status__c = 'Declined'] > 0);
+        Assert.isTrue([SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Application_Status__c = 'Under review' AND Referral_Reason__c = null] == 0, 'every referral has a reason');
+        for (String reason : new List<String>{ 'ID mismatch', 'Address mismatch', 'Duplicate email' }) {
+            Assert.isTrue([SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Referral_Reason__c = :reason] > 0, reason);
+        }
+        Assert.isTrue([SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Device_Type__c = 'Mobile'] > 0);
+        Assert.isTrue([SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Device_Type__c = 'Desktop'] > 0);
+        // Funnel stage: all five stages occur.
+        Set<String> stages = new Set<String>();
+        for (Lead l : [SELECT Funnel_Stage__c FROM Lead WHERE Is_Seed__c = true]) { stages.add(l.Funnel_Stage__c); }
+        Assert.areEqual(5, stages.size(), String.valueOf(stages));
+        // Weekly KPI: five strip numbers marked latest, each with a previous value, plus p90.
+        Assert.areEqual(5, [SELECT COUNT() FROM Weekly_KPI__c WHERE Is_Latest__c = true AND Is_Strip__c = true AND Previous_Value__c != null]);
+        Assert.isTrue([SELECT COUNT() FROM Weekly_KPI__c WHERE KPI__c = 'P90 days to approve'] == CoinitCeoSeed.WEEKS);
+        for (Weekly_KPI__c k : [SELECT Strip_Label__c FROM Weekly_KPI__c WHERE Is_Latest__c = true AND Is_Strip__c = true]) {
+            Assert.isTrue(k.Strip_Label__c.contains('vs last week'), k.Strip_Label__c);
+        }
+        // Customer base: activation and early balance.
+        for (Seed_Customer_Base__c c : [SELECT Activated_First_Month__c, Avg_Early_Balance_ZAR__c, Customers__c FROM Seed_Customer_Base__c]) {
+            Assert.isTrue(c.Activated_First_Month__c > 0 && c.Activated_First_Month__c < c.Customers__c && c.Avg_Early_Balance_ZAR__c > 0);
+        }
+    }
+
+    @IsTest
+    static void realApplicationsStayNextToSeedRowsAndRemoveDeletesOnlySeed() {
+        Lead real = new Lead(LastName = 'Real Test', Company = 'Real Test', Email = 'zzdemo.real@example.com', Application_Status__c = 'In progress',
+            Application_Step__c = 2, Started_On__c = Date.today().addDays(-5), Source_Channel__c = 'Web');
+        insert real;
+        CoinitCeoSeed.run();
+        Assert.areEqual(1, [SELECT COUNT() FROM Lead WHERE Id = :real.Id]);
+        CoinitCeoSeed.Summary removed = CoinitCeoSeed.removeAll();
+        Assert.isTrue(removed.leads > 0);
+        Assert.areEqual(0, [SELECT COUNT() FROM Lead WHERE Is_Seed__c = true AND Email LIKE 'zzseed.%']);
+        Assert.areEqual(0, [SELECT COUNT() FROM Campaign_Result__c]);
+        Assert.areEqual(0, [SELECT COUNT() FROM Weekly_KPI__c]);
+        Assert.areEqual(0, [SELECT COUNT() FROM Seed_Customer_Base__c]);
+        Assert.areEqual(1, [SELECT COUNT() FROM Lead WHERE Id = :real.Id]);
+        // Rebuild after removal works, and the Lead formula for a real open application is set.
+        CoinitCeoSeed.run();
+        Lead again = [SELECT Days_Open__c, Funnel_Stage__c FROM Lead WHERE Id = :real.Id];
+        Assert.areEqual(5, again.Days_Open__c);
+        Assert.areEqual('1 Started', again.Funnel_Stage__c);
     }
 }

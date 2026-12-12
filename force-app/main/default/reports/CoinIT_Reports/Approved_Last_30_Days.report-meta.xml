@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <columns><field>COMPANY</field></columns>
+    <description>Accounts approved in the last 30 days, by channel. Target about 65 a month (15 a week). Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</description>
+    <filter>
+        <criteriaItems><column>Lead.Application_Status__c</column><isUnlocked>true</isUnlocked><operator>notEqual</operator><value></value></criteriaItems>
+        <criteriaItems><column>Lead.Application_Status__c</column><isUnlocked>true</isUnlocked><operator>equals</operator><value>Approved</value></criteriaItems>
+        <criteriaItems><column>Lead.Decision_Date__c</column><isUnlocked>true</isUnlocked><operator>equals</operator><value>LAST_N_DAYS:30</value></criteriaItems>
+    </filter>
+    <format>Summary</format>
+    <groupingsDown><dateGranularity>Day</dateGranularity><field>Lead.Source_Channel__c</field><sortOrder>Asc</sortOrder></groupingsDown>
+    <name>Sim demo: approved last 30 days</name>
+    <reportType>LeadList</reportType>
+    <showDetails>false</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+</Report>

@@ -43,3 +43,32 @@ Result: 16 of 16 permutations passed.
 - **Open, not fixed: duplicate email (#16).** The same email can submit a second application. It becomes a second Lead and a second Application Form with a different reference. Whether to block it, merge it or warn back office is a product decision, so it is listed as a leftover and not changed here.
 - **Observation, low impact [LOW]:** the tax residency text saved on the Lead shows a pipe as `&#124;` in the run output (for example "South Africa &#124; No tax number, reason A"). It was seen only in what the script read back; where it comes from was not traced.
 - The run covers the guest page and the Apex the officer screens call. It does not click the officer screens, test a phone camera or the phone's location prompt, or send the resume email.
+
+## CEO Monday dashboard (PRD 7, simulated demo data)
+
+Status: built and checked by `scripts/validate.sh` (check-only deploy, all Apex tests, and the static dashboard check). **To be screenshotted by the supervisor after deploy and seed**, desktop and phone width, saved in `docs/`. Until then each tile is described by what it must show; any blank or error tile goes back to this job.
+
+| # | Tile (band) | Type and source report | What the CEO sees | Screenshot check |
+|---|---|---|---|---|
+| 1 | Headline: five numbers vs last week | Table, Headline Strip (weekly KPIs) | Five rows: accounts approved, applications started, approval rate, days to approve, cost per approved, each with arrow, percent change and good or watch, and the value | to be screenshotted |
+| 2 | Growth: approved, 7 days (target 15) | Gauge, approved last 7 days | One number near the target of 15, red under 11, amber to 15, green above | to be screenshotted |
+| 3 | Growth: approved, 30 days (target 65) | Metric, approved last 30 days | Count of approvals in 30 days with colour against 65 | to be screenshotted |
+| 4 | Growth: accounts approved per week | Column, approvals by week | 13 weekly bars with a mid-period bump and a dip (first and last are part weeks) | to be screenshotted |
+| 5 | Growth: approvals by channel and week | Stacked column, matrix by week and channel | Six channel colours per week; App largest, Influencer smallest | to be screenshotted |
+| 6 | Funnel: where applications got to | Bar, funnel | Five stages 1 Started to 5 Approved with counts | to be screenshotted |
+| 7 | Funnel: where people give up | Bar, give-up stage | Unfinished applications by stage stopped at | to be screenshotted |
+| 8 | Funnel: mobile versus desktop | Grouped column, matrix stage by device | Stage counts split Mobile and Desktop (real applications under blank) | to be screenshotted |
+| 9 | Speed: average and 90th pct days | Line, speed trend (weekly KPIs) | Two falling lines, 90th percentile above the average; bump in week 9 | to be screenshotted |
+| 10 | Speed: open more than 3 days | Metric, open over 3 days | Count of open applications older than 3 days | to be screenshotted |
+| 11 | Speed: ten oldest open applications | Table, open over 3 days | Ten application references (CI-SIM-nnn and real CI-yyyy-nnnnnn) with days open, oldest first | to be screenshotted |
+| 12 | Cost: marketing spend by channel (ZAR) | Bar, campaign spend | Six bars; Influencer biggest | to be screenshotted |
+| 13 | Cost: cost per approved account (ZAR) | Bar, cost per approved | Six bars; App shortest, Influencer longest | to be screenshotted |
+| 14 | Risk: referrals by reason and week | Stacked column, matrix | ID mismatch, address mismatch, duplicate email, other per week; spike in week 9 | to be screenshotted |
+| 15 | Risk: share needing manual review | Gauge, manual review share | Percent of submitted applications under review | to be screenshotted |
+| 16 | Risk: KYC pass rate | Gauge, KYC pass rate | Percent approved of decided or referred | to be screenshotted |
+| 17 | Risk: WhatsApp consent coverage | Donut, consent | Yes and No slices of approved customers | to be screenshotted |
+| 18 | Customers: investment-ready (of 100k) | Metric, investment-ready | 14,000 (14.0 percent of 100,000 in the footer) | to be screenshotted |
+| 19 | Customers: first-month activation | Bar, customer activation | Six channels, App highest | to be screenshotted |
+| 20 | Customers: early balance (ZAR) | Column, customer activation | Six channels, App highest, Influencer lowest | to be screenshotted |
+
+What was checked in this job: seed rules in `CoinitCeoSeed_Test` (12 weeks, six channels, star and weak channel, bad week, every report has rows, rerun and remove touch only seed rows, 14.0 percent kept); every dashboard source is a Summary or Matrix report with a grouping (`scripts/check-dashboards.py`, with a self-test that proves a tabular source fails). The 90th percentile is not a report aggregate, so the seed works it out per week and stores it in the weekly KPI rows; real applications do not move that line.

@@ -13,6 +13,7 @@
             <columns><field>Clicks__c</field><table>Campaign_Result__c</table></columns>
             <columns><field>Signups_Started__c</field><table>Campaign_Result__c</table></columns>
             <columns><field>Spend_ZAR__c</field><table>Campaign_Result__c</table></columns>
+            <columns><field>Approved__c</field><table>Campaign_Result__c</table></columns>
         <masterLabel>Simulated marketing campaign data</masterLabel>
     </sections>
 </ReportType>

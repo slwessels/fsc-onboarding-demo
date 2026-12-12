@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <columns><aggregateTypes>Maximum</aggregateTypes><field>Weekly_KPI__c$Value__c</field></columns>
+    <description>The five headline numbers for the latest week, with an arrow against the week before. Source: simulated weekly KPIs worked out from the simulated applications. Simulated demo data.</description>
+    <filter>
+        <criteriaItems><column>Weekly_KPI__c$Is_Latest__c</column><isUnlocked>true</isUnlocked><operator>equals</operator><value>1</value></criteriaItems>
+        <criteriaItems><column>Weekly_KPI__c$Is_Strip__c</column><isUnlocked>true</isUnlocked><operator>equals</operator><value>1</value></criteriaItems>
+    </filter>
+    <format>Summary</format>
+    <groupingsDown><dateGranularity>Day</dateGranularity><field>Weekly_KPI__c$Strip_Label__c</field><sortOrder>Asc</sortOrder></groupingsDown>
+    <name>Simulated demo data: headline strip</name>
+    <reportType>Simulated_Weekly_KPI__c</reportType>
+    <showDetails>false</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+</Report>
