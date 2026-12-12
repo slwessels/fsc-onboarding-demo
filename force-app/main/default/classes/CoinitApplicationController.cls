@@ -103,7 +103,7 @@ public without sharing class CoinitApplicationController {
                 }
             }
         }
-        CoinitResumeEmail.send(applicant.Email, result.reference, result.resumeCode);
+        CoinitResumeEmail.send(applicant.Id, applicant.Email, result.reference, result.resumeCode);
         return result;
     }
 

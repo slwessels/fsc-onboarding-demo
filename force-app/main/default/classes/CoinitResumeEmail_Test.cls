@@ -63,4 +63,50 @@ private class CoinitResumeEmail_Test {
         Assert.isTrue(message.getPlainTextBody().contains('https://demo.example.com/coinit/open-account#resume=CI-2026-123456.' + CODE));
         Assert.isTrue(message.getPlainTextBody().contains('demo'));
     }
+
+    private static Id madeUpLead() {
+        Lead applicant = new Lead(FirstName = 'Thandi', LastName = 'Example', Company = 'n/a', Email = 'zztest.resume@example.com',
+            ID_Number__c = '9004129999085', Application_Ref__c = 'CI-2026-123456');
+        insert as system applicant;
+        return applicant.Id;
+    }
+
+    @IsTest
+    static void queuesOneEmailPerLeadPerHour() {
+        Id leadId = madeUpLead();
+        Test.startTest();
+        Assert.isTrue(CoinitResumeEmail.queue(leadId, switchOn(), SENDER, 'zztest.resume@example.com', 'CI-2026-123456', CODE), 'first is queued');
+        Assert.areEqual(1, Limits.getEmailInvocations(), 'one send call for a made-up address');
+        Assert.isFalse(CoinitResumeEmail.queue(leadId, switchOn(), SENDER, 'zztest.resume@example.com', 'CI-2026-123456', CODE), 'second within the hour is not');
+        Assert.areEqual(1, Limits.getEmailInvocations(), 'still one');
+        Test.stopTest();
+        Assert.isNotNull([SELECT Resume_Email_At__c FROM Lead WHERE Id = :leadId WITH SYSTEM_MODE].Resume_Email_At__c);
+    }
+
+    @IsTest
+    static void queuesAgainAfterTheHour() {
+        Id leadId = madeUpLead();
+        update as system new Lead(Id = leadId, Resume_Email_At__c = Datetime.now().addMinutes(-(CoinitResumeEmail.WINDOW_MINUTES + 1)));
+        Assert.isTrue(CoinitResumeEmail.queue(leadId, switchOn(), SENDER, 'zztest.resume@example.com', 'CI-2026-123456', CODE));
+    }
+
+    @IsTest
+    static void queuesNothingWithoutSwitchOrLead() {
+        Id leadId = madeUpLead();
+        Coinit_Switch__c off = switchOn();
+        off.Email_Resume_Link__c = false;
+        Assert.isFalse(CoinitResumeEmail.queue(leadId, off, SENDER, 'zztest.resume@example.com', 'CI-2026-123456', CODE));
+        Assert.isFalse(CoinitResumeEmail.queue(null, switchOn(), SENDER, 'zztest.resume@example.com', 'CI-2026-123456', CODE));
+        Assert.areEqual(0, Limits.getEmailInvocations());
+    }
+
+    @IsTest
+    static void bodyHasOnlyTheReferenceAndLink() {
+        Messaging.SingleEmailMessage message = CoinitResumeEmail.build(switchOn(), SENDER, 'zztest.resume@example.com', 'CI-2026-123456', CODE);
+        String text = message.getSubject() + ' ' + message.getPlainTextBody();
+        Assert.isFalse(text.contains('9004129999085'), 'no ID number');
+        Assert.isFalse(text.contains('Thandi'), 'no name');
+        Assert.isFalse(text.contains('zztest.resume@example.com'), 'no email address');
+        Assert.areEqual('Continue your CoinIT application CI-2026-123456', message.getSubject());
+    }
 }

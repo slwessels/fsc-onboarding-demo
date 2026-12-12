@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Resume_Email_At__c</fullName>
+    <label>Resume Email Queued At</label>
+    <description>When a resume email was last queued for this application. Limits it to one an hour. Set by Apex only.</description>
+    <type>DateTime</type>
+</CustomField>

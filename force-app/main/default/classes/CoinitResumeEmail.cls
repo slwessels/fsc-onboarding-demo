@@ -4,7 +4,10 @@
  * never stops the application being saved. The link is built from the configured address only.
  */
 public without sharing class CoinitResumeEmail {
-    public static void send(String toAddress, String reference, String code) {
+    /** One resume email per Lead in this many minutes. */
+    @TestVisible private static final Integer WINDOW_MINUTES = 60;
+
+    public static void send(Id leadId, String toAddress, String reference, String code) {
         try {
             Coinit_Switch__c config = Coinit_Switch__c.getOrgDefaults();
             if (config?.Email_Resume_Link__c != true || String.isBlank(config.Sender_Address__c)) {
@@ -13,14 +16,28 @@ public without sharing class CoinitResumeEmail {
             List<OrgWideEmailAddress> senders = [
                 SELECT Id FROM OrgWideEmailAddress WHERE Address = :config.Sender_Address__c WITH SYSTEM_MODE LIMIT 1
             ];
-            Messaging.SingleEmailMessage message = build(config, senders.isEmpty() ? null : senders[0].Id, toAddress, reference, code);
-            if (message != null) {
-                Messaging.sendEmail(new List<Messaging.SingleEmailMessage>{ message }, false);
-            }
+            queue(leadId, config, senders.isEmpty() ? null : senders[0].Id, toAddress, reference, code);
         } catch (Exception e) {
             // The message is not logged: it holds the secret link.
             System.debug(LoggingLevel.WARN, 'CoinIT resume email was not sent: ' + e.getTypeName());
         }
+    }
+
+    /** Queues the email unless the Lead had one in the last hour. Returns true if one was queued. */
+    @TestVisible
+    private static Boolean queue(Id leadId, Coinit_Switch__c config, Id senderId, String toAddress, String reference, String code) {
+        Messaging.SingleEmailMessage message = build(config, senderId, toAddress, reference, code);
+        if (message == null || leadId == null) {
+            return false;
+        }
+        List<Lead> rows = [SELECT Resume_Email_At__c FROM Lead WHERE Id = :leadId WITH SYSTEM_MODE];
+        if (rows.isEmpty() || (rows[0].Resume_Email_At__c != null && rows[0].Resume_Email_At__c > Datetime.now().addMinutes(-WINDOW_MINUTES))) {
+            return false;
+        }
+        // Stamp first: if sending fails, the Lead is still limited.
+        update as system new Lead(Id = leadId, Resume_Email_At__c = Datetime.now());
+        Messaging.sendEmail(new List<Messaging.SingleEmailMessage>{ message }, false);
+        return true;
     }
 
     /** The message to send, or null if anything needed is missing. Nothing typed by the visitor goes into the text. */
