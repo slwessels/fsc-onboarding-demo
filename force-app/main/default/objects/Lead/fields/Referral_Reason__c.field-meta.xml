@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Referral_Reason__c</fullName><label>Referral Reason</label><description>Why an application was referred for manual review or declined: ID mismatch, Address mismatch, Duplicate email or Other. Set on simulated rows.</description><type>Picklist</type>
+    <valueSet><restricted>true</restricted><valueSetDefinition><sorted>false</sorted>
+        <value><fullName>ID mismatch</fullName><default>false</default><label>ID mismatch</label></value>
+        <value><fullName>Address mismatch</fullName><default>false</default><label>Address mismatch</label></value>
+        <value><fullName>Duplicate email</fullName><default>false</default><label>Duplicate email</label></value>
+        <value><fullName>Other</fullName><default>false</default><label>Other</label></value>
+    </valueSetDefinition></valueSet>
+</CustomField>

@@ -88,13 +88,21 @@ Put the demo back. This deletes **every** Lead whose email starts with `zzdemo.`
 
 ## CEO Monday (simulated demo data)
 
-Dashboard: open the app **CoinIT Back Office**, tab **CEO Monday** (it opens the dashboard `CoinIT_CEO_Monday` in the folder CoinIT Reports; details in [demo-urls.md](demo-urls.md)). Before presenting, make sure the seed has been run: `sf apex run -f scripts/9-seed-ceo-report.apex -o <org>`. Every tile says whether its data is application data (real test applications plus made-up seed ones) or simulated campaign data. Never call the figures real results.
+Dashboard: open the app **CoinIT Back Office**, tab **CEO Monday** (it opens the dashboard `CoinIT_CEO_Monday` in the folder CoinIT Reports; details in [demo-urls.md](demo-urls.md)). Before presenting, make sure the seed has been run: `sf apex run -f scripts/9-seed-ceo-report.apex -o <org>` (rerunnable; `scripts/10-remove-ceo-seed.apex` removes it). Refresh the dashboard first. Every tile says what its source is and "Simulated demo data". Real test applications show next to the made-up ones. Never call the figures real results.
+
+### 60 second CEO walkthrough
+1. **Top strip (0:00 to 0:10).** Click nothing; point at the strip. You see five numbers with arrows against last week: accounts approved, applications started, approval rate, days to approve, cost per approved account. Say: "These five numbers are my Monday. Up arrows on volume, down arrows on days and cost are good; the words good or watch say which."
+2. **Growth (0:10 to 0:25).** Point at the gauge, the 30 day tile and the weekly columns. You see the gauge near the target of 15, the 30 day count, 13 weeks with a mid-period bump and a dip, and App on top of the channel stack. Say: "We are close to 15 a week. App carries us; Influencer is the weakest."
+3. **Funnel and speed (0:25 to 0:40).** Point at the funnel, give-up and mobile versus desktop tiles, then the speed line. You see where people stop, mobile losing more people early, days to approve falling from about 9 to about 6, and the ten oldest open applications with references. Say: "Most people we lose stop before the address step, and more on mobile. Approvals are getting faster. These ten need chasing today."
+4. **Cost and risk (0:40 to 0:55).** Point at cost per approved, referrals by week, and the two gauges. You see App cheapest, Influencer many times dearer; a spike of ID mismatch referrals in week 9; manual review share and KYC pass rate. Say: "Week 9 was the Home Affairs ID check outage, not a fraud wave. Move Influencer spend to App."
+5. **Customers (0:55 to 1:00).** Point at the bottom row. You see 14,000 of 100,000 investment-ready (14.0 percent), first-month activation and early balances by channel. Say: "14 percent are investment-ready, a little better than the 12 you guessed. All of this is simulated demo data."
 
 What to say, per person:
-- **CEO:** "Sales and finance used to send two reports. This tile, One number: approved this week, is read by both from one report. Investment-ready is computed: 14,000 of 100,000 customers, 14.0 percent, a little better than the 12 percent you guessed. Simulated demo data."
-- **CMO:** "Cost per approved account is lower on App and Agent network than on Influencer. Campaign spend by channel sits next to approved applications by channel, so you see who is ready, not only who clicked. Simulated demo data."
-- **COO:** "Average days to approve is about 7.5 and falling week by week. The tile Open more than 3 days is your give-up line. Funnel with drop-off shows where applications are lost. Simulated demo data."
-- **CRO:** "Consent: the donut shows the share of approved customers who agreed to WhatsApp, and Latest consent given lists the newest consents with their time. Each consent is stored with its version on the Lead."
-- **CTO:** "One dashboard reads two sources: live application data from the open account page, with the channel taken from the link, and a made-up campaign object. Remove the Is Seed filter on a report and only real applications remain."
+- **CEO:** the headline strip and the growth tiles. "One look on Monday: are we near 15 a week, and is anything moving the wrong way?"
+- **CMO:** spend and cost per approved by channel. "App is cheapest per approved account, Influencer dearest. Move the money."
+- **COO:** speed line, open over 3 days and the ten oldest. "Days to approve fall week by week; the list is today's chase list."
+- **CRO:** referrals by reason and week, manual review, KYC pass rate, consent coverage. "The week 9 spike has a stated cause; consent coverage is the share of approved customers who agreed to WhatsApp."
+- **CTO:** "Every tile reads a Summary or Matrix report, checked by `scripts/validate.sh`. Applications come from Leads, with the channel taken from the link; the rest is made-up campaign, weekly and customer data."
 
-Live check: open `/open-account?channel=Email` on the site, submit an application, refresh the dashboard: Email grows by one.
+Live check: open `/open-account?channel=Email` on the site, submit an application, refresh the dashboard: it counts in the funnel and shows in the open list once it is older than 3 days.
+

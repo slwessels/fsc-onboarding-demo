@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <columns><aggregateTypes>Average</aggregateTypes><field>Weekly_KPI__c$Value__c</field></columns>
+    <description>Average and 90th percentile days to approve, by week started. Source: simulated weekly KPIs. Simulated demo data.</description>
+    <filter>
+        <criteriaItems><column>Weekly_KPI__c$KPI__c</column><isUnlocked>true</isUnlocked><operator>equals</operator><value>Avg days to approve,P90 days to approve</value></criteriaItems>
+    </filter>
+    <format>Matrix</format>
+    <groupingsDown><dateGranularity>Day</dateGranularity><field>Weekly_KPI__c$Week_Start__c</field><sortOrder>Asc</sortOrder></groupingsDown>
+    <groupingsAcross><dateGranularity>Day</dateGranularity><field>Weekly_KPI__c$KPI__c</field><sortOrder>Asc</sortOrder></groupingsAcross>
+    <name>Simulated demo data: speed trend</name>
+    <reportType>Simulated_Weekly_KPI__c</reportType>
+    <showDetails>false</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+</Report>

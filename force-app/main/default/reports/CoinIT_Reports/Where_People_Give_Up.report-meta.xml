@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <columns><field>COMPANY</field></columns>
+    <description>Applications left unfinished (In progress), by the stage they stopped at. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</description>
+    <filter>
+        <criteriaItems><column>Lead.Application_Status__c</column><isUnlocked>true</isUnlocked><operator>notEqual</operator><value></value></criteriaItems>
+        <criteriaItems><column>Lead.Application_Status__c</column><isUnlocked>true</isUnlocked><operator>equals</operator><value>In progress</value></criteriaItems>
+    </filter>
+    <format>Summary</format>
+    <groupingsDown><dateGranularity>Day</dateGranularity><field>Lead.Funnel_Stage__c</field><sortOrder>Asc</sortOrder></groupingsDown>
+    <name>Simulated demo data: give-up stage</name>
+    <reportType>LeadList</reportType>
+    <showDetails>false</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+</Report>

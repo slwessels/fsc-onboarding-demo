@@ -26,18 +26,22 @@ Any other or missing `channel` value is stored as Web.
 | Simulated customer base | `/lightning/o/Seed_Customer_Base__c/list` |
 
 ## Reports in the folder CoinIT Reports
-All are named "Simulated demo data: ...". The application reports have the filter Is Seed on: edit the report and remove it to see only real test applications.
+All are named "Simulated demo data: ..." (some "Sim demo"). The application reports include both seed rows and real test applications. To see only real ones, edit the report and add the filter Is Seed equals False.
 
 | Report | Source |
 | --- | --- |
-| apps by channel | application data |
-| funnel | application data |
-| days to approve | application data |
-| approved this week | application data |
-| open over 3 days | application data |
-| consent | application data |
-| campaign spend | simulated campaign data |
-| investment-ready | simulated customer base |
+| approved last 7 days, approved last 30 days, approvals by week, approvals by channel and week | application data |
+| funnel, give-up stage, funnel by device | application data |
+| open over 3 days (ten oldest, with references) | application data |
+| referrals by reason and week, manual review share, KYC pass rate, consent | application data |
+| apps by channel, days to approve | application data (not on the dashboard) |
+| campaign spend, cost per approved | simulated campaign data |
+| headline strip, speed trend | simulated weekly KPIs |
+| investment-ready, activation and early balance | simulated customer base |
+
+All reports are Summary or Matrix; `scripts/validate.sh` fails if a dashboard tile reads anything else.
 
 ## Making the seed data
     sf apex run -f scripts/9-seed-ceo-report.apex -o <org>
+
+Remove it again (seed rows only): `sf apex run -f scripts/10-remove-ceo-seed.apex -o <org>`.
