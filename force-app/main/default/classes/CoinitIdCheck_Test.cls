@@ -111,4 +111,37 @@ private class CoinitIdCheck_Test {
         update l;
         Assert.areEqual('match', CoinitIdCheckController.getView(l.Id).addressResult);
     }
+
+    @IsTest
+    static void theViewCarriesTheDuplicateFlagForTheBanner() {
+        Lead flagged = new Lead(FirstName = 'Thandi', LastName = 'Demo', Company = 'C', Email = 'f@example.com', ID_Number__c = '9004129999085',
+            Application_Ref__c = 'CI-2026-777002', Possible_Duplicate__c = true, Duplicate_Of__c = 'CI-2026-777001');
+        Lead plain = new Lead(FirstName = 'Thandi', LastName = 'Demo', Company = 'C', Email = 'p@example.com', ID_Number__c = '9004129999085',
+            Application_Ref__c = 'CI-2026-777001');
+        insert new List<Lead>{ flagged, plain };
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(flagged.Id);
+        Assert.isTrue(v.possibleDuplicate);
+        Assert.areEqual('CI-2026-777001', v.duplicateOf);
+        CoinitIdCheckController.View clean = CoinitIdCheckController.getView(plain.Id);
+        Assert.isFalse(clean.possibleDuplicate);
+        Assert.isNull(clean.duplicateOf);
+        // The same flag shows from the Application Form page.
+        ApplicationForm form = new ApplicationForm(LeadId = flagged.Id, UsageType = 'Onboarding');
+        insert form;
+        Assert.areEqual('CI-2026-777001', CoinitIdCheckController.getView(form.Id).duplicateOf);
+    }
+
+    @IsTest
+    static void aPdfIsFlaggedSoThePanelOpensItInsteadOfShowingAPicture() {
+        Lead l = applicant('12 Example Street, Sampleville, Cape Town, Western Cape, 8001');
+        insert new List<Attachment>{
+            new Attachment(ParentId = l.Id, Name = 'ID document - CI-1.png', Description = 'ID document', Body = Blob.valueOf('x')),
+            new Attachment(ParentId = l.Id, Name = 'Proof of address - CI-1.pdf', Description = 'Proof of address', Body = Blob.valueOf('y'))
+        };
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(l.Id);
+        Assert.isFalse(v.photoIsPdf);
+        Assert.isTrue(v.proofIsPdf);
+        Assert.isNotNull(v.proofUrl);
+        Assert.isTrue(v.proofTitle.endsWith('.pdf'));
+    }
 }

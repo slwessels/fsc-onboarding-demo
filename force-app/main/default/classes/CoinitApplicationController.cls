@@ -331,6 +331,7 @@ public without sharing class CoinitApplicationController {
         applicant.Tax_Review_Required__c = usPerson || tax.foreign;
         applicant.Tax_Declared_At__c = System.now();
         applicant.Tax_Declaration_Version__c = CoinitBankController.DECLARATION_VERSION;
+        flagDuplicate(applicant);
         applicant.Application_Status__c = SUBMITTED;
         applicant.Status = SUBMITTED;
         // The Application Form is made by the flow CoinIT Create Application Form when the status becomes Submitted.
@@ -369,10 +370,28 @@ public without sharing class CoinitApplicationController {
         applicant.FirstName = firstName.trim().left(40);
         applicant.LastName = lastName.trim().left(80);
         applicant.Email = email.trim();
+        flagDuplicate(applicant);
         applicant.Company = (firstName.trim() + ' ' + lastName.trim()).left(255);
         applicant.Description = 'CoinIT demo application: ' + accountType + ' account';
         applicant.Application_Account_Type__c = accountType;
         applicant.Application_Saved_At__c = System.now();
+    }
+
+    // Flags, never blocks: another application with the same email (any letter case, SOQL compares case-insensitively)
+    // sets Possible_Duplicate__c and Duplicate_Of__c to that application's reference; no longer a duplicate clears both.
+    // Runs here in system mode and gives nothing back to the page, so a guest learns nothing about other records.
+    private static void flagDuplicate(Lead applicant) {
+        String email = applicant.Email;
+        String other = null;
+        if (String.isNotBlank(email)) {
+            List<Lead> others = [
+                SELECT Application_Ref__c FROM Lead
+                WHERE Email = :email AND Id != :applicant.Id AND Application_Ref__c != null
+                WITH SYSTEM_MODE ORDER BY CreatedDate ASC, Id ASC LIMIT 1];
+            other = others.isEmpty() ? null : others[0].Application_Ref__c;
+        }
+        applicant.Possible_Duplicate__c = other != null;
+        applicant.Duplicate_Of__c = other;
     }
 
     // What is kept for one country: the masked number, or the reason there is none.

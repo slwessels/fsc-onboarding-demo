@@ -9,6 +9,8 @@
     <columns>Home_City__c</columns>
     <columns>Home_Province__c</columns>
     <columns>Home_Postal_Code__c</columns>
+    <columns>Possible_Duplicate__c</columns>
+    <columns>Duplicate_Of__c</columns>
     <columns>Application_Saved_At__c</columns>
     <filterScope>Everything</filterScope>
     <filters>

@@ -65,6 +65,12 @@ null)))</expression>
             <targetReference>Log_Failure</targetReference>
         </faultConnector>
         <inputAssignments>
+            <field>Duplicate_Of__c</field>
+            <value>
+                <elementReference>$Record.Duplicate_Of__c</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
             <field>LeadId</field>
             <value>
                 <elementReference>$Record.Id</elementReference>
@@ -74,6 +80,12 @@ null)))</expression>
             <field>OwnerId</field>
             <value>
                 <elementReference>$Record.OwnerId</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Possible_Duplicate__c</field>
+            <value>
+                <elementReference>$Record.Possible_Duplicate__c</elementReference>
             </value>
         </inputAssignments>
         <inputAssignments>

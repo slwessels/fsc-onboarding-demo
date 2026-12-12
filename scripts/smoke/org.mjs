@@ -82,7 +82,7 @@ export function officerView(email) {
         System.debug(LoggingLevel.ERROR, 'SMOKE:' + JSON.serialize(new Map<String, Object>{
             'stage' => f.Stage, 'maskedId' => v.maskedId, 'fullIdOnScreen' => idShown || (v.applicant + v.verdict + v.typedAddress).contains(l.ID_Number__c),
             'idPhotoBytes' => sizes.get('ID document'), 'proofPhotoBytes' => sizes.get('Proof of address'),
-            'idPhotoLink' => v.photoUrl != null, 'proofPhotoLink' => v.proofUrl != null,
+            'idPhotoLink' => v.photoUrl != null, 'proofPhotoLink' => v.proofUrl != null, 'proofPdf' => v.proofIsPdf, 'idPdf' => v.photoIsPdf,
             'verdict' => v.verdict, 'matches' => v.matches, 'addressResult' => v.addressResult
         }));
     `);
@@ -207,7 +207,7 @@ export function landed(email) {
     return apex(`
         List<Lead> leads = [SELECT Id, Status, Application_Status__c, Application_Ref__c, Application_Account_Type__c, Is_WhatsApp__c,
             WhatsApp_Consent__c, WhatsApp_Consent_At__c, US_Person__c, Tax_Review_Required__c, Tax_Residencies__c, FirstName, LastName,
-            ID_Number__c, Application_Step__c, Description FROM Lead WHERE Email = ${quoted(email)} ORDER BY CreatedDate];
+            ID_Number__c, Application_Step__c, Description, Possible_Duplicate__c, Duplicate_Of__c FROM Lead WHERE Email = ${quoted(email)} ORDER BY CreatedDate];
         List<Map<String, Object>> out = new List<Map<String, Object>>();
         for (Lead l : leads) {
             Map<String, Object> m = new Map<String, Object>{
@@ -220,7 +220,9 @@ export function landed(email) {
                 'firstSha' => EncodingUtil.convertToHex(Crypto.generateDigest('SHA-256', Blob.valueOf(l.FirstName == null ? '' : l.FirstName))),
                 'lastSha' => EncodingUtil.convertToHex(Crypto.generateDigest('SHA-256', Blob.valueOf(l.LastName == null ? '' : l.LastName))),
                 'forms' => [SELECT COUNT() FROM ApplicationForm WHERE LeadId = :l.Id],
-                'photos' => [SELECT COUNT() FROM Attachment WHERE ParentId = :l.Id]
+                'photos' => [SELECT COUNT() FROM Attachment WHERE ParentId = :l.Id],
+                'pdfs' => [SELECT COUNT() FROM Attachment WHERE ParentId = :l.Id AND ContentType = 'application/pdf'],
+                'possibleDuplicate' => l.Possible_Duplicate__c, 'duplicateOf' => l.Duplicate_Of__c
             };
             out.add(m);
         }
