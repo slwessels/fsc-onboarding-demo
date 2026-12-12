@@ -930,4 +930,106 @@ private class CoinitApplicationController_Test {
             Assert.isNotNull(CoinitApplicationController.resume(null, null).problem);
         }
     }
+
+    // --- Possible duplicate (owner decision 2026-12-12): flag, never block, never tell the customer ---
+
+    private static Lead flagOf(String reference) {
+        return [SELECT Id, Possible_Duplicate__c, Duplicate_Of__c FROM Lead WHERE Application_Ref__c = :reference WITH SYSTEM_MODE];
+    }
+
+    private static CoinitApplicationController.Started startAsGuest(String email) {
+        CoinitApplicationController.Started a;
+        System.runAs(guestUser()) {
+            a = begin(email);
+        }
+        return a;
+    }
+
+    @IsTest
+    static void aRepeatedEmailInOtherLetterCaseIsFlaggedAsAGuest() {
+        CoinitApplicationController.Started first = startAsGuest('Same.Person@Example.com');
+        CoinitApplicationController.Started second = startAsGuest('same.person@EXAMPLE.COM');
+        Assert.areNotEqual(first.reference, second.reference, 'a separate application, not blocked');
+        Lead flagged = flagOf(second.reference);
+        Assert.isTrue(flagged.Possible_Duplicate__c);
+        Assert.areEqual(first.reference, flagged.Duplicate_Of__c);
+        Assert.isFalse(flagOf(first.reference).Possible_Duplicate__c, 'the first is not flagged');
+        Assert.isNull(flagOf(first.reference).Duplicate_Of__c);
+    }
+
+    @IsTest
+    static void aUniqueEmailIsNotFlagged() {
+        startAsGuest('someone.else@example.com');
+        CoinitApplicationController.Started b = startAsGuest('unique.person@example.com');
+        Assert.isFalse(flagOf(b.reference).Possible_Duplicate__c);
+        Assert.isNull(flagOf(b.reference).Duplicate_Of__c);
+    }
+
+    @IsTest
+    static void changingTheEmailSetsAndClearsTheFlag() {
+        CoinitApplicationController.Started first = startAsGuest('dup.clear@example.com');
+        CoinitApplicationController.Started second = startAsGuest('dup.clear@example.com');
+        Assert.isTrue(flagOf(second.reference).Possible_Duplicate__c);
+        System.runAs(guestUser()) {
+            CoinitApplicationController.saveAboutYou(second.reference, second.resumeCode, 'Thandi', 'Example', 'now.different@example.com', '082 555 0101', null, 'Savings', true, true);
+        }
+        Assert.isFalse(flagOf(second.reference).Possible_Duplicate__c, 'cleared when no longer a duplicate');
+        Assert.isNull(flagOf(second.reference).Duplicate_Of__c);
+        System.runAs(guestUser()) {
+            CoinitApplicationController.saveAboutYou(second.reference, second.resumeCode, 'Thandi', 'Example', 'DUP.CLEAR@example.com', '082 555 0101', null, 'Savings', true, true);
+        }
+        Assert.areEqual(first.reference, flagOf(second.reference).Duplicate_Of__c);
+    }
+
+    @IsTest
+    static void theOldestMatchIsNamedAndBlankReferencesAreIgnored() {
+        insert as system new Lead(FirstName = 'No', LastName = 'Ref', Company = 'C', Email = 'oldest@example.com');
+        CoinitApplicationController.Started first = startAsGuest('oldest@example.com');
+        startAsGuest('oldest@example.com');
+        CoinitApplicationController.Started third = startAsGuest('oldest@example.com');
+        Assert.areEqual(first.reference, flagOf(third.reference).Duplicate_Of__c);
+    }
+
+    @IsTest
+    static void aFlaggedApplicationStillSubmitsAndGetsAFormWithTheFlag() {
+        makeProducts();
+        CoinitApplicationController.Started first = submitAsGuest('twice@example.com', 'Savings', ID);
+        CoinitApplicationController.Started second = submitAsGuest('TWICE@example.com', 'Savings', ID);
+        Lead l = flagOf(second.reference);
+        Assert.isTrue(l.Possible_Duplicate__c);
+        Assert.areEqual(first.reference, l.Duplicate_Of__c);
+        Assert.areEqual('Submitted', [SELECT Application_Status__c FROM Lead WHERE Id = :l.Id WITH SYSTEM_MODE].Application_Status__c);
+        Assert.areEqual(1, formsFor(l.Id).size(), 'not blocked, one form');
+        Assert.isFalse(flagOf(first.reference).Possible_Duplicate__c);
+    }
+
+    @IsTest
+    static void aDuplicateThatAppearsAfterTheStartIsFlaggedAtSubmit() {
+        makeProducts();
+        CoinitApplicationController.Started a;
+        System.runAs(guestUser()) {
+            a = begin('late.dup@example.com');
+        }
+        // Another application with the same email appears, made by someone else, after this one started.
+        insert as system new Lead(FirstName = 'Other', LastName = 'Person', Company = 'C', Email = 'LATE.dup@example.com', Application_Ref__c = 'CI-2026-555001');
+        System.runAs(guestUser()) {
+            giveAddress(a);
+            addPhotos(a.reference);
+            CoinitApplicationController.submit(a.reference, a.resumeCode, false, ROWS, true);
+        }
+        Assert.areEqual('CI-2026-555001', flagOf(a.reference).Duplicate_Of__c);
+    }
+
+    @IsTest
+    static void whatTheCustomerSeesIsTheSameWhetherOrNotItIsAFlaggedDuplicate() {
+        CoinitApplicationController.Started first = startAsGuest('same.view@example.com');
+        CoinitApplicationController.Started second = startAsGuest('same.view@example.com');
+        System.runAs(guestUser()) {
+            CoinitApplicationController.Saved s = CoinitApplicationController.resume(second.reference, second.resumeCode);
+            Assert.isNull(s.problem);
+            Assert.areEqual('same.view@example.com', s.email);
+            Assert.isTrue(String.isNotBlank(second.reference) && String.isNotBlank(second.resumeCode));
+        }
+        Assert.isNotNull(first.reference);
+    }
 }

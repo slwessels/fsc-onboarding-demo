@@ -6,6 +6,9 @@
             <p class="muted">No application is linked to this record yet, so there is nothing to check.</p>
         </template>
         <template lwc:if={view}>
+            <template lwc:if={view.possibleDuplicate}>
+                <p class="dupe" role="alert">Possible duplicate of {view.duplicateOf}</p>
+            </template>
             <header class="top">
                 <div>
                     <p class="eyebrow">ID and address check</p>
@@ -24,10 +27,18 @@
                 <section class="photo-card">
                     <h3>ID photo from the customer</h3>
                     <template lwc:if={view.photoUrl}>
-                        <a href={view.photoUrl} target="_blank" rel="noopener">
-                            <img class="photo" src={view.photoUrl} alt="ID document photo from the customer" />
-                        </a>
-                        <p class="muted small">{view.photoTitle}. Select to open in full.</p>
+                        <template lwc:if={view.photoIsPdf}>
+                            <a class="photo pdf-card" href={view.photoUrl} target="_blank" rel="noopener">
+                                <svg viewBox="0 0 24 24" width="48" height="48" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M6 2h8l5 5v15H6zM14 2v5h5"/></svg>
+                                <span>PDF: {view.photoTitle}. Select to open in a new tab.</span>
+                            </a>
+                        </template>
+                        <template lwc:else>
+                            <a href={view.photoUrl} target="_blank" rel="noopener">
+                                <img class="photo" src={view.photoUrl} alt="ID document photo from the customer" />
+                            </a>
+                            <p class="muted small">{view.photoTitle}. Select to open in full.</p>
+                        </template>
                     </template>
                     <template lwc:else>
                         <div class="photo empty">No ID photo uploaded yet</div>
@@ -37,10 +48,18 @@
                 <section class="photo-card">
                     <h3>Proof of address from the customer</h3>
                     <template lwc:if={view.proofUrl}>
-                        <a href={view.proofUrl} target="_blank" rel="noopener">
-                            <img class="photo" src={view.proofUrl} alt="Proof of address photo from the customer" />
-                        </a>
-                        <p class="muted small">{view.proofTitle}. Select to open in full.</p>
+                        <template lwc:if={view.proofIsPdf}>
+                            <a class="photo pdf-card" href={view.proofUrl} target="_blank" rel="noopener">
+                                <svg viewBox="0 0 24 24" width="48" height="48" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M6 2h8l5 5v15H6zM14 2v5h5"/></svg>
+                                <span>PDF: {view.proofTitle}. Select to open in a new tab.</span>
+                            </a>
+                        </template>
+                        <template lwc:else>
+                            <a href={view.proofUrl} target="_blank" rel="noopener">
+                                <img class="photo" src={view.proofUrl} alt="Proof of address photo from the customer" />
+                            </a>
+                            <p class="muted small">{view.proofTitle}. Select to open in full.</p>
+                        </template>
                     </template>
                     <template lwc:else>
                         <div class="photo empty">No proof of address uploaded yet</div>

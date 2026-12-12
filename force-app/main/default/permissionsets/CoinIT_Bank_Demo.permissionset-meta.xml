@@ -62,6 +62,10 @@
     <fieldPermissions><field>Seed_Customer_Base__c.Channel__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Seed_Customer_Base__c.Customers__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Seed_Customer_Base__c.Investment_Customers__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Possible_Duplicate__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Duplicate_Of__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>ApplicationForm.Possible_Duplicate__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>ApplicationForm.Duplicate_Of__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Campaign_Result__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Seed_Customer_Base__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
     <tabSettings><tab>CEO_Monday</tab><visibility>Visible</visibility></tabSettings>

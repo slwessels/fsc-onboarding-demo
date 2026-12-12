@@ -73,6 +73,8 @@ export default class CoinitOpenAccount extends LightningElement {
     statusRequest = 0;
     // Data URLs of photos sent in this visit, by kind. Photos are never fetched back from the server.
     photos = {};
+    // File names of PDFs sent in this visit, by kind: a PDF has no preview, so the review shows an icon and the name.
+    pdfNames = {};
     done = false;
     busy = false;
     photoBusy = false; // a photo is being shrunk or sent
@@ -360,6 +362,7 @@ export default class CoinitOpenAccount extends LightningElement {
         this.editing = false;
         this.documents = {};
         this.photos = {};
+        this.pdfNames = {};
         this.done = false;
         this.busy = false;
         this.loading = false;
@@ -727,9 +730,10 @@ export default class CoinitOpenAccount extends LightningElement {
     }
 
     handleUploaded(event) {
-        const { reference, kind, url } = event.detail;
+        const { reference, kind, url, pdfName } = event.detail;
         if (reference === this.reference) {
             this.photos = { ...this.photos, [kind]: url };
+            this.pdfNames = { ...this.pdfNames, [kind]: pdfName };
         }
     }
 
@@ -768,7 +772,8 @@ export default class CoinitOpenAccount extends LightningElement {
         } else if (!saved) {
             text = 'Missing';
         }
-        return { label, url, text, textClass: saved ? 'ok' : loading ? 'hint' : 'error' };
+        const pdfName = url ? this.pdfNames[kind] : undefined;
+        return { label, url: pdfName ? undefined : url, pdfName, text, textClass: saved ? 'ok' : loading ? 'hint' : 'error' };
     }
 
     // A detail that comes from the document status, not from the page.

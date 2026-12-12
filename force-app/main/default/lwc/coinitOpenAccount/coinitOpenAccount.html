@@ -303,6 +303,12 @@
                                             </dl>
                                             <template lwc:if={section.document}>
                                                 <p class={section.document.textClass} role="status">{section.document.label}: {section.document.text}</p>
+                                                <template lwc:if={section.document.pdfName}>
+                                                    <p class="file-line">
+                                                        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M6 2h8l5 5v15H6zM14 2v5h5"/></svg>
+                                                        <span>{section.document.pdfName}</span>
+                                                    </p>
+                                                </template>
                                                 <template lwc:if={section.document.url}>
                                                     <img class="thumb" src={section.document.url} alt={section.document.label} />
                                                 </template>

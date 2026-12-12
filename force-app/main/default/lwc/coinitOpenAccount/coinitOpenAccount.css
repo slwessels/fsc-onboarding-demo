@@ -496,3 +496,11 @@ button.link-btn {
     color: var(--indigo-deep) !important;
     background: none !important;
 }
+
+.file-line {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.25rem 0;
+    word-break: break-all;
+}
