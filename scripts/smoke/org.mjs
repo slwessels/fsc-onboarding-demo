@@ -64,6 +64,20 @@ export function application(email) {
     `);
 }
 
+/** Whether the resume email switch is on, and whether an email was queued for this made-up address (the Lead's stamp is set when one is queued). */
+export function resumeEmail(email) {
+    checkEmail(email);
+    return apex(`
+        Coinit_Switch__c config = Coinit_Switch__c.getOrgDefaults();
+        List<Lead> leads = [SELECT Resume_Email_At__c FROM Lead WHERE Email = ${quoted(email)}];
+        System.debug(LoggingLevel.ERROR, 'SMOKE:' + JSON.serialize(new Map<String, Object>{
+            'switchOn' => config != null && config.Email_Resume_Link__c == true,
+            'leads' => leads.size(),
+            'queued' => leads.size() == 1 && leads[0].Resume_Email_At__c != null
+        }));
+    `);
+}
+
 /** What the officer is given for one application: both photos, the masked ID, the panel verdict. No ID number is read out. */
 export function officerView(email) {
     checkEmail(email);
