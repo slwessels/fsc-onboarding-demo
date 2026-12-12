@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
-    <fullName>Started_Week__c</fullName><label>Started Week</label><description>Short week label such as W38 (week of the year), so chart axes stay short and sort in order within one year.</description><type>Text</type>
-    <formula>IF(ISBLANK(Started_On__c), null, 'W' &amp; LPAD(TEXT(FLOOR((Started_On__c - DATE(YEAR(Started_On__c), 1, 1)) / 7) + 1), 2, '0'))</formula><formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+    <fullName>Started_Week__c</fullName><label>Started Week</label><description>Short label such as W49 for a rolling 7-day window ending yesterday (the label is the week of the year of the window start). The newest window is day -7 to day -1, the same rows as the headline "last 7 days". Sorts in order inside one year.</description><type>Text</type>
+    <formula>IF(ISBLANK(Started_On__c), null, 'W' &amp; LPAD(TEXT(FLOOR(((TODAY() - 7 * (FLOOR((TODAY() - 1 - Started_On__c) / 7) + 1)) - DATE(YEAR((TODAY() - 7 * (FLOOR((TODAY() - 1 - Started_On__c) / 7) + 1))), 1, 1)) / 7) + 1), 2, '0'))</formula><formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
 </CustomField>

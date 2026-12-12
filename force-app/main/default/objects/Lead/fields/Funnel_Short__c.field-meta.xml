@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Funnel_Short__c</fullName><label>Funnel Stage Short</label><description>Short stage name with its number, for chart axes: 1 Start, 2 Address, 3 Tax, 4 Review, 5 Done.</description><type>Text</type>
+    <formula>IF(ISPICKVAL(Application_Status__c, 'Approved'), '5 Done', IF(OR(ISPICKVAL(Application_Status__c, 'Submitted'), ISPICKVAL(Application_Status__c, 'Under review'), ISPICKVAL(Application_Status__c, 'Declined')), '4 Review', IF(BLANKVALUE(Application_Step__c, 0) &gt;= 4, '3 Tax', IF(BLANKVALUE(Application_Step__c, 0) &gt;= 3, '2 Address', '1 Start'))))</formula><formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+</CustomField>

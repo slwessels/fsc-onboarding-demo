@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Consent_Label__c</fullName><label>Consent Label</label><description>Consent given or No consent, so the consent chart names its slices.</description><type>Text</type>
+    <formula>IF(WhatsApp_Consent__c, 'Consent given', 'No consent')</formula><formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+</CustomField>
