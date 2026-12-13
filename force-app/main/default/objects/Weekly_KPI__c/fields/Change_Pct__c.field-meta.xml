@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
-    <fullName>Change_Pct__c</fullName><label>Change vs Last Week</label><description>Signed change against last week, in percent. Plus means up, minus means down. Simulated demo data.</description><type>Number</type><precision>18</precision><scale>0</scale>
-    <formula>IF(OR(ISBLANK(Previous_Value__c), Previous_Value__c = 0), 0, ROUND((Value__c - Previous_Value__c) / Previous_Value__c * 100, 0))</formula><formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <fullName>Change_Pct__c</fullName><label>Change vs Last Week</label><description>Signed change against last week, shown as a percent such as -17%. Plus means up, minus means down. Simulated demo data.</description><type>Percent</type><precision>18</precision><scale>0</scale>
+    <formula>IF(OR(ISBLANK(Previous_Value__c), Previous_Value__c = 0), 0, ROUND((Value__c - Previous_Value__c) / Previous_Value__c, 2))</formula><formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
 </CustomField>

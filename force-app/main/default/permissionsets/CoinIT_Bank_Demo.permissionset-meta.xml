@@ -87,6 +87,10 @@
     <fieldPermissions><field>Weekly_KPI__c.Week_Label__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Started_Week__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Decision_Week__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Decision_Days_Ago__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Consent_Label__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Device_Label__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Lead.Funnel_Short__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.KYC_Pass__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Manual_Review__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Weekly_KPI__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>

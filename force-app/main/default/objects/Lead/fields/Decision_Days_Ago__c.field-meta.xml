@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Decision_Days_Ago__c</fullName><label>Decision Days Ago</label><description>Days from the decision date to today (1 = yesterday). The "last 7 days" tiles count 1 to 7, so they all use the same rows.</description><type>Number</type><precision>18</precision><scale>0</scale>
+    <formula>IF(ISBLANK(Decision_Date__c), null, TODAY() - Decision_Date__c)</formula><formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+</CustomField>

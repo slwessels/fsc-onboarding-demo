@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Device_Label__c</fullName><label>Device Label</label><description>Mobile, Desktop or Not recorded (real applications have no device yet), so the device chart has readable names.</description><type>Text</type>
+    <formula>IF(ISPICKVAL(Device_Type__c, 'Mobile'), 'Mobile', IF(ISPICKVAL(Device_Type__c, 'Desktop'), 'Desktop', 'Not recorded'))</formula><formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+</CustomField>

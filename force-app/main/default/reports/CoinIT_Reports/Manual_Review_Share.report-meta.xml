@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Report xmlns="http://soap.sforce.com/2006/04/metadata">
     <columns><aggregateTypes>Average</aggregateTypes><field>Lead.Manual_Review__c</field></columns>
-    <description>Share of submitted applications that need manual review (status Under review), by channel. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</description>
+    <description>Share of submitted applications (not In progress) held for manual review (status Under review), by channel. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</description>
     <filter>
+        <criteriaItems><column>Lead.Application_Status__c</column><isUnlocked>true</isUnlocked><operator>notEqual</operator><value>In progress</value></criteriaItems>
         <criteriaItems><column>Lead.Application_Status__c</column><isUnlocked>true</isUnlocked><operator>notEqual</operator><value></value></criteriaItems>
     </filter>
     <format>Summary</format>

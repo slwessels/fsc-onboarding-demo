@@ -205,7 +205,8 @@ private class CoinitCeoSeed_Test {
             Assert.isTrue(Math.abs(k.Change_Pct__c - expected) <= 1, 'change ' + k.Change_Pct__c + ' vs ' + expected);
         }
         // Risk gauges: every row is 0 or a full 100 percent, so the average is a real percentage from 0 to 100.
-        for (AggregateResult r : [SELECT AVG(Manual_Review__c) m, AVG(KYC_Pass__c) k FROM Lead WHERE Is_Seed__c = true]) {
+        // The gauge reports leave out In progress rows, so the test does the same.
+        for (AggregateResult r : [SELECT AVG(Manual_Review__c) m, AVG(KYC_Pass__c) k FROM Lead WHERE Is_Seed__c = true AND Application_Status__c != 'In progress']) {
             Decimal m = (Decimal) r.get('m'), k = (Decimal) r.get('k');
             Assert.isTrue(m >= 0 && m <= 100, 'manual review average ' + m);
             Assert.isTrue(k >= 0 && k <= 100, 'kyc pass average ' + k);
@@ -235,5 +236,65 @@ private class CoinitCeoSeed_Test {
         Lead again = [SELECT Days_Open__c, Funnel_Stage__c FROM Lead WHERE Id = :real.Id];
         Assert.areEqual(5, again.Days_Open__c);
         Assert.areEqual('1 Started', again.Funnel_Stage__c);
+    }
+
+    @IsTest
+    static void riskGaugesLookHealthyAndWeekNineIsTheDip() {
+        CoinitCeoSeed.run();
+        AggregateResult r = [SELECT AVG(Manual_Review__c) m, AVG(KYC_Pass__c) k FROM Lead WHERE Is_Seed__c = true AND Application_Status__c != 'In progress'];
+        Decimal m = (Decimal) r.get('m'), k = (Decimal) r.get('k');
+        Assert.isTrue(k >= 93 && k <= 96, 'KYC pass rate ' + k);
+        Assert.isTrue(m >= 8 && m <= 12, 'manual review share ' + m);
+        // Week 9 (BAD_WEEK 8) has more ID mismatch referrals than any other week and the fewest approvals.
+        Map<Integer, Integer> idByWeek = new Map<Integer, Integer>();
+        Map<Integer, Integer> approvedByWeek = new Map<Integer, Integer>();
+        Date first = Date.today().addDays(-7 * CoinitCeoSeed.WEEKS);
+        for (Lead l : [SELECT Started_On__c, Referral_Reason__c, Application_Status__c FROM Lead WHERE Is_Seed__c = true AND Started_On__c >= :first]) {
+            Integer w = (first.daysBetween(l.Started_On__c) - Math.mod(first.daysBetween(l.Started_On__c), 7)) / 7;
+            if (l.Referral_Reason__c == 'ID mismatch') { idByWeek.put(w, (idByWeek.get(w) == null ? 0 : idByWeek.get(w)) + 1); }
+            if (l.Application_Status__c == 'Approved') { approvedByWeek.put(w, (approvedByWeek.get(w) == null ? 0 : approvedByWeek.get(w)) + 1); }
+        }
+        for (Integer w : idByWeek.keySet()) {
+            if (w != CoinitCeoSeed.BAD_WEEK) { Assert.isTrue(idByWeek.get(CoinitCeoSeed.BAD_WEEK) > idByWeek.get(w), 'ID mismatch week ' + w); }
+        }
+        for (Integer w : approvedByWeek.keySet()) {
+            if (w != CoinitCeoSeed.BAD_WEEK) { Assert.isTrue(approvedByWeek.get(CoinitCeoSeed.BAD_WEEK) < approvedByWeek.get(w), 'approvals week ' + w); }
+        }
+    }
+
+    /** The 7-day gauge, the headline Approved tile and the last weekly bar all count the same rows (decided 7 days ago to yesterday). */
+    @IsTest
+    static void gaugeEqualsHeadlineEqualsLastWeeklyBar() {
+        CoinitCeoSeed.run();
+        // Same filter as the gauge report Approved_This_Week: approved, Decision Days Ago 1 to 7.
+        Integer gauge = [SELECT COUNT() FROM Lead WHERE Application_Status__c = 'Approved' AND Decision_Days_Ago__c >= 1 AND Decision_Days_Ago__c <= 7];
+        Weekly_KPI__c headline = [SELECT Value__c, Week_Label__c FROM Weekly_KPI__c WHERE KPI__c = 'New accounts approved' AND Is_Latest__c = true];
+        Assert.isTrue(gauge > 0, 'gauge is empty');
+        Assert.areEqual(gauge, headline.Value__c.intValue(), 'gauge vs headline');
+        // The last bar of "approvals by week" groups Decision Week, and its label is the headline week label.
+        Integer lastBar = 0;
+        Integer bars = 0;
+        Set<String> labels = new Set<String>();
+        for (Lead l : [SELECT Decision_Week__c FROM Lead WHERE Application_Status__c = 'Approved' AND Decision_Week__c != null AND Decision_Days_Ago__c <= 91]) {
+            labels.add(l.Decision_Week__c);
+            if (l.Decision_Week__c == headline.Week_Label__c) { lastBar++; }
+        }
+        Assert.areEqual(gauge, lastBar, 'gauge vs last weekly bar ' + headline.Week_Label__c + ' in ' + labels);
+        // Other labelled bars do not reuse the label, and the labels are short.
+        for (String label : labels) { Assert.isTrue(label.length() <= 3, label); }
+    }
+
+    @IsTest
+    static void chartLabelFieldsAreShortAndNamed() {
+        CoinitCeoSeed.run();
+        Lead real = new Lead(LastName = 'Real Label', Company = 'Real Label', Email = 'zzdemo.label@example.com', Application_Status__c = 'In progress', Application_Step__c = 2, Started_On__c = Date.today().addDays(-2));
+        insert real;
+        Assert.areEqual('Not recorded', [SELECT Device_Label__c FROM Lead WHERE Id = :real.Id].Device_Label__c);
+        Assert.areEqual('1 Start', [SELECT Funnel_Short__c FROM Lead WHERE Id = :real.Id].Funnel_Short__c);
+        Set<String> consent = new Set<String>();
+        Set<String> device = new Set<String>();
+        for (Lead l : [SELECT Consent_Label__c, Device_Label__c FROM Lead WHERE Is_Seed__c = true]) { consent.add(l.Consent_Label__c); device.add(l.Device_Label__c); }
+        Assert.areEqual(new Set<String>{ 'Consent given', 'No consent' }, consent);
+        Assert.areEqual(new Set<String>{ 'Mobile', 'Desktop' }, device);
     }
 }
