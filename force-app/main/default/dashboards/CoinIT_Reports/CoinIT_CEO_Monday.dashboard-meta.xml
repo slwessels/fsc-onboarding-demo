@@ -12,15 +12,15 @@
                 <chartSummary><aggregate>Maximum</aggregate><axisBinding>y</axisBinding><column>Weekly_KPI__c$Value__c</column></chartSummary>
                 <componentType>Metric</componentType>
                 <displayUnits>Auto</displayUnits>
-                <metricLabel>latest week</metricLabel>
+                <metricLabel>last 7 days</metricLabel>
                 <indicatorBreakpoint1>-1000000</indicatorBreakpoint1>
                 <indicatorBreakpoint2>-999999</indicatorBreakpoint2>
                 <indicatorHighColor>#0176D3</indicatorHighColor>
                 <indicatorLowColor>#0176D3</indicatorLowColor>
                 <indicatorMiddleColor>#0176D3</indicatorMiddleColor>
-                <footer>Source: simulated weekly KPIs. Simulated demo data.</footer>
+                <footer>Simulated, last 7 days</footer>
                 <report>CoinIT_Reports/Strip_New_Accounts</report>
-                <title>New accounts approved</title>
+                <title>Approved</title>
             </dashboardComponent>
             <rowIndex>0</rowIndex>
             <rowSpan>3</rowSpan>
@@ -33,15 +33,15 @@
                 <chartSummary><aggregate>Maximum</aggregate><axisBinding>y</axisBinding><column>Weekly_KPI__c$Value__c</column></chartSummary>
                 <componentType>Metric</componentType>
                 <displayUnits>Auto</displayUnits>
-                <metricLabel>latest week</metricLabel>
+                <metricLabel>last 7 days</metricLabel>
                 <indicatorBreakpoint1>-1000000</indicatorBreakpoint1>
                 <indicatorBreakpoint2>-999999</indicatorBreakpoint2>
                 <indicatorHighColor>#0176D3</indicatorHighColor>
                 <indicatorLowColor>#0176D3</indicatorLowColor>
                 <indicatorMiddleColor>#0176D3</indicatorMiddleColor>
-                <footer>Source: simulated weekly KPIs. Simulated demo data.</footer>
+                <footer>Simulated, last 7 days</footer>
                 <report>CoinIT_Reports/Strip_Apps_Started</report>
-                <title>Applications started</title>
+                <title>Started</title>
             </dashboardComponent>
             <rowIndex>0</rowIndex>
             <rowSpan>3</rowSpan>
@@ -54,15 +54,15 @@
                 <chartSummary><aggregate>Maximum</aggregate><axisBinding>y</axisBinding><column>Weekly_KPI__c$Value__c</column></chartSummary>
                 <componentType>Metric</componentType>
                 <displayUnits>Auto</displayUnits>
-                <metricLabel>latest week</metricLabel>
+                <metricLabel>last 7 days</metricLabel>
                 <indicatorBreakpoint1>-1000000</indicatorBreakpoint1>
                 <indicatorBreakpoint2>-999999</indicatorBreakpoint2>
                 <indicatorHighColor>#0176D3</indicatorHighColor>
                 <indicatorLowColor>#0176D3</indicatorLowColor>
                 <indicatorMiddleColor>#0176D3</indicatorMiddleColor>
-                <footer>Source: simulated weekly KPIs. Simulated demo data.</footer>
+                <footer>Simulated, last 7 days</footer>
                 <report>CoinIT_Reports/Strip_Approval_Rate</report>
-                <title>Approval rate %</title>
+                <title>Approval %</title>
             </dashboardComponent>
             <rowIndex>0</rowIndex>
             <rowSpan>3</rowSpan>
@@ -75,15 +75,15 @@
                 <chartSummary><aggregate>Maximum</aggregate><axisBinding>y</axisBinding><column>Weekly_KPI__c$Value__c</column></chartSummary>
                 <componentType>Metric</componentType>
                 <displayUnits>Auto</displayUnits>
-                <metricLabel>latest week</metricLabel>
+                <metricLabel>last 7 days</metricLabel>
                 <indicatorBreakpoint1>-1000000</indicatorBreakpoint1>
                 <indicatorBreakpoint2>-999999</indicatorBreakpoint2>
                 <indicatorHighColor>#0176D3</indicatorHighColor>
                 <indicatorLowColor>#0176D3</indicatorLowColor>
                 <indicatorMiddleColor>#0176D3</indicatorMiddleColor>
-                <footer>Source: simulated weekly KPIs. Simulated demo data.</footer>
+                <footer>Simulated, last 7 days</footer>
                 <report>CoinIT_Reports/Strip_Avg_Days</report>
-                <title>Avg days to approve</title>
+                <title>Days to OK</title>
             </dashboardComponent>
             <rowIndex>0</rowIndex>
             <rowSpan>3</rowSpan>
@@ -96,15 +96,15 @@
                 <chartSummary><aggregate>Maximum</aggregate><axisBinding>y</axisBinding><column>Weekly_KPI__c$Value__c</column></chartSummary>
                 <componentType>Metric</componentType>
                 <displayUnits>Auto</displayUnits>
-                <metricLabel>latest week</metricLabel>
+                <metricLabel>last 7 days</metricLabel>
                 <indicatorBreakpoint1>-1000000</indicatorBreakpoint1>
                 <indicatorBreakpoint2>-999999</indicatorBreakpoint2>
                 <indicatorHighColor>#0176D3</indicatorHighColor>
                 <indicatorLowColor>#0176D3</indicatorLowColor>
                 <indicatorMiddleColor>#0176D3</indicatorMiddleColor>
-                <footer>Source: simulated weekly KPIs. Simulated demo data.</footer>
+                <footer>Simulated, last 7 days</footer>
                 <report>CoinIT_Reports/Strip_Cost_Per_Approved</report>
-                <title>Cost per approved (ZAR)</title>
+                <title>Cost/acct</title>
             </dashboardComponent>
             <rowIndex>0</rowIndex>
             <rowSpan>3</rowSpan>
@@ -117,15 +117,15 @@
                 <chartSummary><aggregate>Maximum</aggregate><axisBinding>y</axisBinding><column>Weekly_KPI__c$Change_Pct__c</column></chartSummary>
                 <componentType>Metric</componentType>
                 <displayUnits>Auto</displayUnits>
-                <metricLabel>% vs last week: minus is down, plus is up (up is better)</metricLabel>
-                <indicatorBreakpoint1>-0.5</indicatorBreakpoint1>
-                <indicatorBreakpoint2>0.5</indicatorBreakpoint2>
+                <metricLabel>% vs last wk</metricLabel>
+                <indicatorBreakpoint1>-0.005</indicatorBreakpoint1>
+                <indicatorBreakpoint2>0.005</indicatorBreakpoint2>
                 <indicatorHighColor>#C25454</indicatorHighColor>
                 <indicatorLowColor>#54C254</indicatorLowColor>
                 <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
-                <footer>Green: the move helps the bank. Red: it does not. Simulated demo data.</footer>
+                <footer>Simulated, green=good</footer>
                 <report>CoinIT_Reports/Strip_New_Accounts</report>
-                <title>New accounts approved: change</title>
+                <title>Chg Appr.</title>
             </dashboardComponent>
             <rowIndex>3</rowIndex>
             <rowSpan>3</rowSpan>
@@ -138,15 +138,15 @@
                 <chartSummary><aggregate>Maximum</aggregate><axisBinding>y</axisBinding><column>Weekly_KPI__c$Change_Pct__c</column></chartSummary>
                 <componentType>Metric</componentType>
                 <displayUnits>Auto</displayUnits>
-                <metricLabel>% vs last week: minus is down, plus is up (up is better)</metricLabel>
-                <indicatorBreakpoint1>-0.5</indicatorBreakpoint1>
-                <indicatorBreakpoint2>0.5</indicatorBreakpoint2>
+                <metricLabel>% vs last wk</metricLabel>
+                <indicatorBreakpoint1>-0.005</indicatorBreakpoint1>
+                <indicatorBreakpoint2>0.005</indicatorBreakpoint2>
                 <indicatorHighColor>#C25454</indicatorHighColor>
                 <indicatorLowColor>#54C254</indicatorLowColor>
                 <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
-                <footer>Green: the move helps the bank. Red: it does not. Simulated demo data.</footer>
+                <footer>Simulated, green=good</footer>
                 <report>CoinIT_Reports/Strip_Apps_Started</report>
-                <title>Applications started: change</title>
+                <title>Chg Start</title>
             </dashboardComponent>
             <rowIndex>3</rowIndex>
             <rowSpan>3</rowSpan>
@@ -159,15 +159,15 @@
                 <chartSummary><aggregate>Maximum</aggregate><axisBinding>y</axisBinding><column>Weekly_KPI__c$Change_Pct__c</column></chartSummary>
                 <componentType>Metric</componentType>
                 <displayUnits>Auto</displayUnits>
-                <metricLabel>% vs last week: minus is down, plus is up (up is better)</metricLabel>
-                <indicatorBreakpoint1>-0.5</indicatorBreakpoint1>
-                <indicatorBreakpoint2>0.5</indicatorBreakpoint2>
+                <metricLabel>% vs last wk</metricLabel>
+                <indicatorBreakpoint1>-0.005</indicatorBreakpoint1>
+                <indicatorBreakpoint2>0.005</indicatorBreakpoint2>
                 <indicatorHighColor>#C25454</indicatorHighColor>
                 <indicatorLowColor>#54C254</indicatorLowColor>
                 <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
-                <footer>Green: the move helps the bank. Red: it does not. Simulated demo data.</footer>
+                <footer>Simulated, green=good</footer>
                 <report>CoinIT_Reports/Strip_Approval_Rate</report>
-                <title>Approval rate %: change</title>
+                <title>Chg Rate</title>
             </dashboardComponent>
             <rowIndex>3</rowIndex>
             <rowSpan>3</rowSpan>
@@ -180,15 +180,15 @@
                 <chartSummary><aggregate>Maximum</aggregate><axisBinding>y</axisBinding><column>Weekly_KPI__c$Change_Pct__c</column></chartSummary>
                 <componentType>Metric</componentType>
                 <displayUnits>Auto</displayUnits>
-                <metricLabel>% vs last week: minus is down, plus is up (down is better)</metricLabel>
-                <indicatorBreakpoint1>-0.5</indicatorBreakpoint1>
-                <indicatorBreakpoint2>0.5</indicatorBreakpoint2>
+                <metricLabel>% vs last wk</metricLabel>
+                <indicatorBreakpoint1>-0.005</indicatorBreakpoint1>
+                <indicatorBreakpoint2>0.005</indicatorBreakpoint2>
                 <indicatorHighColor>#54C254</indicatorHighColor>
                 <indicatorLowColor>#C25454</indicatorLowColor>
                 <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
-                <footer>Green: the move helps the bank. Red: it does not. Simulated demo data.</footer>
+                <footer>Simulated, green=good</footer>
                 <report>CoinIT_Reports/Strip_Avg_Days</report>
-                <title>Avg days to approve: change</title>
+                <title>Chg Days</title>
             </dashboardComponent>
             <rowIndex>3</rowIndex>
             <rowSpan>3</rowSpan>
@@ -201,15 +201,15 @@
                 <chartSummary><aggregate>Maximum</aggregate><axisBinding>y</axisBinding><column>Weekly_KPI__c$Change_Pct__c</column></chartSummary>
                 <componentType>Metric</componentType>
                 <displayUnits>Auto</displayUnits>
-                <metricLabel>% vs last week: minus is down, plus is up (down is better)</metricLabel>
-                <indicatorBreakpoint1>-0.5</indicatorBreakpoint1>
-                <indicatorBreakpoint2>0.5</indicatorBreakpoint2>
+                <metricLabel>% vs last wk</metricLabel>
+                <indicatorBreakpoint1>-0.005</indicatorBreakpoint1>
+                <indicatorBreakpoint2>0.005</indicatorBreakpoint2>
                 <indicatorHighColor>#54C254</indicatorHighColor>
                 <indicatorLowColor>#C25454</indicatorLowColor>
                 <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
-                <footer>Green: the move helps the bank. Red: it does not. Simulated demo data.</footer>
+                <footer>Simulated, green=good</footer>
                 <report>CoinIT_Reports/Strip_Cost_Per_Approved</report>
-                <title>Cost per approved (ZAR): change</title>
+                <title>Chg Cost</title>
             </dashboardComponent>
             <rowIndex>3</rowIndex>
             <rowSpan>3</rowSpan>
@@ -227,9 +227,9 @@
                 <indicatorHighColor>#54C254</indicatorHighColor>
                 <indicatorLowColor>#C25454</indicatorLowColor>
                 <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
-                <footer>New accounts approved in the last 7 days against the target of 15 a week. Red under 11, amber 11 to 15, green 15 or more. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <footer>Approved in the last 7 days (7 days ending yesterday, same as the headline) against the target of 15. Red under 11, amber 11 to 15, green 15 or more. Source: Leads, real plus simulated seed rows. Simulated demo data.</footer>
                 <report>CoinIT_Reports/Approved_This_Week</report>
-                <title>1 Growth: approved, 7 days (target 15)</title>
+                <title>1 Growth: approved 7 days (target 15)</title>
             </dashboardComponent>
             <rowIndex>6</rowIndex>
             <rowSpan>8</rowSpan>
@@ -244,7 +244,7 @@
                 <enableHover>true</enableHover>
                 <legendPosition>Bottom</legendPosition>
                 <showValues>true</showValues>
-                <footer>Trend over 13 weeks (first and last bars are part weeks): a bump in the middle and a dip in the bad week. Target is 15 a week. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <footer>Trend over 13 rolling 7-day windows (last bar = 7 days ending yesterday, same as the headline): a bump in the middle and a dip in the bad week. Target is 15 a week. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
                 <report>CoinIT_Reports/Approvals_by_Week</report>
                 <sortBy>RowLabelAscending</sortBy>
                 <title>1 Growth: accounts approved per week</title>
@@ -311,12 +311,12 @@
             <columnIndex>8</columnIndex>
             <dashboardComponent>
                 <chartAxisRange>Auto</chartAxisRange>
-                <componentType>ColumnGrouped</componentType>
+                <componentType>ColumnStacked</componentType>
                 <displayUnits>Auto</displayUnits>
                 <enableHover>true</enableHover>
                 <legendPosition>Bottom</legendPosition>
                 <showValues>true</showValues>
-                <footer>Stage reached by device. Real applications have no device recorded yet and show under a blank device. Simulated rows: mobile loses more people early. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <footer>Stage reached (1 Start to 5 Done) by device. Real applications have no device recorded and show as Not recorded. Simulated rows: mobile loses more people early. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
                 <report>CoinIT_Reports/Funnel_by_Device</report>
                 <sortBy>RowLabelAscending</sortBy>
                 <title>2 Funnel: mobile versus desktop</title>
@@ -443,7 +443,7 @@
                 <indicatorHighColor>#C25454</indicatorHighColor>
                 <indicatorLowColor>#54C254</indicatorLowColor>
                 <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
-                <footer>Share of submitted applications held for a person to review. Scale 0 to 100 percent. Green under 10 percent, amber 10 to 20, red over 20. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <footer>Share of submitted applications (not In progress) held for a person to review. Scale 0 to 100 percent. Green under 10 percent, amber 10 to 20, red over 20. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
                 <report>CoinIT_Reports/Manual_Review_Share</report>
                 <title>5 Risk: share needing manual review</title>
             </dashboardComponent>
@@ -460,12 +460,12 @@
                 <displayUnits>Auto</displayUnits>
                 <gaugeMax>100</gaugeMax>
                 <gaugeMin>0</gaugeMin>
-                <indicatorBreakpoint1>60</indicatorBreakpoint1>
-                <indicatorBreakpoint2>75</indicatorBreakpoint2>
+                <indicatorBreakpoint1>75</indicatorBreakpoint1>
+                <indicatorBreakpoint2>90</indicatorBreakpoint2>
                 <indicatorHighColor>#54C254</indicatorHighColor>
                 <indicatorLowColor>#C25454</indicatorLowColor>
                 <indicatorMiddleColor>#C2C254</indicatorMiddleColor>
-                <footer>Share of decided or referred applications that passed KYC. Scale 0 to 100 percent. Red under 60 percent, amber 60 to 75, green over 75. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <footer>Share of decided applications (approved or declined) that passed KYC. Scale 0 to 100 percent. Red under 75 percent, amber 75 to 90, green over 90. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
                 <report>CoinIT_Reports/KYC_Pass_Rate</report>
                 <title>5 Risk: KYC pass rate</title>
             </dashboardComponent>
@@ -482,7 +482,8 @@
                 <enableHover>true</enableHover>
                 <legendPosition>Bottom</legendPosition>
                 <showValues>true</showValues>
-                <footer>Share of approved customers who gave WhatsApp consent. The true slice is coverage. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
+                <showPercentage>true</showPercentage>
+                <footer>Share of approved customers who gave WhatsApp consent. The Consent given slice is coverage. Source: Leads (real test applications plus simulated seed rows). Simulated demo data.</footer>
                 <report>CoinIT_Reports/Consent_Panel</report>
                 <sortBy>RowValueDescending</sortBy>
                 <title>5 Risk: WhatsApp consent coverage</title>

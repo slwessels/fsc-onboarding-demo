@@ -9,6 +9,8 @@
  *  - a seasonal bump in weeks 5 to 7, modest growth, about 14 accounts approved a week against a target of 15;
  *  - App is the star channel (high approval, low cost); Influencer is the weak one (low approval, high cost);
  *  - week 8 is the bad week: a simulated Home Affairs ID check outage. ID mismatch referrals jump and approvals slow;
+ *  - "last 7 days" everywhere means the 7 days ending yesterday (day -7 to day -1), the same rows for the headline, the gauge and the last weekly bar;
+ *  - KYC pass about 94 percent, manual review about 10 percent (the bad week is the dip);
  *  - days to approve fall from about 9 to about 6; investment-ready stays at 14,000 of 100,000.
  */
 public without sharing class CoinitCeoSeed {
@@ -22,9 +24,10 @@ public without sharing class CoinitCeoSeed {
         'Email', 'SMS', 'App', 'Web', 'Influencer', 'Agent network', 'App', 'Email', 'Web', 'App', 'SMS', 'Email',
         'App', 'Web', 'Influencer', 'Email', 'App', 'Web', 'SMS', 'Agent network', 'Web', 'Influencer', 'Email', 'App' };
     // 20 outcomes per channel: A approved, P gave up (In progress), R referred (Under review), D declined. (No Submitted status: the Create Application Form flow adds its own form to a Submitted Lead.)
+    // Few declines and referrals: about 94 percent of decided applications pass KYC and about 10 percent of submitted ones wait for a person (the bad week adds more referrals).
     private static final Map<String, String> OUTCOMES = new Map<String, String>{
-        'App' => 'AAAAAAAAAAAAAAAPPRRP', 'Agent network' => 'AAAAAAAAAAAAAPPPRRDP', 'Email' => 'AAAAAAAAAAAPPPPRRDPP',
-        'SMS' => 'AAAAAAAAAAAPPPPRRDPP', 'Web' => 'AAAAAAAAAAAPPPPRRDPP', 'Influencer' => 'AAAAAPPPPPPPPPRRRDDP' };
+        'App' => 'AAAAAAAAAAAAAAAPPPRD', 'Agent network' => 'AAAAAAAAAAAAAPPPPPRP', 'Email' => 'AAAAAAAAAAAPPPPPPPPD',
+        'SMS' => 'AAAAAAAAAAAPPPPPPPRP', 'Web' => 'AAAAAAAAAAAPPPPPPPRD', 'Influencer' => 'AAAAAPPPPPPPPPPPRPRD' };
     private static final Map<String, Integer> MOBILE_SHARE = new Map<String, Integer>{
         'Email' => 60, 'SMS' => 90, 'App' => 95, 'Web' => 40, 'Influencer' => 75, 'Agent network' => 20 };
     // Leads per week. Index 0 is the earlier week, 1 to 12 are the twelve weeks (bump in 6 to 8).
@@ -125,13 +128,13 @@ public without sharing class CoinitCeoSeed {
                         days += 5;
                     }
                     if (w == WEEKS - 1) {
-                        // The newest week cannot be decided in the future.
-                        days = Math.min(days, 7 - dayOffset);
+                        // The newest week cannot be decided today or in the future: the "last 7 days" window ends yesterday.
+                        days = Math.min(days, 6 - dayOffset);
                     }
                     l.Decision_Date__c = started.addDays(days);
                     l.Decision_Reason__c = 'Simulated demo decision';
                 } else if (status == 'Declined') {
-                    l.Decision_Date__c = started.addDays(Math.min(2, 7 - dayOffset));
+                    l.Decision_Date__c = started.addDays(Math.min(2, 6 - dayOffset));
                     l.Decision_Reason__c = 'Simulated demo decline';
                 }
                 leads.add(l);
