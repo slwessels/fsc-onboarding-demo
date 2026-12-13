@@ -1,4 +1,4 @@
-import { LightningElement, api, wire } from 'lwc';
+import { LightningElement, api } from 'lwc';
 import getView from '@salesforce/apex/CoinitIdCheckController.getView';
 
 const BADGES = { match: ['✓', 'ok'], mismatch: ['✗ Check', 'bad-badge'], info: ['', 'none'] };
@@ -10,22 +10,40 @@ const ADDRESS = {
 };
 
 export default class CoinitIdCheck extends LightningElement {
-    @api recordId;
     view;
     failed;
     loading = true;
 
-    @wire(getView, { recordId: '$recordId' })
-    wired({ data, error }) {
-        if (data) {
-            this.view = data.hasLead ? data : undefined;
-            this.noLeadFlag = !data.hasLead;
-            this.failed = undefined;
-            this.loading = false;
-        } else if (error) {
-            this.failed = error.body?.message ?? 'Could not load the ID check.';
-            this.loading = false;
+    // Imperative call: getView reads files and the simulated Home Affairs record on every open, so it is not cacheable.
+    _recordId;
+
+    @api
+    get recordId() {
+        return this._recordId;
+    }
+    set recordId(value) {
+        this._recordId = value;
+        this.load();
+    }
+
+    load() {
+        if (!this._recordId) {
+            return;
         }
+        this.loading = true;
+        getView({ recordId: this._recordId })
+            .then((data) => {
+                this.view = data.hasLead ? data : undefined;
+                this.noLeadFlag = !data.hasLead;
+                this.failed = undefined;
+            })
+            .catch((error) => {
+                this.view = undefined;
+                this.failed = error?.body?.message ?? 'Could not load the ID check.';
+            })
+            .finally(() => {
+                this.loading = false;
+            });
     }
 
     noLeadFlag = false;

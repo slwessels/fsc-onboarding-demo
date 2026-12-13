@@ -64,6 +64,7 @@
     <fieldPermissions><field>Seed_Customer_Base__c.Investment_Customers__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Possible_Duplicate__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Duplicate_Of__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>ApplicationForm.Application_Ref__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>ApplicationForm.Possible_Duplicate__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>ApplicationForm.Duplicate_Of__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Funnel_Stage__c</field><editable>false</editable><readable>true</readable></fieldPermissions>

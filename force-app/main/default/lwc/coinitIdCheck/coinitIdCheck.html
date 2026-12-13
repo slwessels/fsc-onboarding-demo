@@ -13,7 +13,8 @@
                 <div>
                     <p class="eyebrow">ID and address check</p>
                     <h2>{view.applicant}</h2>
-                    <p class="muted">Reference {view.reference} &middot; ID {view.maskedId}</p>
+                    <p class="ref">CI reference <strong>{view.reference}</strong></p>
+                    <p class="muted">ID {view.maskedId}</p>
                 </div>
                 <div class="flags">
                     <span class={verdictClass}>{view.verdict}</span>
@@ -23,6 +24,7 @@
                 </div>
             </header>
 
+            <div class="layout">
             <div class="photos">
                 <section class="photo-card">
                     <h3>ID photo from the customer</h3>
@@ -76,6 +78,7 @@
                 </section>
             </div>
 
+            <div class="details">
             <section class="compare">
                 <h3>Given by the customer vs official record</h3>
                 <template lwc:if={hasRows}>
@@ -109,6 +112,9 @@
                 </table>
                 <p class="muted small">Proof type: {address.proofType}. Date on the document: {address.proofDate}.</p>
             </section>
+
+            </div>
+            </div>
 
             <footer class="contact">
                 <div><span class="label">Mobile</span><strong>{view.mobile}</strong></div>

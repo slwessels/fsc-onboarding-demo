@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Application_Ref__c</fullName>
+    <label>Application Reference</label>
+    <description>The customer's CI reference (CI-...), copied from the Lead when the form is made. Lets the officer search the queue.</description>
+    <type>Text</type>
+    <length>20</length>
+</CustomField>

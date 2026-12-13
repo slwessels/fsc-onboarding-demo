@@ -592,7 +592,7 @@ private class CoinitApplicationController_Test {
     }
 
     private static List<ApplicationForm> formsFor(Id leadId) {
-        return [SELECT Id, OwnerId, Owner.Type, Stage, UsageType, SubmissionDate, Title FROM ApplicationForm WHERE LeadId = :leadId WITH SYSTEM_MODE];
+        return [SELECT Id, OwnerId, Owner.Type, Stage, UsageType, SubmissionDate, Title, Application_Ref__c FROM ApplicationForm WHERE LeadId = :leadId WITH SYSTEM_MODE];
     }
 
     private static void makeProducts() {
@@ -694,6 +694,7 @@ private class CoinitApplicationController_Test {
         Assert.areEqual('DepositOrigination', forms[0].UsageType);
         Assert.areEqual(guestToday(), forms[0].SubmissionDate, 'the flow stamps the guest user day, not the admin day');
         Assert.isTrue(forms[0].Title.contains(a.reference), forms[0].Title);
+        Assert.areEqual(a.reference, forms[0].Application_Ref__c);
         Assert.areNotEqual(guestUser().Id, forms[0].OwnerId, 'a guest never owns the form');
 
         List<ApplicationFormProduct> lines = [SELECT Product.Name, ApplicantVisibleStatus FROM ApplicationFormProduct WHERE ApplicationFormId = :forms[0].Id WITH SYSTEM_MODE];
