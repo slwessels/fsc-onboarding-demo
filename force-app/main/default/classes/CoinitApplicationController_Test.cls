@@ -8,6 +8,15 @@ private class CoinitApplicationController_Test {
         return [SELECT Id FROM User WHERE UserType = 'Guest' AND Name = 'CoinIT Bank Site Guest User' WITH SYSTEM_MODE];
     }
 
+    // Today as the guest sees it; the guest's time zone can put it a day away from the admin's.
+    private static Date guestToday() {
+        Date d;
+        System.runAs(guestUser()) {
+            d = Date.today();
+        }
+        return d;
+    }
+
     private static User demoCustomer() {
         return [SELECT Id FROM User WHERE Username LIKE 'coinit.customer.%' AND IsActive = true WITH SYSTEM_MODE LIMIT 1];
     }
@@ -635,6 +644,41 @@ private class CoinitApplicationController_Test {
         Assert.areEqual(Date.today(), [SELECT Started_On__c FROM Lead WHERE Application_Ref__c = :a.reference WITH SYSTEM_MODE].Started_On__c);
     }
 
+    // A date is stamped in the running user's day. Two users 26 hours apart in time zone are never on the
+    // same day, so this test crosses a date line at every hour it runs (it cannot depend on the clock).
+    private static User userInZone(String zone, String alias) {
+        User u;
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            u = new User(Username = alias + '.' + System.now().getTime() + '@example.com.coinit', LastName = alias, Alias = alias,
+                Email = alias + '@example.com', TimeZoneSidKey = zone, LocaleSidKey = 'en_US', EmailEncodingKey = 'UTF-8',
+                LanguageLocaleKey = 'en_US', ProfileId = [SELECT ProfileId FROM User WHERE Id = :UserInfo.getUserId()].ProfileId);
+            insert u;
+        }
+        return u;
+    }
+
+    private static Date startedOnAs(User u, String email, Date[] userToday) {
+        CoinitApplicationController.Started a;
+        System.runAs(u) {
+            a = begin(email);
+            userToday.add(Date.today());
+        }
+        return [SELECT Started_On__c FROM Lead WHERE Application_Ref__c = :a.reference WITH SYSTEM_MODE].Started_On__c;
+    }
+
+    @IsTest
+    static void startStampsTheUsersOwnDayAcrossTheDateLine() {
+        User east = userInZone('Pacific/Kiritimati', 'zeast');
+        User west = userInZone('Etc/GMT+12', 'zwest');
+        Date[] eastToday = new Date[0];
+        Date[] westToday = new Date[0];
+        Date eastStamped = startedOnAs(east, 'zeast@example.com', eastToday);
+        Date westStamped = startedOnAs(west, 'zwest@example.com', westToday);
+        Assert.areEqual(eastToday[0], eastStamped, 'stamped in the east user day');
+        Assert.areEqual(westToday[0], westStamped, 'stamped in the west user day');
+        Assert.areNotEqual(eastStamped, westStamped, 'the two users are on different days at any hour');
+    }
+
     // R1: the record-triggered flow CoinIT Create Application Form makes the form and its records.
     @IsTest
     static void guestSubmitCreatesExactlyOneApplicationFormWithItsRecords() {
@@ -648,7 +692,7 @@ private class CoinitApplicationController_Test {
         Assert.areEqual(1, forms.size());
         Assert.areEqual('Submitted', forms[0].Stage);
         Assert.areEqual('DepositOrigination', forms[0].UsageType);
-        Assert.areEqual(Date.today(), forms[0].SubmissionDate);
+        Assert.areEqual(guestToday(), forms[0].SubmissionDate, 'the flow stamps the guest user day, not the admin day');
         Assert.isTrue(forms[0].Title.contains(a.reference), forms[0].Title);
         Assert.areNotEqual(guestUser().Id, forms[0].OwnerId, 'a guest never owns the form');
 
