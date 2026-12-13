@@ -1,0 +1,6 @@
+## 1. Fix
+- [ ] 1.1 Boundary test with two users 26 hours apart (written first)
+- [ ] 1.2 Read today as the guest in the two affected tests
+- [ ] 1.3 Check the other test classes for the same pattern
+## 2. Report
+- [ ] 2.1 Run permutations.mjs on the live site and commit docs/test-report.md
