@@ -1,0 +1,35 @@
+<template>
+    <div class="page">
+        <h1 class="title">Ready to invest</h1>
+        <p class="sub">Approved customers who have not started investing. Longest wait first. Made-up demo data.</p>
+        <template if:true={error}><p class="err" role="alert">{error}</p></template>
+        <template if:true={loading}><p class="sub">Loading...</p></template>
+        <template if:true={view}>
+            <div class="tiles">
+                <div class="tile"><div class="num">{view.ready}</div><div class="lbl">Ready to invest</div></div>
+                <div class="tile"><div class="num warn">{view.withIssue}</div><div class="lbl">With an open issue</div></div>
+                <div class="tile"><div class="num">{longest}</div><div class="lbl">Longest wait</div></div>
+            </div>
+            <template if:true={isEmpty}><p class="empty">Nobody is waiting to invest right now.</p></template>
+            <template if:false={isEmpty}>
+                <table class="grid">
+                    <thead>
+                        <tr><th scope="col">Customer</th><th scope="col">Reference</th><th scope="col">Approved</th><th scope="col">Waiting</th><th scope="col">Last activity</th><th scope="col">Service issue</th></tr>
+                    </thead>
+                    <tbody>
+                        <template for:each={rows} for:item="r">
+                            <tr key={r.key} class={r.rowClass}>
+                                <td><a class="lnk" href={r.url}>{r.name}</a></td>
+                                <td>{r.reference}</td>
+                                <td><lightning-formatted-date-time value={r.approvedOn} year="numeric" month="short" day="2-digit" time-zone="UTC"></lightning-formatted-date-time></td>
+                                <td class="strong">{r.days}</td>
+                                <td>{r.lastActivity}</td>
+                                <td><template if:true={r.hasIssue}><span class="flag">{r.flagText}</span></template></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </template>
+        </template>
+    </div>
+</template>

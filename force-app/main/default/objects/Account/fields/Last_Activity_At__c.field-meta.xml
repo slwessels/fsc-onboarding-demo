@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Last_Activity_At__c</fullName>
+    <label>Last Activity At</label>
+    <description>When the customer last used the app or the website, if we hold it. Blank means none held. Demo: only the Ready to invest seed fills it.</description>
+    <type>DateTime</type>
+</CustomField>

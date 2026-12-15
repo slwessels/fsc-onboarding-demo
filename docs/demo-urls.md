@@ -20,6 +20,7 @@ Any other or missing `channel` value is stored as Web.
 | Leads, list view "CoinIT applications" | `/lightning/o/Lead/list` |
 | Application Forms | `/lightning/o/ApplicationForm/list` |
 | CEO Monday tab (opens the dashboard) | `/lightning/n/CEO_Monday` |
+| Ready to invest tab (app CoinIT Onboarding, made-up customers; seed with `scripts/11-seed-ready-to-invest.apex`) | `/lightning/n/Ready_To_Invest` |
 | Reports, folder CoinIT Reports | `/lightning/o/Report/home` then folder **CoinIT Reports** |
 | Dashboard CoinIT_CEO_Monday (title "CEO Monday (simulated demo data)") | `/lightning/o/Dashboard/home` then folder **CoinIT Reports**, or the CEO Monday tab |
 | Simulated marketing campaign data | `/lightning/o/Campaign_Result__c/list` |

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomTab xmlns="http://soap.sforce.com/2006/04/metadata">
+    <flexiPage>Ready_To_Invest</flexiPage>
+    <label>Ready to invest</label>
+    <motif>Custom20: Bank</motif>
+</CustomTab>
