@@ -43,6 +43,10 @@ Jobs branch from `dev`. Check a change with `scripts/validate.sh` (does not chan
 - Reports and the dashboard `CoinIT_CEO_Monday` are in the folder CoinIT Reports; the app CoinIT Back Office has the tab CEO Monday. Every tile reads a Summary or Matrix report (checked by `scripts/check-dashboards.py`, which `scripts/validate.sh` runs). Reports include real test applications next to the seed rows; add the filter Is Seed equals False to see only real ones.
 - URLs and the talk track are in [docs/demo-urls.md](docs/demo-urls.md) and [docs/demo-script.md](docs/demo-script.md).
 
+## Ready to invest view (made-up demo data)
+- App CoinIT Onboarding, tab "Ready to invest" (`/lightning/n/Ready_To_Invest`): approved customers (Application Form Stage Approved, with a person account) who have no active Investment Account, longest wait first. Shows name, CI reference, approved date, days since approval, last activity (App or Web, from the account fields Last Activity At and Channel; "None held" when blank) and a red "Resolve first" flag with the case number when the customer has an open Case (the site's own investment request Cases do not count).
+- `CoinitReadySeed` makes 9 made-up customers (`zzdemo.ready.NN@example.com`): 7 ready, 2 of them with an open issue, 1 already investing, 1 not approved. Expect 7, 2 and 41 days longest wait. Run `sf apex run -f scripts/11-seed-ready-to-invest.apex -o fsc-demo`; run it again to rebuild; `scripts/12-remove-ready-to-invest.apex` removes them. It touches only accounts with that email prefix. It makes no Leads, so CEO Monday does not move.
+
 ## Release
     sf project deploy start -o fsc-demo --dry-run
     sf project deploy start -o fsc-demo --test-level RunSpecifiedTests --tests CoinitBankController_Test --tests CoinitApplicationController_Test --tests CoinitAddressMock_Test --tests CoinitResumeEmail_Test --tests CoinitApplicationCleanup_Test --tests CoinitDocumentController_Test --tests CoinitIdCheck_Test --tests CoinitOnFileLookup_Test
