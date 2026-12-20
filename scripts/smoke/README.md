@@ -4,6 +4,7 @@ Drives a headless Chrome as a guest through the account application, with made-u
 
     node scripts/smoke/smoke.mjs                 # happy, resume, mismatch, approve, refer and thandi runs, then cleanup
     node scripts/smoke/smoke.mjs --only refer    # one run: happy, resume, mismatch, approve, refer or thandi
+    node scripts/smoke/smoke.mjs --only invest   # sign in as the demo customer Thandi Demo and walk /invest (only on request)
     node scripts/smoke/smoke.mjs --sweep         # run scripts/apex/reset-demo.apex: delete every zzdemo. record a broken run left behind, restore Thandi
     node --test scripts/smoke/*.test.mjs         # the script's own tests; no browser or org
 
@@ -16,6 +17,25 @@ records at the end with `scripts/apex/reset-demo.apex` (Leads, forms, profiles, 
 `approve` checks the person account, zero balance and banker task, and the agent answer before and after. `thandi` approves and refers
 Thandi Mokoena with a reset in between, so it changes her record and puts it back. The back-office result is read with the Apex method behind the ID check
 panel, run as the logged-in admin.
+
+## Invest walk (`--only invest`)
+
+Not part of the default run. It needs the demo customer (`scripts/2-demo-customer.apex`) and her password in
+`~/.coinit-demo-customer-pw` (mode 600). The password is read only when it is typed, as keystrokes, into the login page's
+password field. It is never in an argument, environment variable, log, error or report: every message from this walk
+has the password and login name taken out. The login screenshot is taken before anything is typed, and a failure
+screenshot is taken only after the login fields are emptied. The login name is read from the org at run time and is never printed.
+
+Steps, each reported PASS or FAIL with a full-page screenshot path (kept in a `coinit-smoke-invest-<run>-*` temp folder):
+`login-gate` (a guest on /invest is sent to /login), `login`, `choose` (R500, Rainy day, Balanced, Salary, SARS No,
+PEP No and No), `review` (the summary matches), `confirm` ("Request received"), `case` (the org has exactly one new
+investment request Case from the demo customer, with those answers) and `cleanup`.
+
+It makes one Case. The site's investment Case has no email on it, so it cannot be found by a `zzdemo.` email.
+Instead the cleanup deletes that one Case by Id, after the org confirms it was made by the demo customer, after this run
+started, with the subject `CoinIT demo investment request: ...`. If it finds more than one (two runs at once), it deletes
+none and fails. It then compares the counts from before the run (all Cases; the demo customer's Cases; tasks and
+emails on them) and fails if any differ. Ctrl-C still runs this cleanup. No application, Lead or other Case is touched.
 
 Not checked: clicking the officer screens in Salesforce (the smoke test runs the Apex behind them), the camera, the phone's own location prompt (the position here is faked), how the back-office page
 looks, signed-in customers, the email itself arriving (the happy run only checks that one was queued, or that none was while the switch is off), and the 30-day cleanup.

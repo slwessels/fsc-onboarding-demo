@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { emailPrefix, markerFrom, sanitise } from './lib.mjs';
+import { emailPrefix, INVEST, isCaseId, markerFrom, sanitise } from './lib.mjs';
 
 const ORG = process.env.SF_ORG || 'fsc-demo';
 const RESET_FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'apex', 'reset-demo.apex');
@@ -241,5 +241,77 @@ export function landed(email) {
             out.add(m);
         }
         System.debug(LoggingLevel.ERROR, 'SMOKE:' + JSON.serialize(new Map<String, Object>{ 'leads' => out }));
+    `);
+}
+
+// ---------- invest walk: the demo customer Thandi Demo (scripts/2-demo-customer.apex) ----------
+
+const DEMO_USER = `
+    String demoUsername = 'coinit.customer.' + UserInfo.getOrganizationId().toLowerCase() + '@example.com';
+    List<User> demoUsers = [SELECT Id FROM User WHERE Username = :demoUsername AND IsActive = true];
+    Id demoId = demoUsers.isEmpty() ? null : demoUsers[0].Id;`;
+
+/** The demo customer's login name. Held in memory only and typed into the login page: never printed. */
+export async function demoLogin() {
+    const out = await apex(`${DEMO_USER}
+        System.debug(LoggingLevel.ERROR, 'SMOKE:' + JSON.serialize(new Map<String, Object>{ 'username' => demoId == null ? null : demoUsername }));
+    `);
+    if (!out.username) {
+        throw new Error('The demo customer user is missing or inactive (scripts/2-demo-customer.apex).');
+    }
+    return out.username;
+}
+
+/** Org time now, and the counts the invest walk must leave as it found them. */
+export function investCounts() {
+    return apex(`${DEMO_USER}
+        List<Case> mine = [SELECT Id FROM Case WHERE CreatedById = :demoId];
+        System.debug(LoggingLevel.ERROR, 'SMOKE:' + JSON.serialize(new Map<String, Object>{
+            'now' => System.now().getTime(),
+            'counts' => new Map<String, Object>{
+                'cases' => [SELECT COUNT() FROM Case],
+                'demoCustomerCases' => mine.size(),
+                'tasksOnThoseCases' => [SELECT COUNT() FROM Task WHERE WhatId IN :mine],
+                'emailsOnThoseCases' => [SELECT COUNT() FROM EmailMessage WHERE ParentId IN :mine]
+            }
+        }));
+    `);
+}
+
+/** Investment request Cases the demo customer made since `since` (org time, ms): what this run made. */
+export function investCases(since) {
+    return apex(`${DEMO_USER}
+        Datetime since = Datetime.newInstance(${Number(since)}L);
+        List<Map<String, Object>> out = new List<Map<String, Object>>();
+        for (Case c : [SELECT Id, Subject, Description, Origin, Source_of_Funds__c, Source_of_Funds_Detail__c, SARS_Consent__c,
+                SARS_Consent_Answered_At__c, PEP_Self__c, PEP_Associate__c, PEP_Details__c, Enhanced_Review_Required__c
+                FROM Case WHERE CreatedById = :demoId AND CreatedDate >= :since AND Subject LIKE 'CoinIT demo investment request:%' ORDER BY CreatedDate]) {
+            out.add(new Map<String, Object>{
+                'id' => c.Id, 'subject' => c.Subject, 'description' => c.Description, 'origin' => c.Origin,
+                'source' => c.Source_of_Funds__c, 'sourceDetail' => c.Source_of_Funds_Detail__c, 'sarsConsent' => c.SARS_Consent__c,
+                'sarsAnsweredAt' => c.SARS_Consent_Answered_At__c != null, 'pepSelf' => c.PEP_Self__c, 'pepAssociate' => c.PEP_Associate__c,
+                'pepDetails' => c.PEP_Details__c, 'enhancedReview' => c.Enhanced_Review_Required__c
+            });
+        }
+        System.debug(LoggingLevel.ERROR, 'SMOKE:' + JSON.serialize(new Map<String, Object>{ 'cases' => out }));
+    `);
+}
+
+/**
+ * Deletes one Case by Id, only if the org agrees it is this run's: made by the demo customer, at or after `since`,
+ * with the investment request subject. Nothing else is deleted.
+ */
+export function deleteInvestCase(id, since) {
+    if (!isCaseId(id)) {
+        throw new Error('Not a Case Id.');
+    }
+    return apex(`${DEMO_USER}
+        Datetime since = Datetime.newInstance(${Number(since)}L);
+        Case c = [SELECT Id, CreatedById, CreatedDate, Subject FROM Case WHERE Id = ${quoted(id)}];
+        if (demoId == null || c.CreatedById != demoId || c.CreatedDate < since || c.Subject == null || !c.Subject.startsWith(${quoted(INVEST.subject.replace(/: .*$/, ': '))})) {
+            throw new IllegalArgumentException('This Case is not from this invest run: not deleted.');
+        }
+        delete c;
+        System.debug(LoggingLevel.ERROR, 'SMOKE:' + JSON.serialize(new Map<String, Object>{ 'deleted' => 1 }));
     `);
 }
