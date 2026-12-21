@@ -6,4 +6,6 @@ Built as recommended in line 2 of the proposal: 13 digits and a real date. AF-00
 - [x] `scripts/validate.sh` (2026-12-21: 197 of 197 tests pass, check only)
 - [ ] Independent critic on the head sha
 - [ ] PR to `dev`
-- [ ] After deploy: open AF-00000979, green badge; AF-00000980 still says "No record"
+- [ ] After deploy: see `home-affairs-always-found` (superseded)
+
+Superseded on 2026-12-21 by `home-affairs-always-found`: only a blank ID number has no record, so AF-00000980 is expected to match too.

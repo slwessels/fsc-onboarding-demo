@@ -1,0 +1,8 @@
+- [x] `CoinitIdNumber.lenient` next to the strict `parse`; a value of 4 characters or fewer is masked as asterisks only
+- [x] Register mock, ID check panel and ID capture card use the lenient read; "No record" is for a blank ID only
+- [x] Tests changed and added (panel, approve gate, on-file lookup, application submit)
+- [x] Smoke case `badid` uses demo sequence 9998; README and `application-intake` spec
+- [x] `scripts/validate.sh` (2026-12-21: 206 of 206 tests pass, check only)
+- [ ] Independent critic on the head sha
+- [ ] PR to `dev`, with `verify.apex` in the description
+- [ ] After deploy: run `verify.apex`; AF-00000976 to 980 all show 6 of 6 ticks and address match

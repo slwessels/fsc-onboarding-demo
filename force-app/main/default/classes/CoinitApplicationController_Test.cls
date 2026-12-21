@@ -166,7 +166,10 @@ private class CoinitApplicationController_Test {
             started = CoinitApplicationController.start('Thandi', 'Example', 'loose@example.com', '0825550101', '901332 9999 087', 'Savings', false, false, null, null);
         }
         Assert.areEqual('9013329999087', leadFor(started.reference).ID_Number__c);
-        Assert.areEqual('No record found for this ID number', CoinitIdCheckController.getView(leadFor(started.reference).Id).verdict);
+        // The simulated register has a record for every ID number, also with month 13 and day 32.
+        CoinitIdCheckController.View early = CoinitIdCheckController.getView(leadFor(started.reference).Id);
+        Assert.areEqual('Details match the Home Affairs record', early.verdict);
+        Assert.areEqual('31 December 1990 (simulated correction)', early.birthDate);
         System.runAs(guestUser()) {
             // Wrong check digit.
             CoinitApplicationController.saveAboutYou(started.reference, started.resumeCode, 'Thandi', 'Example', 'loose@example.com', '0825550101', '9004129999086', 'Savings', false, false);

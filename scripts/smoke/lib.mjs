@@ -140,7 +140,7 @@ export function birthDateFromId(id, now = new Date()) {
 export const PERMUTATIONS = [
     { n: 1, key: 'everyday', name: 'Everyday account, matching demo ID, matching proof', expected: 'Submitted: one Lead (Submitted), one Application Form, CI- reference, address check Match, ID masked; officer approval opens a Checking account with zero balance' },
     { n: 2, key: 'savings', name: 'Savings account', expected: 'Submitted with account type Savings, one Application Form; officer referral puts it on hold with no account' },
-    { n: 3, key: 'badid', name: '13-digit ID that fails the strict check', expected: 'Accepted at the form (length check only); back office ID check does not match and approval is blocked' },
+    { n: 3, key: 'badid', name: 'Demo ID 9998: the simulated register has a different surname', expected: 'Accepted at the form (length check only); back office ID check does not match and approval is blocked' },
     { n: 4, key: 'badproof', name: 'Proof file named mismatch.jpg', expected: 'Submitted; back office address check says Mismatch' },
     { n: 5, key: 'wa-yes', name: 'WhatsApp yes, with consent', expected: 'Lead keeps WhatsApp yes, consent given, consent time stamped' },
     { n: 6, key: 'wa-no', name: 'WhatsApp no', expected: 'Lead keeps WhatsApp no, no consent, no consent time' },

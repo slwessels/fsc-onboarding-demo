@@ -42,7 +42,7 @@ public with sharing class CoinitIdCheckController {
         @AuraEnabled public String accountType;
         /** One line per country. A tax number is always masked. */
         @AuraEnabled public List<String> taxResidency = new List<String>();
-        /** Date of birth, gender and citizenship follow from the ID number; empty when it cannot be read. */
+        /** Date of birth, gender and citizenship follow from the ID number; empty when there is none. */
         @AuraEnabled public String birthDate;
         @AuraEnabled public String gender;
         @AuraEnabled public String citizenship;
@@ -117,8 +117,9 @@ public with sharing class CoinitIdCheckController {
 
         CoinitHomeAffairsMock.Record o = CoinitHomeAffairsMock.lookup(l.ID_Number__c, l.FirstName, l.LastName);
         v.official = o;
-        CoinitIdNumber id = CoinitIdNumber.parse(l.ID_Number__c);
-        v.birthDate = longDate(id.birthDate);
+        CoinitIdNumber id = CoinitIdNumber.lenient(l.ID_Number__c);
+        String correction = id.dateCorrected ? SIMULATED_CORRECTION : '';
+        v.birthDate = id.valid ? longDate(id.birthDate) + correction : null;
         v.gender = id.gender;
         v.citizenship = id.citizenship;
         Integer misses = 0;
@@ -126,7 +127,7 @@ public with sharing class CoinitIdCheckController {
             misses += add(v, 'First name', l.FirstName, o.firstName);
             misses += add(v, 'Last name', l.LastName, o.lastName);
             v.rows.add(info('ID number', v.maskedId, v.maskedId));
-            v.rows.add(info('Date of birth', id.birthDate.format(), o.birthDate.format()));
+            v.rows.add(info('Date of birth', id.birthDate.format() + correction, o.birthDate.format() + correction));
             v.rows.add(info('Gender', id.gender, o.gender));
             v.rows.add(info('Citizenship', id.citizenship, o.citizenship));
             if (o.deceased) {
@@ -134,7 +135,7 @@ public with sharing class CoinitIdCheckController {
                 v.rows.add(row('Status', 'Alive (applicant)', 'Deceased', 'mismatch'));
             }
         } else {
-            noRecordRows(v, l, id);
+            noRecordRows(v, l);
         }
         Boolean addressDiffers = v.addressResult == 'mismatch';
         misses += addressDiffers ? 1 : 0;
@@ -155,6 +156,8 @@ public with sharing class CoinitIdCheckController {
     private static final String NOT_GIVEN = 'Not given';
     private static final String NOT_AVAILABLE = 'Not available';
     private static final String NO_RECORD = 'No record';
+    /** Shown on both sides when the ID number has no real date and the simulated register picked the nearest one. */
+    private static final String SIMULATED_CORRECTION = ' (simulated correction)';
     private static final String TAX_NUMBER = ' | Tax number: ';
 
     // The apply page stores masked numbers only, but the older entry point stores what it is given, so mask here as well.
@@ -261,16 +264,14 @@ public with sharing class CoinitIdCheckController {
         return same ? 0 : 1;
     }
 
-    // No Home Affairs record: still show what the customer gave, with nothing to compare it to, so never a tick or a cross.
-    private static void noRecordRows(View v, Lead l, CoinitIdNumber id) {
-        // Too short to mask: say so rather than show it or claim it was not given.
-        String idNumber = String.isBlank(l.ID_Number__c) ? NOT_GIVEN : orElse(v.maskedId, NOT_AVAILABLE);
+    // No Home Affairs record (blank ID number only): still show what the customer gave, with nothing to compare it to, so never a tick or a cross.
+    private static void noRecordRows(View v, Lead l) {
         v.rows.add(row('First name', orElse(l.FirstName, NOT_GIVEN), NO_RECORD, 'info'));
         v.rows.add(row('Last name', orElse(l.LastName, NOT_GIVEN), NO_RECORD, 'info'));
-        v.rows.add(row('ID number', idNumber, NO_RECORD, 'info'));
-        v.rows.add(row('Date of birth', id.birthDate == null ? NOT_AVAILABLE : id.birthDate.format(), NO_RECORD, 'info'));
-        v.rows.add(row('Gender', orElse(id.gender, NOT_AVAILABLE), NO_RECORD, 'info'));
-        v.rows.add(row('Citizenship', orElse(id.citizenship, NOT_AVAILABLE), NO_RECORD, 'info'));
+        v.rows.add(row('ID number', NOT_GIVEN, NO_RECORD, 'info'));
+        v.rows.add(row('Date of birth', NOT_AVAILABLE, NO_RECORD, 'info'));
+        v.rows.add(row('Gender', NOT_AVAILABLE, NO_RECORD, 'info'));
+        v.rows.add(row('Citizenship', NOT_AVAILABLE, NO_RECORD, 'info'));
     }
 
     private static String orElse(String value, String fallback) {
