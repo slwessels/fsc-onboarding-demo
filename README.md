@@ -75,6 +75,14 @@ Check the site folder name matches (`sf org list metadata -m DigitalExperienceBu
     sf apex run -f scripts/4-send-password-email.apex
     sf apex run -f scripts/7-schedule-cleanup.apex    # daily deletion of old unfinished applications
 
+### Investment demo customer: Sipho Nkosi is now Thabo Nkosi
+In an org seeded before this change, deploy first, then run these once, in this order. Do not run script 6 before script 16, or it makes a second customer.
+
+    sf apex run -f scripts/16-rename-invest-customer.apex -o fsc-demo   # contact, contact email, account
+    sf apex run -f scripts/17-rename-invest-login.apex -o fsc-demo      # site login
+
+Both stop unless they find exactly the expected record, and are safe to run again. The login name changes from `coinit.sipho.` to `coinit.thabo.` at the start (the rest stays); the password is not reset. The other demo customers and the seeded Leads called Sipho keep their names.
+
 Live at https://test9.my.site.com/coinit
 
 ## On-file lookup (demo notes)

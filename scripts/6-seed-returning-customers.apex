@@ -2,7 +2,7 @@
 // All names, numbers and addresses are invented. No ID numbers.
 List<List<String>> people = new List<List<String>>{
     new List<String>{ 'Thandi', 'Demo', 'thandi.demo@example.com', '082 555 0101', '', '12 Demo Road', 'Cape Town', 'Western Cape', '8001', '1990-04-12', 'Everyday account' },
-    new List<String>{ 'Sipho', 'Nkosi', 'sipho.nkosi@example.com', '082 555 0102', '', '45 Sample Street', 'Johannesburg', 'Gauteng', '2000', '1985-09-30', 'Everyday account' },
+    new List<String>{ 'Thabo', 'Nkosi', 'thabo.nkosi@example.com', '082 555 0102', '', '45 Sample Street', 'Johannesburg', 'Gauteng', '2000', '1985-09-30', 'Everyday account' },
     new List<String>{ 'Lerato', 'Mokoena', 'lerato.mokoena@example.com', '082 555 0103', '083 555 0199', '7 Example Avenue', 'Durban', 'KwaZulu-Natal', '4001', '1992-01-18', 'Savings account' },
     new List<String>{ 'Pieter', 'van der Merwe', 'pieter.vdm@example.com', '082 555 0104', '', '3 Test Lane', 'Stellenbosch', 'Western Cape', '7600', '1978-11-02', 'Everyday account' },
     new List<String>{ 'Ayesha', 'Patel', 'ayesha.patel@example.com', '082 555 0105', '', '88 Made-Up Drive', 'Gqeberha', 'Eastern Cape', '6001', '1996-06-25', 'Everyday account' }
