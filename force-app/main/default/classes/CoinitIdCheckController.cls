@@ -133,6 +133,8 @@ public with sharing class CoinitIdCheckController {
                 misses++;
                 v.rows.add(row('Status', 'Alive (applicant)', 'Deceased', 'mismatch'));
             }
+        } else {
+            noRecordRows(v, l, id);
         }
         Boolean addressDiffers = v.addressResult == 'mismatch';
         misses += addressDiffers ? 1 : 0;
@@ -150,6 +152,9 @@ public with sharing class CoinitIdCheckController {
         return d == null ? null : DateTime.newInstance(d, Time.newInstance(12, 0, 0, 0)).format('d MMMM yyyy');
     }
 
+    private static final String NOT_GIVEN = 'Not given';
+    private static final String NOT_AVAILABLE = 'Not available';
+    private static final String NO_RECORD = 'No record';
     private static final String TAX_NUMBER = ' | Tax number: ';
 
     // The apply page stores masked numbers only, but the older entry point stores what it is given, so mask here as well.
@@ -254,6 +259,22 @@ public with sharing class CoinitIdCheckController {
         Boolean same = String.isNotBlank(given) && String.isNotBlank(official) && given.trim().equalsIgnoreCase(official.trim());
         v.rows.add(row(label, given, official, same ? 'match' : 'mismatch'));
         return same ? 0 : 1;
+    }
+
+    // No Home Affairs record: still show what the customer gave, with nothing to compare it to, so never a tick or a cross.
+    private static void noRecordRows(View v, Lead l, CoinitIdNumber id) {
+        // Too short to mask: say so rather than show it or claim it was not given.
+        String idNumber = String.isBlank(l.ID_Number__c) ? NOT_GIVEN : orElse(v.maskedId, NOT_AVAILABLE);
+        v.rows.add(row('First name', orElse(l.FirstName, NOT_GIVEN), NO_RECORD, 'info'));
+        v.rows.add(row('Last name', orElse(l.LastName, NOT_GIVEN), NO_RECORD, 'info'));
+        v.rows.add(row('ID number', idNumber, NO_RECORD, 'info'));
+        v.rows.add(row('Date of birth', id.birthDate == null ? NOT_AVAILABLE : id.birthDate.format(), NO_RECORD, 'info'));
+        v.rows.add(row('Gender', orElse(id.gender, NOT_AVAILABLE), NO_RECORD, 'info'));
+        v.rows.add(row('Citizenship', orElse(id.citizenship, NOT_AVAILABLE), NO_RECORD, 'info'));
+    }
+
+    private static String orElse(String value, String fallback) {
+        return String.isBlank(value) ? fallback : value;
     }
 
     // Not counted in the verdict (it follows from the ID number), but ticked on screen when both sides are the same.
