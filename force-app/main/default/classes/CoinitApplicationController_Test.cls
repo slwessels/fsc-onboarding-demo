@@ -166,6 +166,7 @@ private class CoinitApplicationController_Test {
             started = CoinitApplicationController.start('Thandi', 'Example', 'loose@example.com', '0825550101', '901332 9999 087', 'Savings', false, false, null, null);
         }
         Assert.areEqual('9013329999087', leadFor(started.reference).ID_Number__c);
+        Assert.areEqual('No record found for this ID number', CoinitIdCheckController.getView(leadFor(started.reference).Id).verdict);
         System.runAs(guestUser()) {
             // Wrong check digit.
             CoinitApplicationController.saveAboutYou(started.reference, started.resumeCode, 'Thandi', 'Example', 'loose@example.com', '0825550101', '9004129999086', 'Savings', false, false);
@@ -176,7 +177,8 @@ private class CoinitApplicationController_Test {
         Lead done = leadFor(started.reference);
         Assert.areEqual('Submitted', done.Application_Status__c);
         Assert.areEqual('9004129999086', done.ID_Number__c);
-        Assert.areEqual('No record found for this ID number', CoinitIdCheckController.getView(done.Id).verdict);
+        // The simulated register does not test the check digit.
+        Assert.areEqual('Details match the Home Affairs record', CoinitIdCheckController.getView(done.Id).verdict);
     }
 
     @IsTest

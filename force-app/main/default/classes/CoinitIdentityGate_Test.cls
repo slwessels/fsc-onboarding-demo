@@ -58,6 +58,20 @@ private class CoinitIdentityGate_Test {
     }
 
     @IsTest
+    static void aWrongCheckDigitAllowsApproval() {
+        ApplicationForm f = formFor('Thandi', 'Demo', '9004129999086');
+        Assert.isTrue(viaFlowAction(f.Id));
+        Assert.areEqual('Accepted', result(f.Id));
+    }
+
+    @IsTest
+    static void anImpossibleDateBlocksApproval() {
+        ApplicationForm f = formFor('Thandi', 'Demo', '9013129999086');
+        Assert.isFalse(viaFlowAction(f.Id));
+        Assert.areEqual('Rejected', result(f.Id));
+    }
+
+    @IsTest
     static void formWithoutALeadIsNotChanged() {
         Account a = new Account(Name = 'Demo Customer (test)');
         insert a;

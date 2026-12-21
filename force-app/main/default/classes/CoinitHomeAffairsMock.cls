@@ -1,5 +1,6 @@
 /**
  * MOCK of a Home Affairs population register lookup. Nothing leaves Salesforce and nobody real is looked up.
+ * Every ID number of 13 digits with a real date is found; the check digit is not tested (see CoinitIdNumber).
  * Date of birth, gender and citizenship are read from the ID number itself. The names are taken from what the
  * applicant typed, except for demo numbers with a special sequence: 9998 returns a different surname,
  * 9997 returns a "deceased" marker. The portrait is a drawn placeholder, not a photograph of a person.

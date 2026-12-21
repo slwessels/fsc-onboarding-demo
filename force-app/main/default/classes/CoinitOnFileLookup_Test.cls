@@ -117,7 +117,7 @@ private class CoinitOnFileLookup_Test {
         Lead deceased = applicant('CI-2026-100004', 'c@example.com');
         deceased.ID_Number__c = '7811029997080';
         Lead invalid = applicant('CI-2026-100005', 'd@example.com');
-        invalid.ID_Number__c = '9004129999086';
+        invalid.ID_Number__c = '9013129999086'; // month 13
         for (Lead l : new List<Lead>{ surname, deceased, invalid }) {
             save(l);
             addFile(l.Id, 'ID document', 0);
@@ -130,6 +130,14 @@ private class CoinitOnFileLookup_Test {
         for (CoinitOnFileLookup.Result r : results) {
             Assert.isTrue(r.needed.contains('Identity check'));
         }
+    }
+
+    @IsTest
+    static void aWrongCheckDigitStillCountsAsAnIdentityCheck() {
+        Lead l = applicant(REF, EMAIL);
+        l.ID_Number__c = '9004129999086';
+        addFile(save(l).Id, 'ID document', 0);
+        Assert.isTrue(run(REF, EMAIL, true).onFile.contains('Identity check'));
     }
 
     @IsTest
