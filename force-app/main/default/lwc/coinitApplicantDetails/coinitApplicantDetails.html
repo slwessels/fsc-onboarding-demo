@@ -1,0 +1,52 @@
+<template>
+    <template lwc:if={loading}><p class="muted">Loading…</p></template>
+    <template lwc:if={failed}><p class="bad" role="alert">{failed}</p></template>
+    <template lwc:if={noLead}>
+        <p class="muted">No application is linked to this record yet, so there are no details to show.</p>
+    </template>
+    <template lwc:if={view}>
+        <div class="cards">
+            <section class="card" aria-labelledby="id-capture">
+                <h2 id="id-capture">ID capture</h2>
+                <dl>
+                    <div class="row">
+                        <dt>ID document</dt>
+                        <dd>
+                            <template lwc:if={view.photoUrl}>
+                                <a class="file-link" href={view.photoUrl} target="_blank" rel="noopener">{view.photoTitle}</a>
+                            </template>
+                            <template lwc:else>No ID document uploaded yet</template>
+                        </dd>
+                    </div>
+                    <template for:each={idRows} for:item="row">
+                        <div key={row.label} class="row">
+                            <dt>{row.label}</dt>
+                            <dd>{row.value}</dd>
+                        </div>
+                    </template>
+                </dl>
+                <p class="muted small">Date of birth, gender and citizenship are read from the ID number.</p>
+            </section>
+
+            <section class="card" aria-labelledby="personal-details">
+                <h2 id="personal-details">Personal details</h2>
+                <dl>
+                    <template for:each={personalRows} for:item="row">
+                        <div key={row.label} class="row">
+                            <dt>{row.label}</dt>
+                            <dd>{row.value}</dd>
+                        </div>
+                    </template>
+                    <div class="row">
+                        <dt>Tax residency</dt>
+                        <dd>
+                            <template for:each={taxLines} for:item="line">
+                                <span key={line.key} class="line">{line.text}</span>
+                            </template>
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+        </div>
+    </template>
+</template>

@@ -65,6 +65,12 @@ null)))</expression>
             <targetReference>Log_Failure</targetReference>
         </faultConnector>
         <inputAssignments>
+            <field>Application_Ref__c</field>
+            <value>
+                <elementReference>$Record.Application_Ref__c</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
             <field>Duplicate_Of__c</field>
             <value>
                 <elementReference>$Record.Duplicate_Of__c</elementReference>

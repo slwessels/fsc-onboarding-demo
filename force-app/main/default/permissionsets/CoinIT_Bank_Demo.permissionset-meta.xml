@@ -18,6 +18,9 @@
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses><apexClass>CoinitCeoMondayTab</apexClass><enabled>true</enabled></classAccesses>
+    <classAccesses><apexClass>CoinitReadyToInvest</apexClass><enabled>true</enabled></classAccesses>
+    <fieldPermissions><field>Account.Last_Activity_At__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>Account.Last_Activity_Channel__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Application_Form_Error__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Application_Status__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Application_Account_Type__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
@@ -64,6 +67,7 @@
     <fieldPermissions><field>Seed_Customer_Base__c.Investment_Customers__c</field><editable>true</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Possible_Duplicate__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Duplicate_Of__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
+    <fieldPermissions><field>ApplicationForm.Application_Ref__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>ApplicationForm.Possible_Duplicate__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>ApplicationForm.Duplicate_Of__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
     <fieldPermissions><field>Lead.Funnel_Stage__c</field><editable>false</editable><readable>true</readable></fieldPermissions>
@@ -97,4 +101,5 @@
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Campaign_Result__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
     <objectPermissions><allowCreate>true</allowCreate><allowDelete>true</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Seed_Customer_Base__c</object><viewAllRecords>true</viewAllRecords></objectPermissions>
     <tabSettings><tab>CEO_Monday</tab><visibility>Visible</visibility></tabSettings>
+    <tabSettings><tab>Ready_To_Invest</tab><visibility>Visible</visibility></tabSettings>
 </PermissionSet>

@@ -15,7 +15,7 @@ CoinIT is a **fictional** South African bank, built to show a modern digital onb
 - The page shows a link `.../open-account#resume=<reference>.<code>` and the browser remembers the same two values. Only a hash of the code is stored on the Lead. A signed-in customer also gets their own latest unfinished application. The ID number is shown again only masked.
 - Back office: Leads, list view "CoinIT applications" (field access is in the `CoinIT_Bank_Demo` permission set).
 - Submit also sets the Lead Status to `Submitted` and creates one Application Form linked to the Lead. If the form cannot be saved, nothing is submitted. Applications submitted earlier have none.
-- Back office app CoinIT Back Office: the Application Forms tab and the Lead page show the ID check panel, with an address check (typed address next to the simulated read of the proof, match or mismatch) and the ID and proof photos beside the simulated Home Affairs portrait. Elsewhere, Application Form keeps its own page.
+- Back office app CoinIT Back Office: the Application Forms tab and the Lead page show the ID check panel (laid out as slide 7 of the panel deck): the ID and proof photos with file links on the left; on the right the given details against the simulated Home Affairs record with a tick where they match, and an address check with one row per field (Street, Suburb, City, Province, Postal code; typed next to the simulated read of the proof, a tick or cross per row) under the overall Match or Mismatch. The simulated register finds every ID number that is not blank: it does not test the check digit, and what it cannot read (gender, citizenship) says "Not stated". For an impossible or missing date it uses the nearest real one (none at all: 1 January 1990) and says "(simulated correction)" on both sides. An application with such an ID number can therefore be approved and counts as identity checked, which is acceptable only because the register is simulated. The demo sequences 9998 (different surname) and 9997 (deceased) still flag and block approval. Only a blank ID number has no record: the table then shows what the customer gave, with "No record" in the Home Affairs column and no ticks. The Application Form header shows the form number, Lead, Stage and Submission Date (compact layout `CoinIT_KYC_Header`). Application Forms open on the page `CoinIT_KYC_Application` in every app (desktop default, and set in both CoinIT apps). Under the panel it has the ID capture and Personal details cards (`coinitApplicantDetails`: ID document file, masked ID, date of birth, gender and citizenship read from the ID number, contact details, home address, account type, tax residency with any tax number masked), then the decision flow, the standard record details and the related lists.
 - KYC officer decision: flow `CoinIT_KYC_Review` calls `CoinitDecision`. Approve makes a Person Account (never lead conversion), opens an Everyday (Checking) or Savings financial account (zero balance if no deposit), sets Approved, stamps the Lead (`Decision_Date__c`, `Decision_By__c`, `Decision_Reason__c`) and creates the banker task. A person account with the same email stops the approval. Refer sets On Hold, Under review and Need More Info. Any failure rolls everything back.
 - Agent flow `CoinIT_Application_Status` answers "Where is my application?" for a site applicant (no account yet) from email and date of birth. The site does not collect date of birth: the R1 flow derives it from the 13-digit ID number into the party profile (empty if it does not parse).
 - Unfinished applications are deleted 30 days after the last save, once the daily job is scheduled: `sf apex run -f scripts/7-schedule-cleanup.apex -o <org>`.
@@ -43,6 +43,17 @@ Jobs branch from `dev`. Check a change with `scripts/validate.sh` (does not chan
 - Reports and the dashboard `CoinIT_CEO_Monday` are in the folder CoinIT Reports; the app CoinIT Back Office has the tab CEO Monday. Every tile reads a Summary or Matrix report (checked by `scripts/check-dashboards.py`, which `scripts/validate.sh` runs). Reports include real test applications next to the seed rows; add the filter Is Seed equals False to see only real ones.
 - URLs and the talk track are in [docs/demo-urls.md](docs/demo-urls.md) and [docs/demo-script.md](docs/demo-script.md).
 
+## Ready to invest view (made-up demo data)
+- App CoinIT Onboarding, tab "Ready to invest" (`/lightning/n/Ready_To_Invest`): approved customers (Application Form Stage Approved, with a person account) who have no active Investment Account, longest wait first. Shows name, CI reference, approved date, days since approval, last activity (App or Web, from the account fields Last Activity At and Channel; "None held" when blank) and a red "Resolve first" flag with the case number when the customer has an open Case (the site's own investment request Cases do not count).
+- `CoinitReadySeed` makes 9 made-up customers (`zzdemo.ready.NN@example.com`): 7 ready, 2 of them with an open issue, 1 already investing, 1 not approved. Expect 7, 2 and 41 days longest wait. Run `sf apex run -f scripts/11-seed-ready-to-invest.apex -o fsc-demo`; run it again to rebuild; `scripts/12-remove-ready-to-invest.apex` removes them. It touches only accounts with that email prefix. It makes no Leads, so CEO Monday does not move.
+
+## Customer 360 (synthetic) dashboard
+- Dashboard `CoinIT_Customer_360` (title "Customer 360 (synthetic)") in the folder CoinIT Reports. CEO Monday and CoinIT Pipeline are unchanged. Three tiles, all synthetic:
+  1. **Cost-to-income ratio, % by week**, headed "Illustrative (synthetic data only)". A mock-up until phase one connects the finance data. `CoinitCustomer360Seed` makes 12 made-up weekly `Weekly_KPI__c` rows (KPI "Cost-to-income % (illustrative)", 58.4 falling to 55.0). Run `sf apex run -f scripts/14-seed-customer-360.apex -o fsc-demo`; `scripts/15-remove-customer-360.apex` removes them. It touches no other KPI row. The CEO Monday seed (scripts 9 and 10) deletes every `Weekly_KPI__c` row, so run script 14 again after it.
+  2. **Products held per customer**, by channel: (customers + investment customers) / customers from the simulated customer base, so one everyday account each plus one for investors (1.14 overall).
+  3. **Ready to invest, not yet investing**, by channel: customers minus investment customers in the simulated customer base (86,000 of 100,000). Same rule as the Ready to invest tab: approved, no investment product.
+- Tiles 2 and 3 read the CEO Monday seed (`scripts/9-seed-ceo-report.apex`); no new data. Refresh after deploy and seeding: `DASHBOARD=CoinIT_Customer_360 scripts/refresh-ceo-dashboard.sh`.
+
 ## Release
     sf project deploy start -o fsc-demo --dry-run
     sf project deploy start -o fsc-demo --test-level RunSpecifiedTests --tests CoinitBankController_Test --tests CoinitApplicationController_Test --tests CoinitAddressMock_Test --tests CoinitResumeEmail_Test --tests CoinitApplicationCleanup_Test --tests CoinitDocumentController_Test --tests CoinitIdCheck_Test --tests CoinitOnFileLookup_Test
@@ -63,6 +74,14 @@ Check the site folder name matches (`sf org list metadata -m DigitalExperienceBu
     sf apex run -f scripts/3-assign-access.apex       # guest and customer permission sets
     sf apex run -f scripts/4-send-password-email.apex
     sf apex run -f scripts/7-schedule-cleanup.apex    # daily deletion of old unfinished applications
+
+### Investment demo customer: Sipho Nkosi is now Thabo Nkosi
+In an org seeded before this change, deploy first, then run these once, in this order. Do not run script 6 before script 16, or it makes a second customer.
+
+    sf apex run -f scripts/16-rename-invest-customer.apex -o fsc-demo   # contact, contact email, account
+    sf apex run -f scripts/17-rename-invest-login.apex -o fsc-demo      # site login
+
+Both stop unless they find exactly the expected record, and are safe to run again. The login name changes from `coinit.sipho.` to `coinit.thabo.` at the start (the rest stays); the password is not reset. The other demo customers and the seeded Leads called Sipho keep their names.
 
 Live at https://test9.my.site.com/coinit
 

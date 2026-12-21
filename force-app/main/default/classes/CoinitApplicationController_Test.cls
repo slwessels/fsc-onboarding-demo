@@ -166,6 +166,10 @@ private class CoinitApplicationController_Test {
             started = CoinitApplicationController.start('Thandi', 'Example', 'loose@example.com', '0825550101', '901332 9999 087', 'Savings', false, false, null, null);
         }
         Assert.areEqual('9013329999087', leadFor(started.reference).ID_Number__c);
+        // The simulated register has a record for every ID number, also with month 13 and day 32.
+        CoinitIdCheckController.View early = CoinitIdCheckController.getView(leadFor(started.reference).Id);
+        Assert.areEqual('Details match the Home Affairs record', early.verdict);
+        Assert.areEqual('31 December 1990 (simulated correction)', early.birthDate);
         System.runAs(guestUser()) {
             // Wrong check digit.
             CoinitApplicationController.saveAboutYou(started.reference, started.resumeCode, 'Thandi', 'Example', 'loose@example.com', '0825550101', '9004129999086', 'Savings', false, false);
@@ -176,7 +180,8 @@ private class CoinitApplicationController_Test {
         Lead done = leadFor(started.reference);
         Assert.areEqual('Submitted', done.Application_Status__c);
         Assert.areEqual('9004129999086', done.ID_Number__c);
-        Assert.areEqual('No record found for this ID number', CoinitIdCheckController.getView(done.Id).verdict);
+        // The simulated register does not test the check digit.
+        Assert.areEqual('Details match the Home Affairs record', CoinitIdCheckController.getView(done.Id).verdict);
     }
 
     @IsTest
@@ -592,7 +597,7 @@ private class CoinitApplicationController_Test {
     }
 
     private static List<ApplicationForm> formsFor(Id leadId) {
-        return [SELECT Id, OwnerId, Owner.Type, Stage, UsageType, SubmissionDate, Title FROM ApplicationForm WHERE LeadId = :leadId WITH SYSTEM_MODE];
+        return [SELECT Id, OwnerId, Owner.Type, Stage, UsageType, SubmissionDate, Title, Application_Ref__c FROM ApplicationForm WHERE LeadId = :leadId WITH SYSTEM_MODE];
     }
 
     private static void makeProducts() {
@@ -694,6 +699,7 @@ private class CoinitApplicationController_Test {
         Assert.areEqual('DepositOrigination', forms[0].UsageType);
         Assert.areEqual(guestToday(), forms[0].SubmissionDate, 'the flow stamps the guest user day, not the admin day');
         Assert.isTrue(forms[0].Title.contains(a.reference), forms[0].Title);
+        Assert.areEqual(a.reference, forms[0].Application_Ref__c);
         Assert.areNotEqual(guestUser().Id, forms[0].OwnerId, 'a guest never owns the form');
 
         List<ApplicationFormProduct> lines = [SELECT Product.Name, ApplicantVisibleStatus FROM ApplicationFormProduct WHERE ApplicationFormId = :forms[0].Id WITH SYSTEM_MODE];

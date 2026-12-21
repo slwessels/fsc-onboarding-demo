@@ -75,9 +75,32 @@ h3 {
 
 .photos {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    grid-template-columns: 1fr;
     gap: 1.25rem;
-    margin-bottom: 1.25rem;
+    align-content: start;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+.ref {
+    margin: 0.15rem 0;
+    font-size: 1rem;
+}
+
+.ref strong {
+    font-size: 1.1rem;
+    letter-spacing: 0.02em;
 }
 
 .address {
@@ -92,7 +115,7 @@ h3 {
     display: grid;
     place-items: center;
     width: 100%;
-    max-width: 14rem;
+    max-width: 16rem;
     aspect-ratio: 4 / 5;
     object-fit: contain;
     border-radius: 12px;
@@ -151,25 +174,10 @@ tr.differs th {
     left: -9999px;
 }
 
-.contact {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.5rem 3rem;
-    margin-top: 1.25rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--line);
-}
-
-.contact div {
-    display: grid;
-    gap: 0.15rem;
-}
-
-.label {
-    font-size: 0.75rem;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+.file-link {
+    color: var(--indigo-deep) !important;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
 }
 
 .dupe {

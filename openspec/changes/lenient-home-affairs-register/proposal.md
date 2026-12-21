@@ -1,0 +1,13 @@
+## Proposal: the simulated Home Affairs register finds every plausible ID number
+1. OWNER DECISION: AF-00000980 will NOT turn green under the rule as written. Its ID number has a month above 12 (read-only check), so it is an impossible date as well as a check digit failure. AF-00000979 will turn green: real date, citizenship digit 8, names and address match.
+2. Recommended: keep the rule, and use a new application with a real date in the demo (or the owner corrects the ID on 980). Alternative: any 13 digits is found, with date of birth "Not stated" if impossible; that leaves the approve gate and the smoke run `badid` with no 13-digit "no record" case.
+3. `CoinitIdNumber.parse`: remove the check digit test. Valid = 13 digits and a real date. Citizenship digit 0 = South African citizen, 1 = Permanent resident, other = "Not stated". Gender still comes from the sequence.
+4. `CoinitHomeAffairsMock`: comment only. 9998 (different surname) and 9997 (deceased) still work, now with any check digit.
+5. `CoinitIdCheckController`: no logic change expected. "Not stated" on both sides is equal, so it gets a tick like the other five rows and never counts as a difference.
+6. Not touched: LWCs, flows, address check, duplicate flag, ID capture and personal details cards, permissions, org data, `sites/`, `networks/`.
+7. Tests that used a check digit failure or citizenship digit 2 as "no record" move to a malformed number or the new result: `CoinitIdCheck_Test` (3 tests), `CoinitApplicationController_Test` (1), `CoinitOnFileLookup_Test` (1). No assertion is dropped.
+8. New tests: check digit failure is found, green, with six ticks; digit 8 gives "Not stated" and stays green; 9998 and 9997 still flag with a wrong check digit; not 13 digits or impossible date gives "No record"; the approve gate allows the first and blocks the last.
+9. Docs: README line and the `application-intake` spec scenario that says a wrong check digit finds no record.
+10. Check: `scripts/validate.sh` (check-only, all Apex tests), then an independent critic on the head sha. PR to `dev`; no merge, no deploy. The PR says how to verify after deploy: open 979 and 980 and look for the green badge (980 depends on line 1).
+11. Risk: `matches` also feeds the approve gate and the on-file lookup, so an ID with a wrong check digit can now be approved and counts as "Identity check" on file. This follows from the request and is acceptable only because the register is simulated.
+12. Risk: open applications change verdict on deploy with no data edit; a stored identity result updates when the review flow next runs. Rollback is a revert of one small PR.

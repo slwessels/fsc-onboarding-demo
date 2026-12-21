@@ -116,9 +116,9 @@ private class CoinitOnFileLookup_Test {
         surname.ID_Number__c = '9201189998086';
         Lead deceased = applicant('CI-2026-100004', 'c@example.com');
         deceased.ID_Number__c = '7811029997080';
-        Lead invalid = applicant('CI-2026-100005', 'd@example.com');
-        invalid.ID_Number__c = '9004129999086';
-        for (Lead l : new List<Lead>{ surname, deceased, invalid }) {
+        Lead noNumber = applicant('CI-2026-100005', 'd@example.com');
+        noNumber.ID_Number__c = null;
+        for (Lead l : new List<Lead>{ surname, deceased, noNumber }) {
             save(l);
             addFile(l.Id, 'ID document', 0);
         }
@@ -126,10 +126,26 @@ private class CoinitOnFileLookup_Test {
             request(noDocument.Application_Ref__c, noDocument.Email, true),
             request(surname.Application_Ref__c, surname.Email, true),
             request(deceased.Application_Ref__c, deceased.Email, true),
-            request(invalid.Application_Ref__c, invalid.Email, true) });
+            request(noNumber.Application_Ref__c, noNumber.Email, true) });
         for (CoinitOnFileLookup.Result r : results) {
             Assert.isTrue(r.needed.contains('Identity check'));
         }
+    }
+
+    @IsTest
+    static void aWrongCheckDigitStillCountsAsAnIdentityCheck() {
+        Lead l = applicant(REF, EMAIL);
+        l.ID_Number__c = '9004129999086';
+        addFile(save(l).Id, 'ID document', 0);
+        Assert.isTrue(run(REF, EMAIL, true).onFile.contains('Identity check'));
+    }
+
+    @IsTest
+    static void anImpossibleDateStillCountsAsAnIdentityCheck() {
+        Lead l = applicant(REF, EMAIL);
+        l.ID_Number__c = '9013129999086'; // month 13
+        addFile(save(l).Id, 'ID document', 0);
+        Assert.isTrue(run(REF, EMAIL, true).onFile.contains('Identity check'));
     }
 
     @IsTest

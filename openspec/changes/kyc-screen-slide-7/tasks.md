@@ -1,0 +1,6 @@
+- [x] Compact layout `CoinIT_KYC_Header` (Name, Lead, Stage, Submission Date), assigned to Application Form
+- [x] Panel: remove simulated portrait card and contact footer; file names as links
+- [x] Ticks on equal ID number, date of birth, gender, citizenship rows (display only)
+- [x] Address rows per field in `CoinitIdCheckController` + tests
+- [x] README
+- [ ] Owner deploys with coinit-deploy and checks AF-00000976 on screen

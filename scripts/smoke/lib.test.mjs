@@ -1,7 +1,7 @@
 // Run: node --test scripts/smoke/*.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applicant, birthDateFromId, emailPrefix, markerFrom, newRunId, sanitise, daysAgo, parseArgs } from './lib.mjs';
+import { applicant, birthDateFromId, countChanges, emailPrefix, INVEST, isCaseId, markerFrom, newRunId, sanitise, scrub, daysAgo, parseArgs } from './lib.mjs';
 import { resetSource } from './org.mjs';
 
 test('applicant details are made up and carry the run id', () => {
@@ -48,6 +48,38 @@ test('arguments', () => {
     assert.equal(parseArgs(['--sweep']).sweep, true);
     assert.throws(() => parseArgs(['--only', 'nope']));
     assert.throws(() => parseArgs(['--onyl', 'happy']));
+});
+
+test('invest runs only when asked for', () => {
+    assert.deepEqual(parseArgs(['--only', 'invest']).only, ['invest']);
+    assert.ok(!parseArgs([]).only.includes('invest'), 'the default run must not sign in as the demo customer');
+});
+
+test('scrub hides the password and login name, then sanitises', () => {
+    const out = scrub('Login as coinit.customer.00dxx@example.com with Pa55-w0rd! failed for admin@org.test', ['Pa55-w0rd!', 'coinit.customer.00dxx@example.com', '']);
+    assert.ok(!out.includes('Pa55-w0rd!'));
+    assert.ok(!out.includes('coinit.customer'));
+    assert.ok(!out.includes('admin@org.test'));
+    assert.equal(scrub('nothing secret', [undefined, '']), 'nothing secret');
+});
+
+test('only Case Ids are deleted by the invest cleanup', () => {
+    assert.ok(isCaseId('500000000000001'));
+    assert.ok(isCaseId('500000000000001AAA'));
+    assert.ok(!isCaseId('00Q000000000001AAA'), 'a Lead Id');
+    assert.ok(!isCaseId("500000000000001' OR Id != null"));
+    assert.ok(!isCaseId(undefined));
+});
+
+test('count changes name what moved', () => {
+    assert.deepEqual(countChanges({ cases: 3, demoCases: 1 }, { cases: 3, demoCases: 1 }), []);
+    assert.deepEqual(countChanges({ cases: 3, demoCases: 1 }, { cases: 4, demoCases: 1 }), ['cases 3 -> 4']);
+    assert.deepEqual(countChanges({ cases: 3 }, { cases: 3, tasks: 0 }), ['tasks undefined -> 0']);
+});
+
+test('the invest review matches the choices', () => {
+    assert.equal(INVEST.subject, `CoinIT demo investment request: ${INVEST.goal}`);
+    assert.ok(INVEST.review.some(([k, v]) => k === 'Monthly amount' && v === `R ${INVEST.amount}`));
 });
 
 test('resume codes and look-alike example.com addresses are stripped too', () => {

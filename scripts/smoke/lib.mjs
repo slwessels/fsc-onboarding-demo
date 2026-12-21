@@ -2,6 +2,9 @@
 
 export const SCENARIOS = ['happy', 'resume', 'mismatch', 'approve', 'refer', 'thandi'];
 
+// Runs only on request: `invest` signs in as the demo customer, so it is not part of the default run.
+export const ONLY = [...SCENARIOS, 'invest'];
+
 export function newRunId() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 }
@@ -53,6 +56,50 @@ export function sanitise(text) {
         .slice(0, 600);
 }
 
+/** sanitise, after first hiding each secret (the demo customer's password and login name) wherever it appears. */
+export function scrub(text, secrets = []) {
+    let out = String(text);
+    for (const secret of secrets) {
+        if (secret) {
+            out = out.split(secret).join('<hidden>');
+        }
+    }
+    return sanitise(out);
+}
+
+// ---------- invest walk (smoke.mjs --only invest) ----------
+
+/** What the invest walk chooses, and what the review and the saved Case must then say. */
+export const INVEST = {
+    amount: 500,
+    goal: 'Rainy day',
+    risk: 'Balanced',
+    source: 'Salary',
+    sars: 'No',
+    pepSelf: 'No',
+    pepAssociate: 'No',
+    review: [
+        ['Monthly amount', 'R 500'],
+        ['Goal', 'Rainy day'],
+        ['Risk level', 'Balanced'],
+        ['Source of funds', 'Salary'],
+        ['Permission to retrieve tax number from SARS', 'No'],
+        ['Public official declared', 'No']
+    ],
+    subject: 'CoinIT demo investment request: Rainy day'
+};
+
+/** A Salesforce Case Id (key prefix 500), 15 or 18 characters: the only kind the invest cleanup deletes. */
+export function isCaseId(id) {
+    return typeof id === 'string' && /^500[a-zA-Z0-9]{12}(?:[a-zA-Z0-9]{3})?$/.test(id);
+}
+
+/** The counts that differ between before and after, as "name before -> after". Empty when the run left the org as it found it. */
+export function countChanges(before, after) {
+    const names = [...new Set([...Object.keys(before), ...Object.keys(after)])];
+    return names.filter((n) => before[n] !== after[n]).map((n) => `${n} ${before[n]} -> ${after[n]}`);
+}
+
 export function daysAgo(days, now = new Date()) {
     return new Date(now.getTime() - days * 86400000).toISOString().slice(0, 10);
 }
@@ -62,10 +109,10 @@ export function parseArgs(argv) {
     for (let i = 0; i < argv.length; i++) {
         if (argv[i] === '--sweep') {
             options.sweep = true;
-        } else if (argv[i] === '--only' && SCENARIOS.includes(argv[i + 1])) {
+        } else if (argv[i] === '--only' && ONLY.includes(argv[i + 1])) {
             options.only = [argv[++i]];
         } else {
-            throw new Error(`Usage: smoke.mjs [--only ${SCENARIOS.join('|')}] [--sweep]`);
+            throw new Error(`Usage: smoke.mjs [--only ${ONLY.join('|')}] [--sweep]`);
         }
     }
     return options;
@@ -93,7 +140,7 @@ export function birthDateFromId(id, now = new Date()) {
 export const PERMUTATIONS = [
     { n: 1, key: 'everyday', name: 'Everyday account, matching demo ID, matching proof', expected: 'Submitted: one Lead (Submitted), one Application Form, CI- reference, address check Match, ID masked; officer approval opens a Checking account with zero balance' },
     { n: 2, key: 'savings', name: 'Savings account', expected: 'Submitted with account type Savings, one Application Form; officer referral puts it on hold with no account' },
-    { n: 3, key: 'badid', name: '13-digit ID that fails the strict check', expected: 'Accepted at the form (length check only); back office ID check does not match and approval is blocked' },
+    { n: 3, key: 'badid', name: 'Demo ID 9998: the simulated register has a different surname', expected: 'Accepted at the form (length check only); back office ID check does not match and approval is blocked' },
     { n: 4, key: 'badproof', name: 'Proof file named mismatch.jpg', expected: 'Submitted; back office address check says Mismatch' },
     { n: 5, key: 'wa-yes', name: 'WhatsApp yes, with consent', expected: 'Lead keeps WhatsApp yes, consent given, consent time stamped' },
     { n: 6, key: 'wa-no', name: 'WhatsApp no', expected: 'Lead keeps WhatsApp no, no consent, no consent time' },

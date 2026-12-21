@@ -1,5 +1,6 @@
 /**
  * MOCK of a Home Affairs population register lookup. Nothing leaves Salesforce and nobody real is looked up.
+ * Every ID value that is not blank is found, also with an impossible date or the wrong length (see CoinitIdNumber.lenient).
  * Date of birth, gender and citizenship are read from the ID number itself. The names are taken from what the
  * applicant typed, except for demo numbers with a special sequence: 9998 returns a different surname,
  * 9997 returns a "deceased" marker. The portrait is a drawn placeholder, not a photograph of a person.
@@ -20,7 +21,7 @@ public with sharing class CoinitHomeAffairsMock {
 
     public static Record lookup(String idNumber, String givenFirst, String givenLast) {
         Record r = new Record();
-        CoinitIdNumber id = CoinitIdNumber.parse(idNumber);
+        CoinitIdNumber id = CoinitIdNumber.lenient(idNumber);
         if (!id.valid) {
             r.status = 'Not found';
             return r;

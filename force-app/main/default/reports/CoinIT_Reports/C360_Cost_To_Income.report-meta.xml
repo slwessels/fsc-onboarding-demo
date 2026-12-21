@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <columns><aggregateTypes>Sum</aggregateTypes><field>Weekly_KPI__c$Value__c</field></columns>
+    <description>Illustrative (synthetic data only). Made-up cost-to-income ratio in percent, by week, until phase one connects the finance data. Source: scripts/14-seed-customer-360.apex.</description>
+    <filter>
+        <criteriaItems><column>Weekly_KPI__c$KPI__c</column><isUnlocked>true</isUnlocked><operator>equals</operator><value>Cost-to-income % (illustrative)</value></criteriaItems>
+    </filter>
+    <format>Summary</format>
+    <groupingsDown><dateGranularity>Day</dateGranularity><field>Weekly_KPI__c$Week_Start__c</field><sortOrder>Asc</sortOrder></groupingsDown>
+    <name>Illustrative: cost-to-income (synthetic)</name>
+    <reportType>Simulated_Weekly_KPI__c</reportType>
+    <showDetails>false</showDetails>
+    <showGrandTotal>false</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+</Report>
