@@ -181,7 +181,7 @@ const run = {
     },
 
     async badid(who, ctx) {
-        who.idNumber = '9013129999999'; // 13 digits, month 13: fails the strict check
+        who.idNumber = '9201189998086'; // demo sequence 9998: the simulated register has a different surname
         const shown = await journey(who, ctx);
         const lead = await submitted(who, shown);
         const view = await officerView(who.email);
@@ -189,7 +189,7 @@ const run = {
         const d = await decide(who.email, 'Approve');
         assert.equal(d.outcome, 'NotAllowed', `approval of an ID that fails the check gave: ${d.outcome}`);
         assert.equal(d.hasAccount, false, 'an account was made for an ID that fails the check');
-        return { actual: `${facts(shown, lead)}; back office says no match; approval blocked` };
+        return { actual: `${facts(shown, lead)}; back office says "${view.verdict}"; approval blocked` };
     },
 
     async badproof(who, ctx) {

@@ -11,10 +11,38 @@ private class CoinitIdCheck_Test {
     }
 
     @IsTest
-    static void rejectsBadIds() {
-        for (String bad : new List<String>{ null, '', '123', '9004129999086', 'abcdefghijklm', '9013329999087' }) {
+    static void theStrictReadRejectsBadIds() {
+        for (String bad : new List<String>{ null, '', '123', '900412999908', '90041299990860', 'abcdefghijklm', '9013329999087', '9002309999085' }) {
             System.assert(!CoinitIdNumber.parse(bad).valid, 'should be invalid: ' + bad);
         }
+    }
+
+    @IsTest
+    static void theCheckDigitAndTheCitizenshipDigitDoNotMakeAnIdInvalid() {
+        CoinitIdNumber wrongCheckDigit = CoinitIdNumber.parse('9004129999086');
+        Assert.isTrue(wrongCheckDigit.valid);
+        Assert.areEqual(Date.newInstance(1990, 4, 12), wrongCheckDigit.birthDate);
+        Assert.areEqual('Male', wrongCheckDigit.gender);
+        Assert.areEqual('South African citizen', wrongCheckDigit.citizenship);
+        Assert.areEqual('Permanent resident', CoinitIdNumber.parse('9004129999184').citizenship);
+        CoinitIdNumber unknown = CoinitIdNumber.parse('9004129999887');
+        Assert.isTrue(unknown.valid);
+        Assert.areEqual('Not stated', unknown.citizenship);
+    }
+
+    @IsTest
+    static void demoSequencesStillFlagWithAWrongCheckDigit() {
+        Lead surname = new Lead(FirstName = 'Lerato', LastName = 'Mokoena', Company = 'C', Email = 's@example.com', ID_Number__c = '9201189998087');
+        Lead deceased = new Lead(FirstName = 'Thandi', LastName = 'Demo', Company = 'C', Email = 'd@example.com', ID_Number__c = '7811029997081');
+        insert new List<Lead>{ surname, deceased };
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(surname.Id);
+        Assert.areEqual('Check needed: 1 difference', v.verdict);
+        Assert.areEqual('Mokoena-Dlamini', v.official.lastName);
+        Assert.isFalse(v.matches);
+        v = CoinitIdCheckController.getView(deceased.Id);
+        Assert.areEqual('Check needed: 1 difference', v.verdict);
+        Assert.isTrue(v.official.deceased);
+        Assert.isFalse(v.matches);
     }
 
     @IsTest
@@ -25,7 +53,8 @@ private class CoinitIdCheck_Test {
         System.assert(ok.portrait.startsWith('data:image/svg+xml;base64,'));
         System.assertEquals('Dlamini', CoinitHomeAffairsMock.lookup('9201189998086', '', '').lastName);
         System.assertEquals(true, CoinitHomeAffairsMock.lookup('7811029997080', 'P', 'V').deceased);
-        System.assertEquals('Not found', CoinitHomeAffairsMock.lookup('123', 'A', 'B').status);
+        System.assertEquals('Found', CoinitHomeAffairsMock.lookup('123', 'A', 'B').status);
+        System.assertEquals('Not found', CoinitHomeAffairsMock.lookup('', 'A', 'B').status);
     }
 
     @IsTest
@@ -80,7 +109,11 @@ private class CoinitIdCheck_Test {
             Assert.areEqual('mismatch', v.addressResult);
             Assert.areEqual('Check needed: 1 difference', v.verdict);
         }
-        l.ID_Number__c = '123';
+        // An impossible ID number is found, but the address still differs.
+        l.ID_Number__c = '9013129999086';
+        update l;
+        Assert.areEqual('Check needed: 1 difference', CoinitIdCheckController.getView(l.Id).verdict);
+        l.ID_Number__c = null;
         update l;
         Assert.areEqual('No record found for this ID number. Proof of address does not match', CoinitIdCheckController.getView(l.Id).verdict);
     }
@@ -303,6 +336,8 @@ private class CoinitIdCheck_Test {
 
     private static final String NO_MARKS = 'First name=info;Last name=info;ID number=info;Date of birth=info;Gender=info;Citizenship=info';
 
+    private static final String ALL_TICKS = 'First name=match;Last name=match;ID number=match;Date of birth=match;Gender=match;Citizenship=match';
+
     private static void assertNoRecord(CoinitIdCheckController.View v) {
         Assert.areEqual(NO_MARKS, results(v.rows), 'No tick and no cross without a record');
         for (CoinitIdCheckController.Row r : v.rows) {
@@ -315,15 +350,14 @@ private class CoinitIdCheck_Test {
     @IsTest
     static void noRecordStillShowsWhatTheCustomerGave() {
         Lead l = durban('22 Marulamist Avenue, Pebblecrest, Durban, KwaZulu-Natal, 4999');
-        l.ID_Number__c = '9004129999086'; // the check digit is wrong
+        l.ID_Number__c = null;
         update l;
         ApplicationForm form = new ApplicationForm(LeadId = l.Id, UsageType = 'Onboarding');
         insert form;
         for (Id recordId : new List<Id>{ l.Id, form.Id }) {
             CoinitIdCheckController.View v = CoinitIdCheckController.getView(recordId);
             assertNoRecord(v);
-            Assert.areEqual(new List<String>{ 'Thandi', 'Demo', '*********9086', 'Not available', 'Not available', 'Not available' }, given(v.rows));
-            Assert.isFalse(JSON.serialize(v).contains('9004129999086'), 'The full ID number must never reach the page');
+            Assert.areEqual(new List<String>{ 'Thandi', 'Demo', 'Not given', 'Not available', 'Not available', 'Not available' }, given(v.rows));
             // The address check does not depend on the Home Affairs record.
             Assert.areEqual('Street=match;Suburb=match;City=match;Province=match;Postal code=match', results(v.addressRows));
         }
@@ -336,21 +370,137 @@ private class CoinitIdCheck_Test {
         CoinitIdCheckController.View v = CoinitIdCheckController.getView(l.Id);
         assertNoRecord(v);
         Assert.areEqual(new List<String>{ 'Not given', 'Demo', 'Not given', 'Not available', 'Not available', 'Not available' }, given(v.rows));
-        // Too short to mask: it was given, so do not say it was not, and do not show it.
-        l.ID_Number__c = '123';
-        update l;
-        v = CoinitIdCheckController.getView(l.Id);
-        assertNoRecord(v);
-        Assert.areEqual('Not available', v.rows[2].given);
+    }
+
+    /** Six ticks and a green verdict; both columns and the ID capture card show the same values, never the full ID number. */
+    private static void assertGreen(String idNumber, String masked, Date birthDate, Boolean corrected, String gender, String citizenship) {
+        Lead l = new Lead(FirstName = 'Thandi', LastName = 'Demo', Company = 'C', ID_Number__c = idNumber);
+        insert l;
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(l.Id);
+        String suffix = corrected ? ' (simulated correction)' : '';
+        List<String> want = new List<String>{ 'Thandi', 'Demo', masked, birthDate.format() + suffix, gender, citizenship };
+        Assert.areEqual(ALL_TICKS, results(v.rows), idNumber);
+        Assert.areEqual(want, given(v.rows), idNumber);
+        for (Integer i = 0; i < want.size(); i++) {
+            Assert.areEqual(want[i], v.rows[i].official, idNumber);
+        }
+        Assert.areEqual('Details match the Home Affairs record', v.verdict, idNumber);
+        Assert.isTrue(v.matches, idNumber);
+        Assert.areEqual(masked, v.maskedId, idNumber);
+        Assert.areEqual(DateTime.newInstance(birthDate, Time.newInstance(12, 0, 0, 0)).format('d MMMM yyyy') + suffix, v.birthDate, idNumber);
+        Assert.areEqual(gender, v.gender, idNumber);
+        Assert.areEqual(citizenship, v.citizenship, idNumber);
+        for (String shown : new List<String>{ v.maskedId, v.rows[2].given, v.rows[2].official }) {
+            Assert.isFalse(shown.contains(idNumber), 'The full ID number must never reach the page');
+        }
+        // One to four digits can also be part of a date or a picture, so the whole page is searched for longer values only.
+        if (idNumber.length() > 4) {
+            Assert.isFalse(JSON.serialize(v).contains(idNumber), 'The full ID number must never reach the page');
+        }
     }
 
     @IsTest
-    static void noRecordShowsWhatTheIdNumberStillTells() {
-        // Right check digit, but 2 is not a known citizenship digit, so the register has no record.
+    static void anImpossibleDateIsFoundWithTheNearestRealDate() {
+        String sa = 'South African citizen';
+        assertGreen('9013129999086', '*********9086', Date.newInstance(1990, 12, 12), true, 'Male', sa); // month 13
+        assertGreen('9000129999086', '*********9086', Date.newInstance(1990, 1, 12), true, 'Male', sa); // month 0
+        assertGreen('9004319999086', '*********9086', Date.newInstance(1990, 4, 30), true, 'Male', sa); // 31 April
+        assertGreen('9002309999085', '*********9085', Date.newInstance(1990, 2, 28), true, 'Male', sa); // 30 February
+        assertGreen('9004009999086', '*********9086', Date.newInstance(1990, 4, 1), true, 'Male', sa); // day 0
+        assertGreen('9213999999086', '*********9086', Date.newInstance(1992, 12, 31), true, 'Male', sa); // month 13 and day 99
+    }
+
+    @IsTest
+    static void theWrongLengthIsFound() {
+        assertGreen('123', '*********', Date.newInstance(2012, 1, 1), true, 'Not stated', 'Not stated');
+        assertGreen('9004', '*********', Date.newInstance(1990, 4, 1), true, 'Not stated', 'Not stated');
+        assertGreen('9', '*********', Date.newInstance(1990, 1, 1), true, 'Not stated', 'Not stated');
+        // The date is whole, so it is not a correction.
+        assertGreen('9004129999', '*********9999', Date.newInstance(1990, 4, 12), false, 'Male', 'Not stated');
+        // Too long (the Lead field cannot hold it, so ask the register directly): the first 13 digits count.
+        CoinitHomeAffairsMock.Record tooLong = CoinitHomeAffairsMock.lookup('900412999908599', 'Thandi', 'Demo');
+        Assert.areEqual('Found', tooLong.status);
+        Assert.areEqual(Date.newInstance(1990, 4, 12), tooLong.birthDate);
+        Assert.areEqual('Male', tooLong.gender);
+        Assert.areEqual('South African citizen', tooLong.citizenship);
+        Assert.areEqual('Dlamini', CoinitHomeAffairsMock.lookup('920118999808699', 'Lerato', null).lastName);
+    }
+
+    @IsTest
+    static void textOnlyIsFound() {
+        assertGreen('unknown', '*********nown', Date.newInstance(1990, 1, 1), true, 'Not stated', 'Not stated');
+    }
+
+    @IsTest
+    static void theLenientReadUsesTheDigitsOnlyAndNothingFromABlank() {
+        CoinitIdNumber spaced = CoinitIdNumber.lenient('900412-9999 085');
+        Assert.isTrue(spaced.valid);
+        Assert.isFalse(spaced.dateCorrected);
+        Assert.areEqual(Date.newInstance(1990, 4, 12), spaced.birthDate);
+        Assert.areEqual(9999, spaced.sequence);
+        for (String blank : new List<String>{ null, '', '   ' }) {
+            CoinitIdNumber none = CoinitIdNumber.lenient(blank);
+            Assert.isFalse(none.valid);
+            Assert.isNull(none.birthDate);
+            Assert.isNull(none.gender);
+            Assert.isNull(none.citizenship);
+            Assert.areEqual('Not found', CoinitHomeAffairsMock.lookup(blank, 'A', 'B').status);
+        }
+    }
+
+    @IsTest
+    static void aShortIdIsNeverShownInFull() {
+        Assert.areEqual('', CoinitIdNumber.mask(null));
+        Assert.areEqual('*********', CoinitIdNumber.mask('123'));
+        Assert.areEqual('*********', CoinitIdNumber.mask('1234'));
+        Assert.areEqual('*********2345', CoinitIdNumber.mask('12345'));
+    }
+
+    @IsTest
+    static void demoSequencesStillFlagWithAnImpossibleDate() {
+        Lead surname = new Lead(FirstName = 'Lerato', LastName = 'Mokoena', Company = 'C', Email = 's@example.com', ID_Number__c = '9213189998086');
+        Lead deceased = new Lead(FirstName = 'Thandi', LastName = 'Demo', Company = 'C', Email = 'd@example.com', ID_Number__c = '7811319997080');
+        insert new List<Lead>{ surname, deceased };
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(surname.Id);
+        Assert.areEqual('Check needed: 1 difference', v.verdict);
+        Assert.areEqual('First name=match;Last name=mismatch;ID number=match;Date of birth=match;Gender=match;Citizenship=match', results(v.rows));
+        Assert.areEqual('Mokoena-Dlamini', v.rows[1].official);
+        Assert.isFalse(v.matches);
+        v = CoinitIdCheckController.getView(deceased.Id);
+        Assert.areEqual('Check needed: 1 difference', v.verdict);
+        Assert.areEqual(ALL_TICKS + ';Status=mismatch', results(v.rows));
+        Assert.isFalse(v.matches);
+    }
+
+    @IsTest
+    static void aWrongCheckDigitIsFoundAndGreen() {
+        Lead l = durban('22 Marulamist Avenue, Pebblecrest, Durban, KwaZulu-Natal, 4999');
+        l.ID_Number__c = '9004129999086';
+        update l;
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(l.Id);
+        Assert.areEqual(ALL_TICKS, results(v.rows));
+        Assert.areEqual('Details match the Home Affairs record', v.verdict);
+        Assert.isTrue(v.matches);
+        Assert.isFalse(JSON.serialize(v).contains('9004129999086'), 'The full ID number must never reach the page');
+    }
+
+    @IsTest
+    static void anUnknownCitizenshipDigitIsNotStatedAndGreen() {
+        // 2 and 8 are not known citizenship digits. Both sides say so, so it is not a difference.
         Lead l = new Lead(FirstName = 'Thandi', LastName = 'Demo', Company = 'C', ID_Number__c = '9004129999283');
         insert l;
         CoinitIdCheckController.View v = CoinitIdCheckController.getView(l.Id);
-        assertNoRecord(v);
-        Assert.areEqual(new List<String>{ 'Thandi', 'Demo', '*********9283', Date.newInstance(1990, 4, 12).format(), 'Male', 'Not available' }, given(v.rows));
+        Assert.areEqual(new List<String>{ 'Thandi', 'Demo', '*********9283', Date.newInstance(1990, 4, 12).format(), 'Male', 'Not stated' }, given(v.rows));
+        for (String idNumber : new List<String>{ '9004129999283', '9004129999887' }) {
+            l.ID_Number__c = idNumber;
+            update l;
+            v = CoinitIdCheckController.getView(l.Id);
+            Assert.areEqual(ALL_TICKS, results(v.rows), idNumber);
+            Assert.areEqual('Not stated', v.rows[5].given);
+            Assert.areEqual('Not stated', v.rows[5].official);
+            Assert.areEqual('Not stated', v.citizenship);
+            Assert.areEqual('Details match the Home Affairs record', v.verdict);
+            Assert.isTrue(v.matches);
+        }
     }
 }

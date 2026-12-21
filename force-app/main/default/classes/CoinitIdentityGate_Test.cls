@@ -51,9 +51,40 @@ private class CoinitIdentityGate_Test {
     }
 
     @IsTest
-    static void unknownIdBlocksApproval() {
-        ApplicationForm f = formFor('Thandi', 'Demo', '123');
+    static void noIdNumberBlocksApproval() {
+        ApplicationForm f = formFor('Thandi', 'Demo', null);
         Assert.isFalse(CoinitIdentityGate.apply(f.Id));
+        Assert.areEqual('Rejected', result(f.Id));
+    }
+
+    @IsTest
+    static void aWrongCheckDigitAllowsApproval() {
+        ApplicationForm f = formFor('Thandi', 'Demo', '9004129999086');
+        Assert.isTrue(viaFlowAction(f.Id));
+        Assert.areEqual('Accepted', result(f.Id));
+    }
+
+    @IsTest
+    static void anImpossibleDateAllowsApproval() {
+        ApplicationForm f = formFor('Thandi', 'Demo', '9013129999086'); // month 13
+        Assert.isTrue(viaFlowAction(f.Id));
+        Assert.areEqual('Accepted', result(f.Id));
+    }
+
+    @IsTest
+    static void aShortNumberAllowsApproval() {
+        ApplicationForm f = formFor('Thandi', 'Demo', '123');
+        Assert.isTrue(viaFlowAction(f.Id));
+        Assert.areEqual('Accepted', result(f.Id));
+    }
+
+    @IsTest
+    static void demoSequencesBlockApprovalAlsoWithAnImpossibleDate() {
+        ApplicationForm f = formFor('Lerato', 'Mokoena', '9213189998086'); // different surname, month 13
+        Assert.isFalse(viaFlowAction(f.Id));
+        Assert.areEqual('Rejected', result(f.Id));
+        update new Lead(Id = [SELECT LeadId FROM ApplicationForm WHERE Id = :f.Id].LeadId, ID_Number__c = '7813029997080'); // deceased, month 13
+        Assert.isFalse(viaFlowAction(f.Id));
         Assert.areEqual('Rejected', result(f.Id));
     }
 
