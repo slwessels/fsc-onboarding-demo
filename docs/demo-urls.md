@@ -23,6 +23,7 @@ Any other or missing `channel` value is stored as Web.
 | Ready to invest tab (app CoinIT Onboarding, made-up customers; seed with `scripts/11-seed-ready-to-invest.apex`) | `/lightning/n/Ready_To_Invest` |
 | Reports, folder CoinIT Reports | `/lightning/o/Report/home` then folder **CoinIT Reports** |
 | Dashboard CoinIT_CEO_Monday (title "CEO Monday (simulated demo data)") | `/lightning/o/Dashboard/home` then folder **CoinIT Reports**, or the CEO Monday tab |
+| Dashboard CoinIT_Customer_360 (title "Customer 360 (synthetic)"; seed tile 1 with `scripts/14-seed-customer-360.apex`) | `/lightning/o/Dashboard/home` then folder **CoinIT Reports** |
 | Simulated marketing campaign data | `/lightning/o/Campaign_Result__c/list` |
 | Simulated customer base | `/lightning/o/Seed_Customer_Base__c/list` |
 

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Dashboard xmlns="http://soap.sforce.com/2006/04/metadata">
+    <backgroundEndColor>#FFFFFF</backgroundEndColor>
+    <backgroundFadeDirection>Diagonal</backgroundFadeDirection>
+    <backgroundStartColor>#FFFFFF</backgroundStartColor>
+    <dashboardGridLayout>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>0</columnIndex>
+            <dashboardComponent>
+                <chartAxisRange>Auto</chartAxisRange>
+                <groupingColumn>Weekly_KPI__c$Week_Start__c</groupingColumn>
+                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+                <chartSummary><aggregate>Sum</aggregate><axisBinding>y</axisBinding><column>Weekly_KPI__c$Value__c</column></chartSummary>
+                <componentType>Line</componentType>
+                <displayUnits>Auto</displayUnits>
+                <enableHover>true</enableHover>
+                <header>Illustrative (synthetic data only)</header>
+                <legendPosition>Bottom</legendPosition>
+                <showValues>true</showValues>
+                <footer>Illustrative (synthetic data only). Made-up cost-to-income ratio, percent, by week; lower is better. Replaced by real figures when phase one connects the finance data.</footer>
+                <report>CoinIT_Reports/C360_Cost_To_Income</report>
+                <sortBy>RowLabelAscending</sortBy>
+                <title>Cost-to-income ratio, % by week</title>
+            </dashboardComponent>
+            <rowIndex>0</rowIndex>
+            <rowSpan>10</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>4</columnIndex>
+            <dashboardComponent>
+                <chartAxisRange>Auto</chartAxisRange>
+                <groupingColumn>Seed_Customer_Base__c$Channel__c</groupingColumn>
+                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+                <chartSummary><axisBinding>y</axisBinding><column>FORMULA1</column></chartSummary>
+                <componentType>Bar</componentType>
+                <displayUnits>Auto</displayUnits>
+                <enableHover>true</enableHover>
+                <header>Synthetic data</header>
+                <legendPosition>Bottom</legendPosition>
+                <showValues>true</showValues>
+                <footer>Average products held per customer, by channel: one everyday account each, plus one for investment customers. Source: simulated customer base. Synthetic data.</footer>
+                <report>CoinIT_Reports/C360_Products_Per_Customer</report>
+                <sortBy>RowValueDescending</sortBy>
+                <title>Products held per customer</title>
+            </dashboardComponent>
+            <rowIndex>0</rowIndex>
+            <rowSpan>10</rowSpan>
+        </dashboardGridComponents>
+        <dashboardGridComponents>
+            <colSpan>4</colSpan>
+            <columnIndex>8</columnIndex>
+            <dashboardComponent>
+                <chartAxisRange>Auto</chartAxisRange>
+                <groupingColumn>Seed_Customer_Base__c$Channel__c</groupingColumn>
+                <autoselectColumnsFromReport>false</autoselectColumnsFromReport>
+                <chartSummary><axisBinding>y</axisBinding><column>FORMULA1</column></chartSummary>
+                <componentType>Bar</componentType>
+                <displayUnits>Auto</displayUnits>
+                <enableHover>true</enableHover>
+                <header>Synthetic data</header>
+                <legendPosition>Bottom</legendPosition>
+                <showValues>true</showValues>
+                <footer>Approved customers with no investment product yet, by channel (customers minus investment customers). Source: simulated customer base. Synthetic data.</footer>
+                <report>CoinIT_Reports/C360_Ready_Not_Investing</report>
+                <sortBy>RowValueDescending</sortBy>
+                <title>Ready to invest, not yet investing</title>
+            </dashboardComponent>
+            <rowIndex>0</rowIndex>
+            <rowSpan>10</rowSpan>
+        </dashboardGridComponents>
+        <numberOfColumns>12</numberOfColumns>
+        <rowHeight>36</rowHeight>
+    </dashboardGridLayout>
+    <dashboardType>LoggedInUser</dashboardType>
+    <description>Customer 360 (synthetic): cost-to-income (illustrative), products held per customer, customers ready to invest. All synthetic demo data; no real customers.</description>
+    <isGridLayout>true</isGridLayout>
+    <textColor>#000000</textColor>
+    <title>Customer 360 (synthetic)</title>
+    <titleColor>#000000</titleColor>
+    <titleSize>12</titleSize>
+</Dashboard>
