@@ -23,6 +23,8 @@ public with sharing class CoinitIdCheckController {
         /** The simulated read of the proof of address. */
         @AuraEnabled public String readAddress;
         @AuraEnabled public String addressResult; // match, mismatch, none (nothing to compare)
+        /** One row per address field: typed (given) next to the simulated read (official). Display only: addressResult decides. */
+        @AuraEnabled public List<Row> addressRows = new List<Row>();
         @AuraEnabled public String proofType;
         @AuraEnabled public String proofDate;
         @AuraEnabled public String proofUrl;
@@ -145,6 +147,64 @@ public with sharing class CoinitIdCheckController {
         } else {
             v.addressResult = v.typedAddress.equalsIgnoreCase(v.readAddress.trim()) ? 'match' : 'mismatch';
         }
+        addressRows(v, l);
+    }
+
+    private static final List<String> ADDRESS_LABELS = new List<String>{ 'Street', 'Suburb', 'City', 'Province', 'Postal code' };
+
+    // Splits the one stored read back into the five fields. The read is the typed parts joined with ', ' (CoinitAddressMock.read).
+    private static void addressRows(View v, Lead l) {
+        List<String> typed = new List<String>{ l.Home_Street__c, l.Home_Suburb__c, l.Home_City__c, l.Home_Province__c, l.Home_Postal_Code__c };
+        List<String> read = v.addressResult == 'none' ? new List<String>{ null, null, null, null, null } : splitRead(typed, v.readAddress.trim(), v.addressResult == 'match');
+        for (Integer i = 0; i < ADDRESS_LABELS.size(); i++) {
+            String given = String.isBlank(typed[i]) ? null : typed[i].trim();
+            String official = String.isBlank(read[i]) ? null : read[i].trim();
+            String result = 'info';
+            if (v.addressResult != 'none' && (given != null || official != null)) {
+                result = given != null && official != null && given.equalsIgnoreCase(official) ? 'match' : 'mismatch';
+            }
+            v.addressRows.add(row(ADDRESS_LABELS[i], given, official, result));
+        }
+    }
+
+    private static List<String> splitRead(List<String> typed, String read, Boolean whole) {
+        List<String> out = new List<String>{ null, null, null, null, null };
+        List<Integer> given = new List<Integer>();
+        for (Integer i = 0; i < typed.size(); i++) {
+            if (String.isNotBlank(typed[i])) {
+                given.add(i);
+            }
+        }
+        if (whole) {
+            // Same text as typed (letter case aside): cut it at the typed lengths, so a comma inside a field cannot shift the rest.
+            Integer pos = 0;
+            for (Integer i : given) {
+                if (pos >= read.length()) {
+                    break;
+                }
+                Integer stop = Math.min(pos + typed[i].trim().length(), read.length());
+                out[i] = read.substring(pos, stop);
+                pos = stop + 2;
+            }
+            return out;
+        }
+        List<String> parts = read.split(', ');
+        if (parts.size() == given.size()) {
+            for (Integer k = 0; k < parts.size(); k++) {
+                out[given[k]] = parts[k];
+            }
+            return out;
+        }
+        // Different number of parts: street first, a 4-digit postal code last, then suburb, city, province in order.
+        out[0] = parts.remove(0);
+        if (!parts.isEmpty() && Pattern.matches('\\d{4}', parts[parts.size() - 1].trim())) {
+            out[4] = parts.remove(parts.size() - 1);
+        }
+        for (Integer k = 0; k < parts.size(); k++) {
+            Integer slot = Math.min(k + 1, 3);
+            out[slot] = out[slot] == null ? parts[k] : out[slot] + ', ' + parts[k];
+        }
+        return out;
     }
 
     private static Integer add(View v, String label, String given, String official) {
@@ -153,8 +213,10 @@ public with sharing class CoinitIdCheckController {
         return same ? 0 : 1;
     }
 
+    // Not counted in the verdict (it follows from the ID number), but ticked on screen when both sides are the same.
     private static Row info(String label, String given, String official) {
-        return row(label, given, official, 'info');
+        Boolean same = String.isNotBlank(given) && String.isNotBlank(official) && given.trim().equalsIgnoreCase(official.trim());
+        return row(label, given, official, same ? 'match' : 'info');
     }
 
     private static Row row(String label, String given, String official, String result) {

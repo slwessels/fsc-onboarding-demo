@@ -70,20 +70,28 @@ export default class CoinitIdCheck extends LightningElement {
             badge,
             badgeClass,
             differs: v.addressResult === 'mismatch',
-            rowClass: v.addressResult === 'mismatch' ? 'differs' : '',
-            typed: v.typedAddress ?? 'No address given',
-            read: v.readAddress ?? 'No proof of address read',
             proofType: v.proofType ?? 'not given',
             proofDate: v.proofDate ?? 'not given'
         };
     }
 
-    get verdictClass() {
-        return this.view?.verdict?.startsWith('Details match') ? 'verdict good' : 'verdict warn';
+    // One row per field (Street to Postal code). The overall Match or Mismatch above still comes from the whole address.
+    get addressRows() {
+        const none = this.view?.addressResult === 'none';
+        return (this.view?.addressRows ?? []).map((r) => {
+            const [badge, badgeClass] = BADGES[r.result] ?? BADGES.info;
+            return {
+                ...r,
+                given: r.given ?? 'Not given',
+                official: r.official ?? (none ? 'No proof of address read' : 'Not on the proof'),
+                badge,
+                badgeClass,
+                rowClass: r.result === 'mismatch' ? 'differs' : ''
+            };
+        });
     }
 
-    get documentsText() {
-        const docs = this.view?.documents ?? [];
-        return docs.length ? docs.join(', ') : 'None yet';
+    get verdictClass() {
+        return this.view?.verdict?.startsWith('Details match') ? 'verdict good' : 'verdict warn';
     }
 }

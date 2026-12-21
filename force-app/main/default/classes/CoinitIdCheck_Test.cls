@@ -144,4 +144,96 @@ private class CoinitIdCheck_Test {
         Assert.isNotNull(v.proofUrl);
         Assert.isTrue(v.proofTitle.endsWith('.pdf'));
     }
+
+    // Made-up address from CoinitAddressMock; ID number ends 9999 (demo rule).
+    private static Lead durban(String read) {
+        Lead l = new Lead(FirstName = 'Thandi', LastName = 'Demo', Company = 'C', Email = 'rows@example.com', ID_Number__c = '9004129999085',
+            Home_Street__c = '22 Marulamist Avenue', Home_Suburb__c = 'Pebblecrest', Home_City__c = 'Durban', Home_Province__c = 'KwaZulu-Natal',
+            Home_Postal_Code__c = '4999', Proof_Type__c = 'Bill', Proof_Date__c = Date.newInstance(2026, 12, 10), Proof_Address_Read__c = read);
+        insert l;
+        return l;
+    }
+
+    private static String results(List<CoinitIdCheckController.Row> rows) {
+        List<String> out = new List<String>();
+        for (CoinitIdCheckController.Row r : rows) {
+            out.add(r.label + '=' + r.result);
+        }
+        return String.join(out, ';');
+    }
+
+    @IsTest
+    static void addressIsComparedOneRowPerField() {
+        Lead l = durban('22 Marulamist Avenue, Pebblecrest, Durban, KwaZulu-Natal, 4999');
+        ApplicationForm form = new ApplicationForm(LeadId = l.Id, UsageType = 'Onboarding');
+        insert form;
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(form.Id);
+        Assert.areEqual('match', v.addressResult);
+        Assert.areEqual('Street=match;Suburb=match;City=match;Province=match;Postal code=match', results(v.addressRows));
+        List<String> read = new List<String>();
+        for (CoinitIdCheckController.Row r : v.addressRows) {
+            Assert.areEqual(r.given, r.official);
+            read.add(r.official);
+        }
+        Assert.areEqual('22 Marulamist Avenue|Pebblecrest|Durban|KwaZulu-Natal|4999', String.join(read, '|'));
+        Assert.areEqual('10 December 2026', v.proofDate);
+        Assert.areEqual('Details match the Home Affairs record', v.verdict);
+        Assert.isTrue(v.matches);
+    }
+
+    @IsTest
+    static void equalIdDetailsAreTickedButDoNotChangeTheVerdict() {
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(durban('22 Marulamist Avenue, Pebblecrest, Durban, KwaZulu-Natal, 4999').Id);
+        Assert.areEqual('First name=match;Last name=match;ID number=match;Date of birth=match;Gender=match;Citizenship=match', results(v.rows));
+        Lead other = new Lead(FirstName = 'Lerato', LastName = 'Mokoena', Company = 'C', Email = 'o@example.com', ID_Number__c = '9201189998086');
+        insert other;
+        CoinitIdCheckController.View checked = CoinitIdCheckController.getView(other.Id);
+        Assert.isTrue(checked.verdict.startsWith('Check needed'), checked.verdict);
+        Assert.isFalse(checked.matches);
+    }
+
+    @IsTest
+    static void onlyTheFieldThatDiffersIsMarked() {
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(durban('22 Marulamist Avenue, Pebblecrest, Pinetown, KwaZulu-Natal, 4999').Id);
+        Assert.areEqual('mismatch', v.addressResult);
+        Assert.areEqual('Street=match;Suburb=match;City=mismatch;Province=match;Postal code=match', results(v.addressRows));
+        Assert.areEqual('Pinetown', v.addressRows[2].official);
+        Assert.areEqual('Check needed: 1 difference', v.verdict);
+    }
+
+    @IsTest
+    static void theSimulatedMismatchReadIsSplitByShape() {
+        Lead l = durban(CoinitAddressMock.read('{}', 'mismatch.jpg'));
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(l.Id);
+        Assert.areEqual('mismatch', v.addressResult);
+        Assert.areEqual('Street=mismatch;Suburb=mismatch;City=mismatch;Province=mismatch;Postal code=mismatch', results(v.addressRows));
+        Assert.areEqual('98 Placeholder Road', v.addressRows[0].official);
+        Assert.areEqual('Mockville', v.addressRows[1].official);
+        Assert.areEqual('Testburg', v.addressRows[2].official);
+        Assert.isNull(v.addressRows[3].official);
+        Assert.areEqual('0002', v.addressRows[4].official);
+    }
+
+    @IsTest
+    static void blankFieldsAndCommasDoNotShiftTheRows() {
+        Lead l = durban(null);
+        l.Home_Street__c = 'Unit 4, 22 Marulamist Avenue';
+        l.Home_Suburb__c = null;
+        l.Proof_Address_Read__c = 'unit 4, 22 Marulamist Avenue, Durban, KwaZulu-Natal, 4999';
+        update l;
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(l.Id);
+        Assert.areEqual('match', v.addressResult);
+        Assert.areEqual('Street=match;Suburb=info;City=match;Province=match;Postal code=match', results(v.addressRows));
+        Assert.areEqual('unit 4, 22 Marulamist Avenue', v.addressRows[0].official);
+        Assert.isNull(v.addressRows[1].given);
+    }
+
+    @IsTest
+    static void noProofReadGivesRowsWithoutMarks() {
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(durban(null).Id);
+        Assert.areEqual('none', v.addressResult);
+        Assert.areEqual('Street=info;Suburb=info;City=info;Province=info;Postal code=info', results(v.addressRows));
+        Assert.areEqual('Durban', v.addressRows[2].given);
+        Assert.isNull(v.addressRows[2].official);
+    }
 }
