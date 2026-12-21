@@ -9,7 +9,7 @@ CoinIT is a fictional bank. Use made-up details only: never a real ID number, ta
 3. In a normal window, sign in to Salesforce, open the app **CoinIT Back Office**, then **Leads** and the list view **CoinIT applications**.
 4. For the officer part, in the same window open the app **CoinIT Onboarding**:
    - Officer app: https://test9.my.salesforce.com/lightning/app/c__CoinIT_Onboarding
-   - KYC queue (Application Forms waiting for a decision): https://test9.my.salesforce.com/lightning/o/ApplicationForm/list?filterName=CoinIT_KYC_Queue
+   - KYC queue (Application Forms waiting for a decision): https://test9.my.salesforce.com/lightning/app/c__CoinIT_Onboarding/o/ApplicationForm/list?filterName=CoinIT_KYC_Queue
 5. Optional check that the site works and the officer path runs: `node scripts/smoke/smoke.mjs`.
 
 Details to type (the email starts with `zzdemo.` so that it can be removed afterwards):

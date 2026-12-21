@@ -37,6 +37,15 @@ public with sharing class CoinitIdCheckController {
         @AuraEnabled public String mobile;
         @AuraEnabled public String whatsapp;
         @AuraEnabled public List<String> documents = new List<String>();
+        // Display only, for the coinitApplicantDetails cards. Nothing below is used by the verdict or the approve gate.
+        @AuraEnabled public String email;
+        @AuraEnabled public String accountType;
+        /** One line per country. A tax number is always masked. */
+        @AuraEnabled public List<String> taxResidency = new List<String>();
+        /** Date of birth, gender and citizenship follow from the ID number; empty when it cannot be read. */
+        @AuraEnabled public String birthDate;
+        @AuraEnabled public String gender;
+        @AuraEnabled public String citizenship;
     }
 
     @AuraEnabled(cacheable=false)
@@ -50,7 +59,7 @@ public with sharing class CoinitIdCheckController {
         List<Lead> leads = leadId == null ? new List<Lead>() : [
             SELECT FirstName, LastName, Email, MobilePhone, Application_Ref__c, ID_Number__c, Is_WhatsApp__c, WhatsApp_Consent__c, WhatsApp_Consent_At__c,
                 Home_Street__c, Home_Suburb__c, Home_City__c, Home_Province__c, Home_Postal_Code__c, Proof_Type__c, Proof_Date__c, Proof_Address_Read__c,
-                Possible_Duplicate__c, Duplicate_Of__c
+                Possible_Duplicate__c, Duplicate_Of__c, Application_Account_Type__c, Tax_Residencies__c
             FROM Lead WHERE Id = :leadId WITH USER_MODE LIMIT 1];
         v.hasLead = !leads.isEmpty();
         if (!v.hasLead) {
@@ -66,6 +75,10 @@ public with sharing class CoinitIdCheckController {
         v.whatsapp = l.WhatsApp_Consent__c == true
             ? 'Yes, may contact on WhatsApp (agreed ' + (l.WhatsApp_Consent_At__c == null ? '' : l.WhatsApp_Consent_At__c.format('d MMM yyyy HH:mm')) + ')'
             : (l.Is_WhatsApp__c == true ? 'Number is on WhatsApp, but no permission to message' : 'No');
+
+        v.email = l.Email;
+        v.accountType = l.Application_Account_Type__c;
+        v.taxResidency = taxLines(l.Tax_Residencies__c);
 
         Set<Id> docIds = new Set<Id>();
         for (ContentDocumentLink link : [SELECT ContentDocumentId FROM ContentDocumentLink WHERE LinkedEntityId = :leadId WITH USER_MODE]) {
@@ -105,6 +118,9 @@ public with sharing class CoinitIdCheckController {
         CoinitHomeAffairsMock.Record o = CoinitHomeAffairsMock.lookup(l.ID_Number__c, l.FirstName, l.LastName);
         v.official = o;
         CoinitIdNumber id = CoinitIdNumber.parse(l.ID_Number__c);
+        v.birthDate = longDate(id.birthDate);
+        v.gender = id.gender;
+        v.citizenship = id.citizenship;
         Integer misses = 0;
         if (o.status == 'Found') {
             misses += add(v, 'First name', l.FirstName, o.firstName);
@@ -130,6 +146,33 @@ public with sharing class CoinitIdCheckController {
         return name != null && name.toLowerCase().endsWith('.pdf');
     }
 
+    private static String longDate(Date d) {
+        return d == null ? null : DateTime.newInstance(d, Time.newInstance(12, 0, 0, 0)).format('d MMMM yyyy');
+    }
+
+    private static final String TAX_NUMBER = ' | Tax number: ';
+
+    // The apply page stores masked numbers only, but the older entry point stores what it is given, so mask here as well.
+    private static List<String> taxLines(String stored) {
+        List<String> out = new List<String>();
+        if (String.isBlank(stored)) {
+            return out;
+        }
+        for (String line : stored.split('\\r?\\n')) {
+            Integer at = line.indexOf(TAX_NUMBER);
+            if (at >= 0) {
+                String taxNumber = line.substring(at + TAX_NUMBER.length()).trim();
+                if (!taxNumber.startsWith('****')) {
+                    line = line.substring(0, at) + TAX_NUMBER + '*****' + (taxNumber.length() > 4 ? taxNumber.right(4) : '');
+                }
+            }
+            if (String.isNotBlank(line)) {
+                out.add(line.trim());
+            }
+        }
+        return out;
+    }
+
     // The typed address is joined the same way CoinitAddressMock.read builds the one on the proof.
     private static void compareAddress(View v, Lead l) {
         List<String> typed = new List<String>();
@@ -141,7 +184,7 @@ public with sharing class CoinitIdCheckController {
         v.typedAddress = typed.isEmpty() ? null : String.join(typed, ', ').left(255);
         v.readAddress = l.Proof_Address_Read__c;
         v.proofType = l.Proof_Type__c;
-        v.proofDate = l.Proof_Date__c == null ? null : DateTime.newInstance(l.Proof_Date__c, Time.newInstance(12, 0, 0, 0)).format('d MMMM yyyy');
+        v.proofDate = longDate(l.Proof_Date__c);
         if (v.typedAddress == null || String.isBlank(v.readAddress)) {
             v.addressResult = 'none';
         } else {

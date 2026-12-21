@@ -1,0 +1,13 @@
+## Proposal: ID capture and personal details on the KYC application page (builds on PR 29)
+1. Found: nothing was deleted or hidden by a visibility rule. Org and `dev` have the same pages, and `getView` returns 6 ID rows, both files and the address match for AF-00000976 and AF-00000977.
+2. Cause A (confirmed): `CoinIT_KYC_Application` never had a personal details section (git history). Its only contact details are the Mobile/WhatsApp/Documents strip, which PR 29 removes (PR 29 is not deployed).
+3. Cause B (likely, not seen on screen): that page is assigned only inside the app CoinIT Onboarding. The queue link in the demo script names no app, so in any other app the standard page opens, without the ID check panel or the decision flow.
+4. New LWC `coinitApplicantDetails`, two cards. ID capture: document file link, masked ID, date of birth, gender, citizenship. Personal details: name, email, mobile, WhatsApp, home address, account type, tax residency (tax number already masked).
+5. `CoinIT_KYC_Application`: put it under the slide 7 panel; add the standard record details (admin section) and related lists below the decision flow. Header, `coinitIdCheck`, flow and activity panel stay as they are.
+6. `CoinitIdCheckController.getView`: only add display fields (email, account type, tax residency, date of birth, gender, citizenship). Verdict, `matches`, `addressResult`, duplicate flag and flow do not change.
+7. OWNER DECISION, org setting: make this page the desktop default for Application Form (`ApplicationForm.object-meta.xml`), so it opens in every app. Recommended: yes. If no, only line 8 deals with cause B.
+8. Docs: README, and the queue link in `docs/demo-script.md` opens inside CoinIT Onboarding (`/lightning/app/c__CoinIT_Onboarding/o/ApplicationForm/list?filterName=CoinIT_KYC_Queue`).
+9. Check: new tests in `CoinitIdCheck_Test` (new fields, blank values, masked ID, verdict unchanged), `scripts/validate.sh` once when no other run is validating, independent critic, diff check that `lwc/coinitIdCheck` is untouched. Owner checks the screen after deploy.
+10. Risk: line 7 affects every Application Form in the org. `getView` also feeds the approve gate, so a field error there would block approval; existing gate and decision tests must pass.
+11. Risk, before the panel: the Lead behind AF-00000976 holds what looks like a real email and mobile number, which this page would show. The owner should replace them with made-up values, or approve that. This change does not edit org data.
+12. Not done: no new permissions, deploy, merge or `main`; nothing in `sites/` or `networks/`. The PR says what was missing and why, and that PR 29 goes in first.

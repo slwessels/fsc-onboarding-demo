@@ -236,4 +236,60 @@ private class CoinitIdCheck_Test {
         Assert.areEqual('Durban', v.addressRows[2].given);
         Assert.isNull(v.addressRows[2].official);
     }
+
+    @IsTest
+    static void theDetailsCardsGetWhatTheCustomerGave() {
+        Lead l = durban('22 Marulamist Avenue, Pebblecrest, Durban, KwaZulu-Natal, 4999');
+        l.MobilePhone = '+27825550101';
+        l.Application_Account_Type__c = 'Savings';
+        l.Tax_Residencies__c = 'South Africa | Tax number: ******1234 (looked up, ref L-ABC123)\nNamibia | No tax number, reason A';
+        update l;
+        ApplicationForm form = new ApplicationForm(LeadId = l.Id, UsageType = 'Onboarding');
+        insert form;
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(form.Id);
+        Assert.areEqual('rows@example.com', v.email);
+        Assert.areEqual('+27825550101', v.mobile);
+        Assert.areEqual('Savings', v.accountType);
+        Assert.areEqual(new List<String>{ 'South Africa | Tax number: ******1234 (looked up, ref L-ABC123)', 'Namibia | No tax number, reason A' }, v.taxResidency);
+        Assert.areEqual('12 April 1990', v.birthDate);
+        Assert.areEqual('Male', v.gender);
+        Assert.areEqual('South African citizen', v.citizenship);
+        Assert.areEqual('*********9085', v.maskedId);
+        Assert.isFalse(JSON.serialize(v).contains('9004129999085'), 'The full ID number must never reach the page');
+        // The new fields are display only.
+        Assert.areEqual('Details match the Home Affairs record', v.verdict);
+        Assert.isTrue(v.matches);
+        Assert.areEqual('match', v.addressResult);
+        Assert.areEqual(6, v.rows.size());
+    }
+
+    @IsTest
+    static void blankDetailsStayBlankAndDoNotChangeTheVerdict() {
+        Lead l = new Lead(FirstName = 'Thandi', LastName = 'Demo', Company = 'C', ID_Number__c = '9004129999085');
+        insert l;
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(l.Id);
+        Assert.isNull(v.email);
+        Assert.isNull(v.accountType);
+        Assert.isTrue(v.taxResidency.isEmpty());
+        Assert.isTrue(v.matches);
+        Assert.areEqual('Details match the Home Affairs record', v.verdict);
+        l.ID_Number__c = null;
+        update l;
+        v = CoinitIdCheckController.getView(l.Id);
+        Assert.areEqual('', v.maskedId);
+        Assert.isNull(v.birthDate);
+        Assert.isNull(v.gender);
+        Assert.isNull(v.citizenship);
+        Assert.isFalse(v.matches);
+        Assert.areEqual('No record found for this ID number', v.verdict);
+    }
+
+    @IsTest
+    static void aTaxNumberStoredInFullIsMaskedForThePage() {
+        Lead l = durban(null);
+        l.Tax_Residencies__c = 'South Africa | Tax number: DEMO-0001\nNamibia | Tax number: 12';
+        update l;
+        Assert.areEqual(new List<String>{ 'South Africa | Tax number: *****0001', 'Namibia | Tax number: *****' },
+            CoinitIdCheckController.getView(l.Id).taxResidency);
+    }
 }
