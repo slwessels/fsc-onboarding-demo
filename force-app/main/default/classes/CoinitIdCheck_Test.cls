@@ -292,4 +292,65 @@ private class CoinitIdCheck_Test {
         Assert.areEqual(new List<String>{ 'South Africa | Tax number: *****0001', 'Namibia | Tax number: *****' },
             CoinitIdCheckController.getView(l.Id).taxResidency);
     }
+
+    private static List<String> given(List<CoinitIdCheckController.Row> rows) {
+        List<String> out = new List<String>();
+        for (CoinitIdCheckController.Row r : rows) {
+            out.add(r.given);
+        }
+        return out;
+    }
+
+    private static final String NO_MARKS = 'First name=info;Last name=info;ID number=info;Date of birth=info;Gender=info;Citizenship=info';
+
+    private static void assertNoRecord(CoinitIdCheckController.View v) {
+        Assert.areEqual(NO_MARKS, results(v.rows), 'No tick and no cross without a record');
+        for (CoinitIdCheckController.Row r : v.rows) {
+            Assert.areEqual('No record', r.official, r.label);
+        }
+        Assert.areEqual('No record found for this ID number', v.verdict);
+        Assert.isFalse(v.matches);
+    }
+
+    @IsTest
+    static void noRecordStillShowsWhatTheCustomerGave() {
+        Lead l = durban('22 Marulamist Avenue, Pebblecrest, Durban, KwaZulu-Natal, 4999');
+        l.ID_Number__c = '9004129999086'; // the check digit is wrong
+        update l;
+        ApplicationForm form = new ApplicationForm(LeadId = l.Id, UsageType = 'Onboarding');
+        insert form;
+        for (Id recordId : new List<Id>{ l.Id, form.Id }) {
+            CoinitIdCheckController.View v = CoinitIdCheckController.getView(recordId);
+            assertNoRecord(v);
+            Assert.areEqual(new List<String>{ 'Thandi', 'Demo', '*********9086', 'Not available', 'Not available', 'Not available' }, given(v.rows));
+            Assert.isFalse(JSON.serialize(v).contains('9004129999086'), 'The full ID number must never reach the page');
+            // The address check does not depend on the Home Affairs record.
+            Assert.areEqual('Street=match;Suburb=match;City=match;Province=match;Postal code=match', results(v.addressRows));
+        }
+    }
+
+    @IsTest
+    static void noRecordSaysWhatWasNotGiven() {
+        Lead l = new Lead(LastName = 'Demo', Company = 'C');
+        insert l;
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(l.Id);
+        assertNoRecord(v);
+        Assert.areEqual(new List<String>{ 'Not given', 'Demo', 'Not given', 'Not available', 'Not available', 'Not available' }, given(v.rows));
+        // Too short to mask: it was given, so do not say it was not, and do not show it.
+        l.ID_Number__c = '123';
+        update l;
+        v = CoinitIdCheckController.getView(l.Id);
+        assertNoRecord(v);
+        Assert.areEqual('Not available', v.rows[2].given);
+    }
+
+    @IsTest
+    static void noRecordShowsWhatTheIdNumberStillTells() {
+        // Right check digit, but 2 is not a known citizenship digit, so the register has no record.
+        Lead l = new Lead(FirstName = 'Thandi', LastName = 'Demo', Company = 'C', ID_Number__c = '9004129999283');
+        insert l;
+        CoinitIdCheckController.View v = CoinitIdCheckController.getView(l.Id);
+        assertNoRecord(v);
+        Assert.areEqual(new List<String>{ 'Thandi', 'Demo', '*********9283', Date.newInstance(1990, 4, 12).format(), 'Male', 'Not available' }, given(v.rows));
+    }
 }
