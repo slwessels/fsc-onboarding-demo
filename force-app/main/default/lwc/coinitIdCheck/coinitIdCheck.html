@@ -105,6 +105,7 @@
                         </template>
                     </tbody>
                 </table>
+                <template lwc:if={address.read}><p class="muted small">Full read (simulated): {address.read}</p></template>
                 <p class="muted small">Proof type: {address.proofType}. Date on the document: {address.proofDate}.</p>
             </section>
 

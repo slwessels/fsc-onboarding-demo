@@ -70,6 +70,8 @@ export default class CoinitIdCheck extends LightningElement {
             badge,
             badgeClass,
             differs: v.addressResult === 'mismatch',
+            // The whole simulated read, shown under the rows so nothing is lost if it could not be split per field.
+            read: v.addressResult === 'none' ? null : v.readAddress,
             proofType: v.proofType ?? 'not given',
             proofDate: v.proofDate ?? 'not given'
         };
@@ -83,7 +85,7 @@ export default class CoinitIdCheck extends LightningElement {
             return {
                 ...r,
                 given: r.given ?? 'Not given',
-                official: r.official ?? (none ? 'No proof of address read' : 'Not on the proof'),
+                official: r.official ?? (none ? 'No proof of address read' : 'Not read separately'),
                 badge,
                 badgeClass,
                 rowClass: r.result === 'mismatch' ? 'differs' : ''
