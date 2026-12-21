@@ -200,6 +200,30 @@ export class Browser {
             return true;`, { selector, value });
     }
 
+    // Types into a field as keystrokes. The text goes only to Chrome's input; it is not in any page script or error.
+    async type(selector, text) {
+        await this.until(`to focus ${selector}`, `
+            const el = all(args.selector).find((e) => !e.disabled);
+            if (!el) return false;
+            el.focus();
+            return true;`, { selector });
+        await this.send('Input.insertText', { text });
+        await this.until(`text in ${selector}`, 'return all(args.selector).some((e) => e.value.length > 0);', { selector });
+    }
+
+    // Empties every matching field, e.g. the login form before a failure screenshot.
+    clear(selector) {
+        return this.run(`
+            for (const el of all(args.selector)) {
+                Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '');
+            }
+            return true;`, { selector });
+    }
+
+    path() {
+        return this.run('return location.pathname;');
+    }
+
     value(selector) {
         return this.until(`a value in ${selector}`, 'return all(args.selector)[0]?.value;', { selector });
     }
@@ -215,8 +239,15 @@ export class Browser {
     }
 
     // A JPEG of the page as it is: a real, made-up "photo" for the uploads.
-    async screenshot(path) {
-        const { data } = await this.send('Page.captureScreenshot', { format: 'jpeg', quality: 70 });
+    // `full` takes the whole page, not only the window, so a step's buttons and messages below the fold are in it.
+    async screenshot(path, { full = false } = {}) {
+        const params = { format: 'jpeg', quality: 70 };
+        if (full) {
+            const { cssContentSize } = await this.send('Page.getLayoutMetrics');
+            params.captureBeyondViewport = true;
+            params.clip = { x: 0, y: 0, width: Math.ceil(cssContentSize.width), height: Math.min(Math.ceil(cssContentSize.height), 6000), scale: 1 };
+        }
+        const { data } = await this.send('Page.captureScreenshot', params);
         writeFileSync(path, Buffer.from(data, 'base64'));
         return path;
     }

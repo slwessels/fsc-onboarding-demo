@@ -20,7 +20,7 @@
                     <template lwc:if={isChoose}>
                         <form onsubmit={handleReview}>
                             <div class="field">
-                                <label for="amount"><span>Monthly amount (R)</span></label>
+                                <label for="amount" class="legend">Monthly amount (R)</label>
                                 <div class="amount-row">
                                     <input id="amount" name="monthlyAmount" type="number" min="50" max="100000" step="50" required value={form.monthlyAmount} onchange={handleChange} />
                                     <input class="range" name="monthlyAmount" type="range" min="50" max="10000" step="50" value={sliderValue} aria-label="Monthly amount slider" oninput={handleChange} />

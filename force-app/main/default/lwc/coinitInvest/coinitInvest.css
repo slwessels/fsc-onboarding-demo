@@ -124,6 +124,13 @@ h2 {
     border: 0;
 }
 
+/* The amount hint sits directly in .field, where the shared label style (.field > span) would make it bold and dark. */
+.field > span.hint {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--muted);
+}
+
 .submit {
     justify-self: start;
     min-width: 10rem;
